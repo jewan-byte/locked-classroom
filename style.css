@@ -144,8 +144,11 @@ body {
 #dialog-choices .picked { color: #ffd84a; }
 /* 선택지가 막 나타난 순간엔 아직 고를 수 없다 (연타로 넘기다 실수로 고르지 않게) */
 #dialog-choices.locked { opacity: 0.45; }
-/* 대사 속 중요한 낱말: 굵게 + 다른 색 */
-#dialog-text b { font-weight: bold; color: #ffb84a; }
+/* 선택지·메뉴 항목은 손으로 직접 누를 수 있다 (태블릿) */
+#dialog-choices span, #menu .mn-list li, #devmenu .mn-list li { pointer-events: auto; cursor: pointer; }
+#dialog-choices span { padding: calc(var(--s) * 3px) 0; }
+/* 대사 속 중요한 낱말: 굵기는 그대로, 색만 노란색 */
+#dialog-text b { font-weight: normal; color: #ffd84a; }
 
 #dialog-next {
   position: absolute;
@@ -321,6 +324,10 @@ body {
   font-size: calc(var(--s) * 6px);
   color: #888;
 }
+
+/* 포스터 장면: 그림만 남기고 안내 글자·버튼을 숨긴다 */
+#stage.poster #hint, #stage.poster #banner, #stage.poster #key-prompt,
+#stage.poster #touch, #stage.poster #status, #stage.poster #toast { display: none !important; }
 
 /* 타이틀 화면 */
 #title {

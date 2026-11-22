@@ -67,6 +67,11 @@ const Save = (() => {
     // 상욱이는 저장 당시 자리 그대로, 따라오는 길(trail)만 그 자리에서 다시 시작
     Object.assign(companion, s.companion);
     trail = [{ x: companion.x, y: companion.y }, { x: player.x, y: player.y }];
+    // 화요일 점심: 교실에 남아 있던 학생들
+    if (flags.ch2 && !flags.tueEvening) {
+      addActor('student1', 92.8, 8.6, 'up', 2);
+      addActor('student2', 98.6, 10.6, 'up', 2);
+    }
     // 수요일 점심: 방송실에서 기다리는 은비
     if (flags.toBroadcast && !flags.heardTape) addActor('eunbi', 71.5, 39.8, 'down', 1);
     // 3장: 기억 속이면 그 사람의 모습과 기억 속 인물들, 아니면 교무실의 이수아 선생님

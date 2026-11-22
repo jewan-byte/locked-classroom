@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>CLASS X 포스터 5종</title>
+<!-- 게임의 "포스터 장면"(개발자 메뉴)을 캡처한 그림(tools/poster-bg/*.png) 위에 글자를 얹는다.
+     posters.html?n=1 ~ 5 를 1080×1528 로 캡처하면 docs/posters/poster-N.png 가 된다. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css">
+<style>
+  html, body { margin: 0; background: #000; }
+  #p {
+    position: relative; width: 1080px; height: 1528px; overflow: hidden;
+    font-family: 'Galmuri11', 'Galmuri9', monospace; color: #fff; background: #07080f;
+  }
+  #bg { position: absolute; image-rendering: pixelated; }
+  .shade, .frame { position: absolute; inset: 0; }
+  .t { position: absolute; left: 0; right: 0; text-align: center; white-space: pre-line; }
+  .school { font-size: 21px; letter-spacing: 0.32em; color: var(--dim); }
+  .lab { font-size: 25px; letter-spacing: 0.22em; }
+  .title { font-size: 160px; letter-spacing: 0.1em; line-height: 1; text-shadow: 0 8px 0 var(--deep), 0 0 50px rgba(0,0,0,0.6); }
+  .title b { color: var(--accent); font-weight: normal; }
+  .sub { font-size: 50px; letter-spacing: 0.5em; text-indent: 0.5em; color: var(--accent); text-shadow: 0 4px 0 var(--deep); }
+  .head { font-size: 44px; line-height: 1.55; text-shadow: 0 4px 0 var(--deep); }
+  .head em { font-style: normal; color: var(--accent); }
+  .body { font-size: 27px; line-height: 1.8; color: #e8eef8; }
+  .body em { font-style: normal; color: var(--accent); }
+  .date { font-size: 44px; letter-spacing: 0.1em; }
+  .foot { font-size: 21px; letter-spacing: 0.3em; color: var(--dim); }
+  .frame { border: 14px solid var(--accent); box-shadow: inset 0 0 0 6px var(--deep); pointer-events: none; display: none; }
+</style>
+</head>
+<body>
+<div id="p">
+  <img id="bg" alt="">
+  <div class="shade"></div>
+  <div class="t school"></div>
+  <div class="t lab"></div>
+  <div class="t title">CLASS <b>X</b></div>
+  <div class="t sub">사라진 교실</div>
+  <div class="t head"></div>
+  <div class="t body"></div>
+  <div class="t date"></div>
+  <div class="t foot"></div>
+  <div class="frame"></div>
+</div>
+<script>
+'use strict';
+// bg: 배경 그림, z: 확대 배율, cx·cy: 인물 무리의 가운데가 놓일 자리 (포스터 좌표)
+// y: 각 글자 줄의 세로 위치(px). 없으면 숨긴다.
+const SCHOOL = 'DAEJEON DONGSAN MIDDLE SCHOOL';
+const LAB = 'DS GAME DEV LAB';
+const POSTERS = {
+  // 1. 체육관 — 밝은 낮. 문서의 문구 그대로 (READY TO PLAY?)
+  1: {
+    bg: 'gym', z: 1.3, cx: 540, cy: 900,
+    accent: '#ffd84a', dim: '#9fb4d4', deep: '#1a2038',
+    shade: 'linear-gradient(#0b0f22 0, #0b0f22 30%, rgba(11,15,34,0) 46%, rgba(11,15,34,0) 68%, #0b0f22 84%)',
+    y: { school: 62, lab: 98, title: 170, sub: 352, head: 1296, date: 1380, foot: 1452 },
+    head: '<em>READY TO PLAY?</em>',
+    date: '2026. 12. 23  COMING SOON',
+    foot: '세상에 없는, 단 하나의 게임',
+  },
+  // 2. 잠긴 교실 문 앞 — 노을. 미스터리
+  2: {
+    bg: 'door', z: 1.3, cx: 540, cy: 740,
+    accent: '#ff9a4a', dim: '#c8a890', deep: '#1c0e10',
+    shade: 'linear-gradient(#120808 0, #120808 26%, rgba(18,8,8,0) 42%, rgba(18,8,8,0) 73%, rgba(18,8,8,0.9) 79%, #120808 84%)',
+    y: { school: 62, lab: 98, title: 164, sub: 344, head: 1226, body: 1318, date: 1392, foot: 1462 },
+    head: '30년 동안 <em>잠겨 있던 교실</em>',
+    body: '그 안에는 <em>얼굴이 파인 사진</em> 한 장이 있다.',
+    date: '2026. 12. 23',
+    foot: '학교 역사 미스터리 · 추리 어드벤처',
+  },
+  // 3. 옥상 — 저녁. 제목이 아래에 온다
+  3: {
+    bg: 'roof', z: 1.3, cx: 540, cy: 560,
+    accent: '#8fd0ff', dim: '#8a9cc0', deep: '#080c22',
+    shade: 'linear-gradient(#060a1e 0, rgba(6,10,30,0.2) 22%, rgba(6,10,30,0) 44%, rgba(6,10,30,0.9) 62%, #060a1e 72%)',
+    y: { head: 96, title: 960, sub: 1140, body: 1240, date: 1372, school: 1446, lab: null, foot: null },
+    head: '아빠는 왜 <em>30년 동안</em>\n아무 말도 하지 않았을까.',
+    body: '같은 사건을 서로 다르게 기억하는 사람들.\n증언과 사실 사이, <em>진짜 기억</em>을 찾아라.',
+    date: '2026. 12. 23  COMING SOON',
+  },
+  // 4. 학교 건물 앞 — 사제동행 프로젝트 안내
+  4: {
+    bg: 'yard', z: 1.3, cx: 540, cy: 720,
+    accent: '#ffe08a', dim: '#d8c0a0', deep: '#2a1410',
+    shade: 'linear-gradient(#1e100c 0, #1e100c 24%, rgba(30,16,12,0) 40%, rgba(30,16,12,0) 58%, rgba(30,16,12,0.9) 72%, #1e100c 80%)',
+    y: { school: 58, lab: 92, title: 150, sub: 326, head: 1132, body: 1216, foot: 1456 },
+    head: '<em>사제동행</em> 게임 개발 프로젝트',
+    body: '학생들이 직접 기획하고 만든 우리 학교 추리 게임\n\n<em>12월 16일(수)</em>  게임 최종 버전 공개\n<em>12월 23일(수)</em>  학생 품평회',
+    foot: 'CREATE · PLAY · EXPERIENCE',
+  },
+  // 5. 운동장 — 테두리가 있는 밝은 포스터
+  5: {
+    bg: 'field', z: 1.1, cx: 540, cy: 840,
+    accent: '#ff6a6a', dim: '#f0e0c0', deep: '#3a1c14',
+    shade: 'linear-gradient(rgba(40,20,14,0.94) 0, rgba(40,20,14,0.94) 27%, rgba(40,20,14,0) 40%, rgba(40,20,14,0) 68%, rgba(40,20,14,0.94) 80%)',
+    y: { lab: 74, title: 146, sub: 326, head: 1262, date: 1358, foot: 1432, school: null },
+    head: '세상에 없는, <em>단 하나의 게임</em>',
+    date: '23. 12. 2026  COMING SOON',
+    foot: 'CREATE · PLAY · EXPERIENCE',
+    frame: true,
+  },
+};
+
+const n = new URLSearchParams(location.search).get('n') || '1';
+const P = POSTERS[n];
+const root = document.getElementById('p');
+for (const k of ['accent', 'dim', 'deep']) root.style.setProperty('--' + k, P[k]);
+// 배경: 캡처 그림(1920×1440)에서 인물 무리의 가운데는 (960, 660) 이다
+const bg = document.getElementById('bg');
+bg.src = `poster-bg/${P.bg}.png`;
+bg.style.width = 1920 * P.z + 'px';
+bg.style.left = P.cx - 960 * P.z + 'px';
+bg.style.top = P.cy - 660 * P.z + 'px';
+root.querySelector('.shade').style.background = P.shade;
+if (P.frame) root.querySelector('.frame').style.display = 'block';
+const text = { school: SCHOOL, lab: LAB, head: P.head, body: P.body, date: P.date, foot: P.foot };
+for (const k of ['school', 'lab', 'title', 'sub', 'head', 'body', 'date', 'foot']) {
+  const el = root.querySelector('.' + k);
+  const y = P.y[k];
+  if (y == null || (k in text && !text[k])) { el.style.display = 'none'; continue; }
+  el.style.top = y + 'px';
+  if (k in text) el.innerHTML = text[k];
+}
+</script>
+</body>
+</html>

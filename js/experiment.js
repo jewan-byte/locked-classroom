@@ -98,7 +98,7 @@ const MINIGAMES = {
           g.fillStyle = sel ? '#ffe066' : '#8fa6c8';
           g.fillText((sel ? '▸ ' : '  ') + c.name, ox + 10, y);
         });
-        if (m.flash > 0 && m.last) {
+        if (m.last) {
           rect(g, ox + 6, oy + H - 20, W - 12, 16, '#203a2c');
           g.fillStyle = '#c8f0d0';
           g.fillText(m.last, ox + 10, oy + H - 12);
@@ -313,7 +313,7 @@ const MINIGAMES = {
     const LINES = [
       '앨리스처럼 이상한 나라에 떨어진 기분이야.',
       '범인 찾기가 내 취미였던 거, 다들 알지?',
-      '내일이면 나는 이 학교를 떠나.',
+      '내가 이 학교를 떠나는 날은 금요일이야.',
       '얼마 안 됐지만 정말 즐거웠어.',
       '굴러다니던 추리소설은 동아리방에 두고 갈게.',
       '뒤돌아보지 말라는데, 자꾸 돌아보게 되네.',
@@ -1176,11 +1176,16 @@ const Experiment = (() => {
       setText(textEl, '');
     }
 
+    const touch = Controls.mode === 'touch';
+    const pick = touch ? '조이스틱 ↕' : 'W/S';
+    const miniHelp = touch
+      ? st.data.miniHelp.replace('A/D', '조이스틱 ↔').replace('W/S', '조이스틱 ↕').replace('방향키', '조이스틱')
+      : st.data.miniHelp;
     setText(help, {
       text: 'F : 넘기기',
-      menu: 'W/S : 고르기  ·  F : 선택',
-      clues: 'W/S : 고르기  ·  F : 제시  ·  Esc : 뒤로',
-      mini: `${st.data.title} — ${st.data.miniHelp}`,
+      menu: st.mind <= 2 ? `[관찰]은 정신력이 줄지 않는다 — 힌트가 나온다` : `${pick} : 고르기  ·  F : 선택`,
+      clues: `${pick} : 고르기  ·  F : 제시  ·  ${touch ? '☰' : 'Esc'} : 뒤로`,
+      mini: `${st.data.title} — ${miniHelp}`,
     }[st.mode]);
   }
 
@@ -1229,11 +1234,12 @@ const Experiment = (() => {
       rect(g, P.x + 30 + sx, P.y + 30, 8, 8, '#bfe3ef');
       rect(g, P.x + 33 + sx, P.y + 25 - (Math.floor(t * 8) % 2), 2, 5, '#ff8a2a');
     } else if (d.prop === 'tape') {
-      // 카세트테이프를 든 손
-      rect(g, P.x + 24 + sx, P.y + 32, 16, 10, '#2a2a30');
-      rect(g, P.x + 26 + sx, P.y + 33, 12, 4, '#e8e2cc');
-      rect(g, P.x + 28 + sx, P.y + 38, 2, 2, '#8a8a92');
-      rect(g, P.x + 34 + sx, P.y + 38, 2, 2, '#8a8a92');
+      // 메모리 카드를 든 손 (한쪽 모서리가 잘렸고, 아래에 금색 접점)
+      rect(g, P.x + 27 + sx, P.y + 30, 11, 13, '#2a3a5a');
+      rect(g, P.x + 35 + sx, P.y + 30, 3, 1, '#1a2438');
+      rect(g, P.x + 37 + sx, P.y + 31, 1, 1, '#1a2438');
+      rect(g, P.x + 29 + sx, P.y + 32, 6, 4, '#e8e2cc');
+      for (let i = 0; i < 4; i++) rect(g, P.x + 28 + i * 2 + sx, P.y + 39, 1, 3, '#d8b43a');
     }
     if (st.cred <= 40) rect(g, P.x + 38, P.y + 12 + (Math.floor(t * 3) % 2) * 2, 2, 3, '#6fc3ff');   // 식은땀
     if (st.flash > 0 && Math.floor(t * 20) % 2 === 0) {

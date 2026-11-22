@@ -114,6 +114,12 @@ const FullMap = (() => {
     rect(g, L.x0 - 1, L.y0 - 1, L.w + 2, L.h + 2, '#000');
     g.drawImage(floor.mini, L.x0, L.y0, L.w, L.h);
     hideDarkRooms(g, floor, L.x0, L.y0, L.s);
+    const goal = typeof mapMarker === 'function' ? mapMarker() : null;
+    if (goal && goal.floor === floor.map.n && Math.floor(time * 3) % 2) {
+      const gx = Math.round(L.x0 + (goal.x + 0.5) * L.s), gy = Math.round(L.y0 + (goal.y + 0.5) * L.s);
+      rect(g, gx - 3, gy - 3, 7, 7, '#000');
+      rect(g, gx - 2, gy - 2, 5, 5, '#ffd84a');
+    }
     drawPlayerDot(g, Math.round(L.x0 + player.x / TILE * L.s), Math.round(L.y0 + (player.y - 4) / TILE * L.s), time);
   }
 
@@ -160,8 +166,9 @@ const Notebook = (() => {
     if (sel) sel.scrollIntoView({ block: 'nearest' });
   }
 
-  function open(all) {
+  function open(all, at = -1) {
     clues = all;
+    if (at >= 0) index = at;
     opened = true;
     el.classList.add('open');
     render();
@@ -195,6 +202,12 @@ function createMenu(id) {
       const li = document.createElement('li');
       li.textContent = (i === index ? '▶ ' : '   ') + it.label;
       if (i === index) li.className = 'sel';
+      li.addEventListener('pointerdown', e => {
+        e.stopPropagation();
+        index = i;
+        render();
+        tapped.add('interact');   // main.js 가 고른 항목을 처리한다
+      });
       list.appendChild(li);
     });
     const sel = list.children[index];

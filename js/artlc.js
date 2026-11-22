@@ -10,9 +10,9 @@ Object.assign(PEOPLE, {
     pal: { ...PLAYER_PAL, hair: '#1a1410', hairHi: '#2e241c', blazer: '#2f6a4a', blazerDk: '#24543a', tie: '#2f6a4a', skin: '#e2b98e', skinSh: '#c99a70' },
     tie: false, hair: 'crop', big: true, bag: true,
   },
-  // 최은비: 같은 반, 방송부. 하늘색 양 갈래 머리, 베이지 조끼, 방송부 헤드셋
+  // 최은비: 같은 반, 방송부. 산호빛 분홍 양 갈래 머리(금색 머리끈), 베이지 조끼, 방송부 헤드셋
   eunbi: {
-    pal: { ...PLAYER_PAL, hair: '#7fc4e8', hairHi: '#b4e2f6', blazer: '#d8c49a', blazerDk: '#b8a47a', tie: '#d9a43a', skirt: '#3a4468', skirtDk: '#2a3250' },
+    pal: { ...PLAYER_PAL, hair: '#f0828c', hairHi: '#ffc8c4', blazer: '#d8c49a', blazerDk: '#b8a47a', tie: '#d9a43a', skirt: '#3a4468', skirtDk: '#2a3250' },
     hair: 'twin', skirt: true, headset: true,
   },
   // 권도윤 교감: 벗어진 회색 머리, 회색 양복, 안경

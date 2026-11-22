@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>CLASS X 포스터</title>
+<!-- 게임의 인물 그림(js/art.js, js/artlc.js)을 그대로 써서 포스터를 그린다.
+     브라우저로 열어 화면을 저장하거나, 헤드리스 Edge 로 1080×1528 스크린샷을 찍는다 (docs/poster.png) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css">
+<style>
+  html, body { margin: 0; background: #000; }
+  #poster {
+    position: relative; width: 1080px; height: 1528px; overflow: hidden;
+    font-family: 'Galmuri11', 'Galmuri9', monospace; color: #fff;
+    background: #07080f;
+  }
+  canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+  .t { position: absolute; left: 0; right: 0; text-align: center; }
+  .school { top: 64px; font-size: 22px; letter-spacing: 0.32em; color: #8fa6c8; }
+  .lab { top: 100px; font-size: 26px; letter-spacing: 0.22em; color: #e8eef8; }
+  .title { top: 168px; font-size: 168px; letter-spacing: 0.1em; line-height: 1; text-shadow: 0 8px 0 #1a2038, 0 0 60px rgba(255,216,74,0.25); }
+  .title b { color: #ffd84a; font-weight: normal; }
+  .sub { top: 360px; font-size: 54px; letter-spacing: 0.5em; color: #ffd84a; text-indent: 0.5em; }
+  .tag { top: 1226px; font-size: 30px; line-height: 1.7; color: #e8eef8; }
+  .tag em { font-style: normal; color: #ffd84a; }
+  .date { top: 1362px; font-size: 46px; letter-spacing: 0.12em; }
+  .foot { top: 1436px; font-size: 22px; letter-spacing: 0.3em; color: #8fa6c8; }
+</style>
+</head>
+<body>
+<div id="poster">
+  <canvas id="c" width="1080" height="1528"></canvas>
+  <div class="t school">DAEJEON DONGSAN MIDDLE SCHOOL</div>
+  <div class="t lab">DS GAME DEV LAB</div>
+  <div class="t title">CLASS <b>X</b></div>
+  <div class="t sub">사라진 교실</div>
+  <div class="t tag">30년 동안 잠겨 있던 교실.<br><em>얼굴이 파인 사진</em> 한 장이, 아빠의 침묵을 깨운다.</div>
+  <div class="t date">2026. 12. 23 &nbsp;COMING SOON</div>
+  <div class="t foot">학교 역사 미스터리 · 추리 어드벤처</div>
+</div>
+<script src="../js/art.js"></script>
+<script src="../js/artlc.js"></script>
+<script>
+'use strict';
+(() => {
+const c = document.getElementById('c');
+const g = c.getContext('2d');
+g.imageSmoothingEnabled = false;
+const W = 1080, H = 1528;
+const R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+
+// ── 배경: 어두운 복도, 가운데에 쇠사슬 감긴 교실 문 ──
+const sky = g.createLinearGradient(0, 0, 0, H);
+sky.addColorStop(0, '#0a0c18');
+sky.addColorStop(0.55, '#141a30');
+sky.addColorStop(1, '#07080f');
+g.fillStyle = sky;
+g.fillRect(0, 0, W, H);
+
+const P = 8;   // 배경 픽셀 한 칸 크기
+const FLOOR_Y = 1120;
+// 복도 벽 (아래쪽 띠) 과 바닥
+R(0, 470, W, FLOOR_Y - 470, '#161c32');
+for (let x = 0; x < W; x += P * 8) R(x, 470, P, FLOOR_Y - 470, '#131830');
+R(0, FLOOR_Y - P * 9, W, P * 9, '#1e2a3e');
+R(0, FLOOR_Y - P * 9, W, P, '#2c3c56');
+R(0, FLOOR_Y, W, H - FLOOR_Y, '#0e1220');
+for (let y = FLOOR_Y; y < FLOOR_Y + 120; y += P * 3) R(0, y, W, 2, '#161c2e');
+
+// 문 (가운데)
+const DX = W / 2 - P * 22, DY = 548, DW = P * 44, DH = FLOOR_Y - DY;
+R(DX - P * 2, DY - P * 2, DW + P * 4, DH + P * 2, '#3a2c20');
+R(DX, DY, DW, DH, '#0b0d16');                       // 문 안쪽은 캄캄하다
+R(DX, DY, DW / 2 - P / 2, DH, '#2a2018');           // 왼쪽 문짝
+R(DX + DW / 2 + P / 2, DY, DW / 2 - P / 2, DH, '#2a2018');
+for (const ox of [P * 3, DW / 2 + P * 3.5]) {       // 문 유리창
+  R(DX + ox, DY + P * 5, P * 15, P * 20, '#10141f');
+  R(DX + ox, DY + P * 5, P * 15, P, '#1c2434');
+}
+// 문틈으로 새는 노란 빛
+const glow = g.createRadialGradient(W / 2, DY + DH * 0.55, 10, W / 2, DY + DH * 0.55, 520);
+glow.addColorStop(0, 'rgba(255,216,74,0.4)');
+glow.addColorStop(0.4, 'rgba(255,170,60,0.12)');
+glow.addColorStop(1, 'rgba(255,170,60,0)');
+g.fillStyle = glow;
+g.fillRect(0, 300, W, 1000);
+R(W / 2 - P / 2, DY, P, DH, '#ffd84a');
+// 쇠사슬과 자물쇠
+for (let i = 0; i < 20; i++) {
+  const x = DX + P * 2 + i * P * 2, y = DY + P * 22 + (i % 2) * P;
+  R(x, y, P * 2 - 2, P, i % 2 ? '#8a8a92' : '#b4b4bc');
+  R(x, y + P * 6 - (i % 2) * P * 2, P * 2 - 2, P, i % 2 ? '#b4b4bc' : '#8a8a92');
+}
+const LX = W / 2 - P * 4, LY = DY + P * 23;
+R(LX + P, LY - P * 3, P * 6, P, '#9a9aa2');
+R(LX + P, LY - P * 3, P, P * 3, '#9a9aa2');
+R(LX + P * 6, LY - P * 3, P, P * 3, '#9a9aa2');
+R(LX, LY, P * 8, P * 7, '#c9a43a');
+R(LX, LY, P * 8, P, '#e8c860');
+R(LX + P * 3, LY + P * 2, P * 2, P * 3, '#3a2a10');
+// 교실 팻말
+R(W / 2 - P * 9, DY - P * 9, P * 18, P * 5, '#e8e2cc');
+R(W / 2 - P * 9, DY - P * 9, P * 18, P, '#b8323f');
+g.fillStyle = '#2a2a30';
+g.font = '28px Galmuri11, monospace';
+g.textAlign = 'center';
+g.textBaseline = 'middle';
+  g.fillText('2 - 6', W / 2, DY - P * 6);
+
+// ── 인물: 가운데 지후, 양옆으로 여섯 명 (바깥쪽일수록 작고 어둡게) ──
+const sprite = who => (who ? makePersonFrames(PEOPLE[who].pal, PEOPLE[who]) : makePlayerFrames()).down[0];
+// [누구, 가운데로부터의 거리(px), 크기 배율, 어둡기]
+const CAST = [
+  ['hyungseok', -456, 9, 0.42],
+  ['suah', -330, 10, 0.26],
+  ['dolsoe', -182, 12, 0.08],
+  ['gyogam', 456, 9, 0.42],
+  ['dad', 330, 10, 0.26],
+  ['eunbi', 182, 12, 0.08],
+  [null, 0, 15, 0],           // 지후 (맨 앞, 가장 크게)
+];
+function drawPerson2(who, dx, s, dark) {
+  const src = sprite(who);
+  const w = 16 * s, h = 24 * s;
+  const x = Math.round(W / 2 + dx - w / 2), y = Math.round(FLOOR_Y + 40 - (15 - s) * 9 - h);
+  // 바닥 그림자
+  g.fillStyle = 'rgba(0,0,0,0.45)';
+  g.beginPath();
+  g.ellipse(x + w / 2, y + h - s, w * 0.36, s * 1.6, 0, 0, Math.PI * 2);
+  g.fill();
+  // 어둡게 물들인 그림을 따로 만들어 올린다 (투명한 곳은 그대로)
+  const t = document.createElement('canvas');
+  t.width = 16; t.height = 24;
+  const tg = t.getContext('2d');
+  tg.drawImage(src, 0, 0);
+  tg.globalCompositeOperation = 'source-atop';
+  tg.fillStyle = `rgba(8,10,24,${dark})`;
+  tg.fillRect(0, 0, 16, 24);
+  g.drawImage(t, x, y, w, h);
+}
+for (const [who, dx, s, dark] of CAST) drawPerson2(who, dx, s, dark);
+
+// 위아래를 살짝 어둡게 눌러 글자가 잘 보이게
+const top = g.createLinearGradient(0, 0, 0, 520);
+top.addColorStop(0, 'rgba(4,5,10,0.9)');
+top.addColorStop(1, 'rgba(4,5,10,0)');
+g.fillStyle = top;
+g.fillRect(0, 0, W, 520);
+const bot = g.createLinearGradient(0, 1140, 0, H);
+bot.addColorStop(0, 'rgba(4,5,10,0)');
+bot.addColorStop(0.35, 'rgba(4,5,10,0.92)');
+bot.addColorStop(1, 'rgba(4,5,10,1)');
+g.fillStyle = bot;
+g.fillRect(0, 1140, W, H - 1140);
+})();
+</script>
+</body>
+</html>

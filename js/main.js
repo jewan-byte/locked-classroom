@@ -88,8 +88,10 @@ const fullscreenOn = () => !!(document.fullscreenElement || document.webkitFulls
 function toggleFullscreen() {
   const el = document.documentElement;
   try {
-    if (fullscreenOn()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-    else (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+    const p = fullscreenOn()
+      ? (document.exitFullscreen || document.webkitExitFullscreen).call(document)
+      : (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+    if (p && p.catch) p.catch(() => {});   // 브라우저가 거절해도 그냥 둔다
   } catch (e) { /* 전체 화면을 못 쓰는 브라우저 — 그냥 둔다 */ }
 }
 // 터치 기기는 처음 화면을 누를 때 한 번 자동으로 전체 화면
@@ -118,6 +120,7 @@ const KEYMAP = {
 
 // 개발자 메뉴(` 키)에서 켜고 끄는 테스트용 설정
 const dev = { noclip: false, fastText: false, fastMove: false, info: false };
+let posterMode = false;   // 포스터 장면 (개발자 메뉴): 화면의 글자·지도·버튼을 모두 숨긴다 (story.js)
 addEventListener('keydown', e => {
   Sound.start(); // 브라우저는 첫 키 입력 뒤에야 소리를 허락한다
   const k = KEYMAP[e.code];
@@ -290,6 +293,8 @@ const TYPE_SPEED = 30; // 초당 글자 수
 const CHOICE_LOCK = 0.6; // 선택지가 다 나온 뒤 이만큼(초) 지나야 고를 수 있다
 const dialog = { pages: null, page: 0, shown: 0, choice: null, resolve: null, choiceWait: 0, drawn: '' };
 const pageText = p => (typeof p === 'string' ? p : p.text);
+let lastClue = null;   // 마지막으로 얻은 단서 — 수첩을 열면 이것부터 보인다
+const openNotebook = () => Notebook.open(CLUES, lastClue && lastClue.found ? CLUES.indexOf(lastClue) : -1);
 
 // 대사 속 중요한 낱말 (굵게 + 다른 색으로 보여 준다). 긴 것부터 찾는다
 const KEYWORDS = [
@@ -354,11 +359,21 @@ function renderChoices() {
   if (!dialog.choice) return;
   dialog.choice.options.forEach((label, i) => {
     const span = document.createElement('span');
+    span.dataset.i = i;
     span.textContent = (i === dialog.choice.index ? '▶ ' : '  ') + label;
     if (i === dialog.choice.index) span.className = 'picked';
     dialogChoices.appendChild(span);
   });
 }
+
+// 선택지를 누르면 그 선택지가 골라진다 (잠금 시간이 지난 뒤에만)
+dialogChoices.addEventListener('pointerdown', e => {
+  e.stopPropagation();
+  const span = e.target.closest('span[data-i]');
+  if (!span || !dialog.choice || dialog.choiceWait < CHOICE_LOCK) return;
+  dialog.choice.index = Number(span.dataset.i);
+  tapped.add('interact');
+});
 
 function updateDialog(dt) {
   const lastPage = dialog.page === dialog.pages.length - 1;
@@ -459,6 +474,7 @@ function examine() {
   const c = target.clue;
   if (c && !c.found) {
     c.found = true;
+    lastClue = c;
     Toast.show(`새 단서: ${c.name}  (Tab)`, clueImage(c.name));
     closed.then(onClueFound);   // 대사가 끝나면 이야기 진행 확인 (story.js)
   }
@@ -502,7 +518,7 @@ function pickMenu(id) {
       break;
     case 'notebook':
       Menu.close();
-      Notebook.open(CLUES);
+      openNotebook();
       notebookFromMenu = true;
       break;
     case 'map':
@@ -542,7 +558,7 @@ function pickMenu(id) {
       break;
     case 'dev':
       Menu.close();
-      DevMenu.open(devMenuItems());
+      openDevMenu();   // 비밀번호 확인 (story.js)
       break;
   }
 }
@@ -580,7 +596,7 @@ function update(dt) {
   // 개발자 메뉴는 컷신·대사 중에도 열린다 (story.js 의 devMenuItems / pickDev)
   if (tapped.has('dev') || (DevMenu.isOpen && tapped.has('menu'))) {
     if (DevMenu.isOpen) DevMenu.close();
-    else DevMenu.open(devMenuItems());
+    else openDevMenu();   // 비밀번호 확인 (story.js)
     tapped.clear();
   }
   if (DevMenu.isOpen) {
@@ -632,7 +648,7 @@ function update(dt) {
     if (tapped.has('mute')) Toast.show(Sound.toggleMute() ? '소리 끔' : '소리 켬');
     if (tapped.has('notebook') && !FullMap.isOpen) {
       if (Notebook.isOpen) handleEscape();
-      else Notebook.open(CLUES);
+      else openNotebook();
     }
     if (tapped.has('map') && !Notebook.isOpen) {
       if (FullMap.isOpen) FullMap.close();
@@ -700,6 +716,7 @@ function update(dt) {
   }
   player.moving = moving;
   updateCompanion(dt);
+  if (typeof storyTick === 'function') storyTick(dt);   // 가만히 서 있을 때 생기는 일 (story.js)
 
   // 계단이나 현관 같은 출구를 밟으면
   const warp = floor.map.warpAt(...feetTile());
@@ -777,7 +794,20 @@ function draw() {
   for (const r of floor.map.regions) {
     if (!r.dark || r === currentRegion) continue;
     g.fillStyle = 'rgba(3,3,8,0.96)';   // 거의 안 보인다 (아주 어렴풋한 윤곽만)
-    for (const [dx, dy, dw, dh] of r.dark) g.fillRect(dx * TILE - camX, dy * TILE - camY, dw * TILE, dh * TILE);
+    for (const [dx, dy, dw, dh, how] of r.dark) {
+      const X = dx * TILE - camX, Y = dy * TILE - camY;
+      if (how === 'fade') {
+        // 문간: 복도 쪽(위)은 옅게, 방 안쪽(아래)으로 갈수록 방과 같은 어둠으로
+        const grad = g.createLinearGradient(0, Y, 0, Y + dh * TILE);
+        grad.addColorStop(0, 'rgba(3,3,8,0.35)');
+        grad.addColorStop(0.45, 'rgba(3,3,8,0.8)');
+        grad.addColorStop(1, 'rgba(3,3,8,0.96)');
+        g.fillStyle = grad;
+      } else {
+        g.fillStyle = 'rgba(3,3,8,0.96)';
+      }
+      g.fillRect(X, Y, dw * TILE, dh * TILE);
+    }
   }
   if (floor.map.night) {
     drawNight(camX, camY, px, py);
@@ -809,7 +839,7 @@ function draw() {
   }
 
   // 지금 하고 있는 일: 화면을 가리는 게 없을 때만
-  const statusOn = !Experiment.isOpen && !dialog.pages && !Notebook.isOpen && !Menu.isOpen && !DevMenu.isOpen
+  const statusOn = !posterMode && !Experiment.isOpen && !dialog.pages && !Notebook.isOpen && !Menu.isOpen && !DevMenu.isOpen
     && !FullMap.isOpen && fade.alpha < 0.5 && !titleEl.classList.contains('show');
   Status.show(statusOn);
   if (statusOn) Status.set(statusLines());

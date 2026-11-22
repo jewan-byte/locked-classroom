@@ -159,7 +159,7 @@ function build1F() {
   b.obj('cabinet', 54, 22, 2, 1, look('약품장. "두통약, 소화제, 밴드 — 필요하면 선생님께"'));
   b.obj('tdesk', 52, 24, 2, 2);
   southRoom(b, '매점', 80, 22, 10, 5, 'lab', 84);
-  b.obj('counter', 80, 22, 4, 1, look('매점 계산대. 빵 진열대가 텅 비었다. 점심시간이 지났나 보다.'));
+  b.obj('counter', 80, 22, 4, 1, { ...look('매점 계산대. 빵 진열대가 텅 비었다. 점심시간이 지났나 보다.'), script: 'myth', myth: 5, prompt: '조사하기' });
   b.obj('fridge', 87, 22, 2, 1, look('음료 냉장고. 바나나우유만 잔뜩 남아 있다.'));
   b.obj('shelf', 85, 25, 3, 1);
   b.carve(102, 20, 8, 9, 'hall');
@@ -288,7 +288,7 @@ function build2F() {
   // 음악실
   southRoom(b, '음악실', 2, 22, 12, 9, 'wood', 10);
   b.dec('staffboard', 3, 21, 6, 1);
-  b.obj('piano', 2, 23, 3, 2, look('업라이트 피아노. 건반 몇 개가 누렇게 바랬다.'));
+  b.obj('piano', 2, 23, 3, 2, { ...look('업라이트 피아노. 건반 몇 개가 누렇게 바랬다.'), script: 'myth', myth: 6, prompt: '조사하기' });
   b.obj('drums', 11, 23, 2, 2);
   b.obj('xylophone', 6, 28, 2, 1);
   b.obj('guitar', 13, 29);
@@ -318,8 +318,9 @@ function build2F() {
   b.room('창고', 78, 22, 12, 9, 'wood');
   b.carve(88, 20, 2, 2, 'door');
   b.obj('padlock', 88, 20, 2, 2, { script: 'lockedDoor', prompt: '살펴보기' });
-  // 밖에서는 안이 안 보이게 어둡게 (안에 들어가야 보인다). 자물쇠 달린 문(88~89)은 빼고 위쪽 벽면까지
-  b.regions.find(r => r.name === '창고').dark = [[78, 20, 10, 2], [78, 22, 12, 9]];
+  // 밖에서는 안이 안 보이게 어둡게 (안에 들어가야 보인다). 위쪽 벽면까지 덮는다.
+  // 자물쇠 달린 문(88~89)은 복도 쪽에서 안쪽으로 갈수록 어두워지게 ('fade') — 문만 네모나게 밝아 보이지 않도록
+  b.regions.find(r => r.name === '창고').dark = [[78, 20, 10, 2], [78, 22, 12, 9], [88, 20, 2, 2, 'fade']];
   b.dec('dustyWindow', 78, 20, 2, 2, { script: 'roomWindow', prompt: '창문으로 나가기' });
   b.dec('blackboard', 80, 21, 6, 1, clue('칠판 구석의 글씨',
     '칠판은 거의 다 지워져 있다.',
@@ -329,6 +330,7 @@ function build2F() {
     '벽에 걸린 달력. "2026년 12월"',
     '18일에 빨간 동그라미. 그 옆에 볼펜 글씨. "J 마지막 날"',
     '그 뒤로는 한 장도 넘겨지지 않았다.'));
+  Object.assign(b.deco[b.deco.length - 1], { flag: 'sawCalendar', event: { when: 'sawCalendar', done: 'sawDec23', script: 'calendarEgg' } });
   b.dec('chart', 87, 21, 1, 1, clue('기말고사 감독표',
     '벽에 붙은 표. "2026학년도 2학기 기말고사 감독 배정 — 2학년 6반"',
     '12월 14일부터 17일까지. 감독 칸 대부분에 같은 이름이 적혀 있다. "담임 권도윤"',
@@ -413,7 +415,7 @@ function build3F() {
   b.room('3층 옥상 (야외교실)', 14, 22, 24, 9, 'path');
   b.carve(24, 20, 4, 2, 'path');
   for (const bx of [17, 23, 29]) {
-    b.obj('bench', bx, 25, 2, 1);
+    b.obj('bench', bx, 25, 2, 1, bx === 23 ? { ...look('옥상 벤치. 누가 등받이에 정(正) 자를 잔뜩 그어 놓았다.'), script: 'myth', myth: 7, prompt: '조사하기' } : {});
     b.obj('bench', bx, 28, 2, 1);
   }
   b.obj('plant', 14, 22);
@@ -511,7 +513,7 @@ function buildHome() {
   b.dec('window', 8, 2, 2, 2);
   b.obj('tdesk', 8, 4, 2, 2, { script: 'myDesk', prompt: '조사하기' });   // 2장 화요일 밤: 동창 밴드
   b.obj('wardrobe', 10, 4, 2, 1);
-  b.obj('bookshelf', 2, 10, 3, 1, look('만화책 사이에 낡은 추리소설이 한 권 끼어 있다.', '"셜록 홈즈 전집 1 — 주홍색 연구". 아빠 책이다.', '첫 장에 볼펜 글씨. "준호에게 — 생일 축하한다. J"'));
+  b.obj('bookshelf', 2, 10, 3, 1, look('만화책 사이에 낡은 비디오 게임 케이스가 하나 끼어 있다.', '"CLASS X". 아빠가 중학생 때 하던 추리 게임이다.', '케이스 안쪽에 볼펜 글씨. "준호에게 — 생일 축하한다. J"', '뒷면 구석에는 제작자 사인이 새겨져 있다. "CJW"'));
   b.obj('plant', 11, 11);
   b.carve(12, 9, 2, 2, 'door');
 

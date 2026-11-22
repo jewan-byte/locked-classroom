@@ -105,9 +105,17 @@ const Controls = (() => {
   }
 
   // 브라우저는 첫 입력 뒤에야 소리를 허락한다. 대사창이 열려 있으면 화면 아무 데나 눌러도 넘어간다
+  // 선택지가 떠 있을 땐 선택지를 직접 눌러야 한다 (아무 데나 눌러서 엉뚱한 답이 골라지지 않게)
   addEventListener('pointerdown', e => {
     Sound.start();
-    if (mode === 'touch' && dialog.pages && !e.target.closest('#touch .stick, #touch [data-key]')) tapped.add('interact');
+    // 키보드 방식으로 바꿔 놓았더라도 화면을 손으로 누르면 화면 버튼이 돌아온다 (태블릿에서 갇히지 않게)
+    if (e.pointerType === 'touch' && mode !== 'touch') {
+      mode = 'touch';
+      try { localStorage.setItem(STORE, mode); } catch (err) { /* 이번에만 적용 */ }
+      apply();
+    }
+    const choosing = dialogChoices.childElementCount > 0;
+    if (mode === 'touch' && dialog.pages && !choosing && !e.target.closest('#touch .stick, #touch [data-key]')) tapped.add('interact');
   });
 
   apply();

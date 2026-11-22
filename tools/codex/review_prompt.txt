@@ -1,0 +1,13 @@
+You are reviewing a small browser game (plain JS + Canvas, no build). It is a Korean pixel-art school mystery adventure, about 1 hour long, made with middle-school students and to be played by middle-school students on PCs and tablets at a school showcase.
+
+Read js/story.js (story scripts, flags, endings, dev menu), js/main.js (input, dialog box, drawing), js/map.js, js/experiment.js (the "deduction battle" screen and minigames), js/hud.js, js/touch.js, js/save.js, and docs/총정리.md (design summary, section 13 lists the latest changes).
+
+Recent changes that deserve extra scrutiny: all names/years were bulk-renamed (present is 2056, past is 2026, school is 대전동산중, names 변상욱/허진/허승원/권도윤, club 「미스터리 추리동아리」); the dad NPC now moves between spots (flags.dadAt, syncDad, dadWalk); a choice lock (CHOICE_LOCK) and keyword highlighting (KEYWORDS) were added to the dialog box; the school exit is free from chapter 2; an 은비 branch (flags.toldEunbi) adds a witness; the dev menu asks for a password.
+
+Do not modify any files. Report, in Korean, two lists:
+
+A. Real bugs or inconsistencies (max 10), most serious first. For each: file and line, what a player would actually see, and a concrete fix. Look for: soft-locks (a state where the player cannot progress), story text that contradicts the new setting (leftover high-school / 1998 / cassette-era wording, wrong weekdays or dates, anachronisms for a 2026 past and a 2056 present), Korean particle errors after the renames, save/restore problems, touch-only (tablet, no keyboard) problems such as a minigame or menu that cannot be operated with the on-screen buttons, and anything that breaks if the player wanders off the expected path.
+
+B. Improvements players this age would enjoy (max 8), ordered by value for effort. Be specific to this game and small enough to implement in under an hour each. No generic advice.
+
+Be concrete and skeptical: only report things you verified in the code. If you are unsure, say so.

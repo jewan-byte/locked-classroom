@@ -91,6 +91,14 @@ function resetFlags() {
     ch4: false,          // 금요일 아침
     finalChoice: null,   // 'public' | 'private' | 'dad'
     ch4Room: false,      // 엔딩: 쇠사슬이 풀린 창고
+    // 이스터에그
+    lockPokes: 0,        // 창고 자물쇠를 건드린 횟수
+    breakfastSkips: 0,   // 아침을 안 먹고 나가려던 횟수
+    clockLooks: 0,       // 월요일 아침에 시계를 본 횟수
+    lockerEgg: false,    // 사물함 앞에 가만히 서 있기 (교감 흉내)
+    mythCaught: false,   // 은비에게 지어낸 미신을 들킴
+    myth5: false, myth6: false, myth7: false,   // 상욱이가 지어낸 미신 다섯·여섯·일곱
+    sawCalendar: false, sawDec23: false,        // 창고 달력을 한 번 더 보면 12월 23일
     dadAt: 'table',      // 집에서 아빠가 있는 자리 (DAD_SPOTS 의 키, 'gone' 이면 집에 없다)
     toldEunbi: false,    // 2장 수요일: 은비에게 전부 털어놓음 → 금요일에 방송부 녹음을 틀어 준다
     ending: 0,           // 1 다시 열린 교실 · 2 미스터리 추리동아리 · 3 소문 · 4 다시 잠긴 교실
@@ -190,7 +198,7 @@ const BAND_CLUE = storyClue('동창들의 답장', '집 · 내 방',
   '"그때 학교에서 무슨 일 있었잖아. 시험 때. 그 뒤로 걔 얘기 하면 안 되는 분위기였어."');
 const TAPE_CLUE = storyClue('사연 녹음', '1층 · 방송실',
   '"26.12.16 점심 — 사연". 2학년 6반 J의 작별 사연.',
-  '앨리스처럼 이상한 나라에 떨어진 기분이야. / 범인 찾기가 내 취미였던 거, 다들 알지? / 내일이면 나는 이 학교를 떠나.',
+  '앨리스처럼 이상한 나라에 떨어진 기분이야. / 범인 찾기가 내 취미였던 거, 다들 알지? / 내가 이 학교를 떠나는 날은 금요일이야.',
   '얼마 안 됐지만 정말 즐거웠어. / 굴러다니던 추리소설은 동아리방에 두고 갈게. / 뒤돌아보지 말라는데, 자꾸 돌아보게 되네.',
   '"그리고 J에게. 우리 첫 번째 규칙, 잊지 마."');
 const NOTE_CLUE = storyClue('쪽지 원본', '2층 · 창고',
@@ -275,7 +283,7 @@ const EXPERIMENTS = {
         text: [{ who: ME, text: '당신이 "폭력 학생"이라고 한 사람은, 지금 경찰이에요. 증거 없이는 말하지 않는.' }],
       },
     },
-    wrongClue: name => [`「${name}」을(를) 내밀었다.`, '…허진이 코웃음을 쳤다. 이걸로는 안 된다.'],
+    wrongClue: name => [`내민 단서: 「${name}」`, '…허진이 코웃음을 쳤다. 이걸로는 안 된다.'],
     noTarget: ['어디서부터 무너뜨려야 할까.', '먼저, 이 사람이 직접 쓴 증거부터. ([단서 제시])'],
     expDone: ['이미 네 마디 변명을 모두 무너뜨렸다.'],
     notYet: ['아직 근거가 부족하다.', '성급했다. 허진은 아직 웃고 있다.'],
@@ -335,7 +343,7 @@ const EXPERIMENTS = {
         text: [{ who: ME, text: '감독 선생님도 일부러 안 본 거예요. 혼자 막을 수 있는 일이 아니었어요.' }],
       },
     },
-    wrongClue: name => [`「${name}」을(를) 내밀었다.`, '…이 주장과는 관계가 없다.'],
+    wrongClue: name => [`내민 단서: 「${name}」`, '…이 주장과는 관계가 없다.'],
     noTarget: ['무엇과 비교해야 할지 모르겠다.', '허진의 글씨 견본이 있다면… ([단서 제시])'],
     expDone: ['이미 확인했다. 뒷면은 허진의 글씨다.'],
     notYet: ['아직 근거가 부족하다.', '성급했다. 수아는 아직 자기 탓이라고 믿고 있다.'],
@@ -395,7 +403,7 @@ const EXPERIMENTS = {
         text: [{ who: ME, text: '"그 뒤로 걔 얘기 하면 안 되는 분위기였어요." 그 분위기, 누가 만든 거예요?' }],
       },
     },
-    wrongClue: name => [`「${name}」을(를) 내밀었다.`, '…이 기록과는 관계가 없다.'],
+    wrongClue: name => [`내민 단서: 「${name}」`, '…이 기록과는 관계가 없다.'],
     noTarget: ['무엇과 맞춰 봐야 할지 모르겠다.', '그날의 시험 시간표가 있다면… ([단서 제시])'],
     expDone: ['이미 확인했다. 10시 55분은 3교시 시험 중이었다.'],
     notYet: ['아직 근거가 부족하다.', '성급했다. 기록은 아직 굳건하다.'],
@@ -474,7 +482,7 @@ const EXPERIMENTS = {
         text: ['녹음을 다시 들려줬다.', '…이건 주장 그 자체다. 겉으로 들으면 정말 평범한 인사일 뿐이다.'],
       },
     },
-    wrongClue: name => [`「${name}」을(를) 내밀었다.`, '…이 사연과는 관계가 없다.'],
+    wrongClue: name => [`내민 단서: 「${name}」`, '…이 사연과는 관계가 없다.'],
     noTarget: ['어떻게 읽어야 할지 모르겠다.', '"첫 번째 규칙"이 뭔지 먼저 알아내자. ([단서 제시])'],
     expDone: ['이미 풀었다. "앨범 내 얼굴 뒤."'],
     notYet: ['아직 근거가 부족하다.', '성급했다. 사연이 평범하지 않다는 걸 더 보여 줘야 한다.'],
@@ -574,6 +582,7 @@ const hasClue = name => CLUES.some(c => c.name === name && c.found);
 const giveClue = (c, msg = `새 단서: ${c.name}  (Tab)`) => {
   if (c.found) return;
   c.found = true;
+  lastClue = c;
   Toast.show(msg, clueImage(c.name));
 };
 
@@ -681,6 +690,31 @@ function statusLines() {
   if (doing) lines.push({ text: doing });
   if (companion.following) lines.push({ text: '상욱이와 동행 중', key: 'Q', kind: 'friend' });
   return lines;
+}
+
+// 전체 지도(M)에 노란 점으로 찍을 "지금 가야 할 곳" — { floor, x, y } (타일), 없으면 null
+function mapMarker() {
+  const at = (floor, x, y) => ({ floor, x, y });
+  if (flags.memory || flags.ch4 || !flags.afterSchool) return null;
+  if (flags.ch3) {
+    if (flags.thuEvening) return null;
+    if (flags.gotGuestbook && !flags.suahWon) return at(1, 56, 9);     // 제1연구실
+    if (flags.suahMemDone && !flags.gotGuestbook) return at(1, 93, 60); // 체육관 방명록
+    if (flags.suahClass && !flags.suahMet) return at(1, 56, 9);
+    return null;
+  }
+  if (flags.ch2) {
+    if (flags.roomAgain && !flags.inRoom2) return at(2, 98, 22);       // 화장실 창문
+    if (flags.toBroadcast && !flags.heardTape) return at(1, 72, 39);   // 방송실
+    if (!flags.sawReport) return at(1, 30, 24);                        // 자료실
+    return null;
+  }
+  if (flags.mondayEvening) return null;
+  if (flags.leftRoom) return at(1, 60, 45);                            // 현관
+  if (flags.inRoom) return null;
+  if (!flags.triedDoor) return at(2, 89, 20);                          // 창고 문
+  if (!flags.checkedKeys) return at(1, 46, 40);                        // 행정실 열쇠함
+  return at(2, 98, 22);
 }
 
 // 3장에서 지금 할 일
@@ -849,7 +883,13 @@ const SCRIPTS = {
   async homeClock() {
     if (flags.tueEvening && !flags.wed) await say('밤 10시 30분.', '…30년 전에도 이 시간은 똑같이 흘렀겠지.');
     else     if (flags.mondayEvening) await say('밤 9시 10분.');
-    else await say('7시 52분.', '…버스 시간이 빠듯하다.');
+    else {
+      flags.clockLooks++;
+      if (flags.clockLooks === 3) await say('7시 52분.', '…아까도 7시 52분이었는데.');
+      else if (flags.clockLooks === 5) await say('7시 52분.', '…시계가 멈춘 게 아니다. 내가 서 있는 거다.');
+      else if (flags.clockLooks > 5) await say('7시 52분.', '…이 집의 시간은 내가 현관을 나서야 흐르는 것 같다.');
+      else await say('7시 52분.', '…버스 시간이 빠듯하다.');
+    }
   },
 
   // 현관으로 나가기 → 버스 → 교실
@@ -863,15 +903,25 @@ const SCRIPTS = {
     if (!flags.talkedDad) {
       player.y -= 10;
       player.dir = 'up';
+      flags.breakfastSkips++;
       if (!flags.calledBack) {
         flags.calledBack = true;
         await say({ who: '아빠', text: '서지후! 아침은 먹고 가야지!' }, { who: ME, text: '아, 맞다…' });
-      } else {
-        await say({ who: '아빠', text: '밥은 먹고 가라니까.' });
+        return;
       }
-      return;
+      if (flags.breakfastSkips < 5) {
+        await say({ who: '아빠', text: ['밥은 먹고 가라니까.', '국 다 식는다.', '…너 진짜 안 먹을 거야?'][flags.breakfastSkips - 2] });
+        return;
+      }
+      // 다섯 번째: 아빠가 진다. 아침을 거르고 나간다 (아빠와의 아침 대화는 놓친다)
+      await say(
+        { who: '아빠', text: '…알아서 해라.' },
+        '아빠가 한숨을 쉬더니, 식빵 한 장을 들고 와서 내 입에 물려 줬다.',
+        { who: '아빠', text: '고집은 누굴 닮아서.' },
+      );
+      flags.talkedDad = true;
     }
-    await say({ who: ME, text: '다녀오겠습니다!' }, flags.dadAt === 'sink' ? '아빠는 돌아보지 않고 손만 들어 보였다.' : { who: '아빠', text: '그래. 차 조심하고.' });
+    await say({ who: ME, text: flags.breakfastSkips >= 5 ? '다녀오겠스읍니다! (식빵을 문 채로)' : '다녀오겠습니다!' }, flags.dadAt === 'sink' ? '아빠는 돌아보지 않고 손만 들어 보였다.' : { who: '아빠', text: '그래. 차 조심하고.' });
     await fadeAsync(() => setFloor('bus', BUS_SEAT));
     await wait(1.2);
     await say('버스 창밖으로 익숙한 동네가 흘러간다.');
@@ -970,6 +1020,7 @@ const SCRIPTS = {
     }
     const first = !flags.triedDoor;
     flags.triedDoor = true;
+    flags.lockPokes++;
     Sound.sfx('lock');
     await say(
       '쇠사슬이 문고리를 두 바퀴 감고, 커다란 자물쇠가 채워져 있다.',
@@ -981,6 +1032,17 @@ const SCRIPTS = {
         { who: FRIEND, text: '거 봐, 미신 넷. 문 건드렸으니까 이제 교감쌤 나타난다?' },
         { who: ME, text: '…열쇠가 어딘가 있겠지. 행정실 열쇠함에 학교 열쇠 다 있지 않아?' },
         { who: FRIEND, text: '1층 행정실. 지금 직원분들 퇴근 준비하실 시간이야.' },
+      );
+    }
+    if (flags.lockPokes === 5) {
+      await say({ who: FRIEND, text: '그만 건드려! 미신 넷 까먹었어? 다섯 번째야, 다섯 번째!' });
+    } else if (flags.lockPokes === 10) {
+      await say(
+        '자물쇠 아래쪽에 숫자 다이얼 네 개가 달려 있다.',
+        { who: ME, text: '…설마 1027은 아니겠지.' },
+        '돌려 봤다. 꿈쩍도 안 한다.',
+        { who: FRIEND, text: '그 번호는 또 어디서 났어?' },
+        { who: ME, text: '몰라. 그냥 머릿속에 떠올랐어.' },
       );
     }
   },
@@ -1493,6 +1555,14 @@ const SCRIPTS = {
         ? { who: '은비', text: '익명 게시판 글, 너네지? 교감쌤 방송까지 나왔잖아.' }
         : { who: '은비', text: '창고 쪽에서 너네 봤다는 애 있던데.' },
     );
+    if ((flags.myth5 || flags.myth6 || flags.myth7) && !flags.mythCaught) {
+      flags.mythCaught = true;
+      await say(
+        { who: '은비', text: '그리고 변상욱. 「7대 미신」에 새로 추가한 거, 방금 지어낸 거지?' },
+        { who: FRIEND, text: '어, 어떻게 알았어?' },
+        { who: '은비', text: '출처가 전부 "내가 봄"이잖아.' },
+      );
+    }
     const tell = await choose(['은비는 방송부다. 그리고 미신 얘기만 나오면 팩트 체크를 한다.'],
       ['"…사실은." (다 털어놓는다)', '"미신 하나 물어보려고. 밤에 들리는 말소리."']) === 0;
     flags.toldEunbi = tell;
@@ -1535,7 +1605,7 @@ const SCRIPTS = {
       { who: '2026년 DJ', text: '2학년 6반 J 학생이 보내 주셨어요. 이번 주에 전학을 간대요.' },
       { who: '2026년 DJ', text: '"앨리스처럼 이상한 나라에 떨어진 기분이야."' },
       { who: '2026년 DJ', text: '"범인 찾기가 내 취미였던 거, 다들 알지?"' },
-      { who: '2026년 DJ', text: '"내일이면 나는 이 학교를 떠나."' },
+      { who: '2026년 DJ', text: '"내가 이 학교를 떠나는 날은 금요일이야."' },
       { who: '2026년 DJ', text: '"얼마 안 됐지만 정말 즐거웠어."' },
       { who: '2026년 DJ', text: '"굴러다니던 추리소설은 동아리방에 두고 갈게."' },
       { who: '2026년 DJ', text: '"뒤돌아보지 말라는데, 자꾸 돌아보게 되네."' },
@@ -1927,7 +1997,9 @@ const SCRIPTS = {
     await say(
       { who: '교감', text: '서지후. 변상욱.' },
       '교감 선생님이 제1연구실 문 앞에 서 있었다.',
-      { who: '교감', text: '창고 무단 침입. 학교 기물 반출. 그리고 지금은… 선생님을 몰아세우는 건가.' },
+      flags.tookAlbum
+        ? { who: '교감', text: '창고 무단 침입. 학교 기물 반출. 그리고 지금은… 선생님을 몰아세우는 건가.' }
+        : { who: '교감', text: '창고 무단 침입. 한 번도 아니고 두 번. 그리고 지금은… 선생님을 몰아세우는 건가.' },
       { who: ME, text: '정재민 씨는 왜 전학 갔어요? 담임이셨잖아요.' },
       { who: '교감', text: '…그 학생은 친구를 모함하고, 폭력까지 썼다. 생활기록부에 다 남아 있다.' },
       { who: '교감', text: '"12월 15일 10시 55분, 2층 복도에서 정재민이 허진을 폭행." 내가 직접 봤다.' },
@@ -2348,12 +2420,14 @@ const SCRIPTS = {
         { who: '정재민', text: '…늦었습니다. 해원경찰서 정재민입니다. 2026년 2학년 6반이었고요.' },
         { who: '정재민', text: '증거 없이는 말하지 않는다. …그래서 30년 동안 말하지 않았습니다. 증거는 앨범 속에 두고 왔으니까.' },
         { who: '정재민', text: '그 증거를, 이 학생이 찾아 줬습니다.' },
-        '아빠와 재민 씨의 눈이 마주쳤다.',
+        flags.dadComes ? '아빠와 재민 씨의 눈이 마주쳤다.' : '재민 씨는 객석을 한 번 둘러봤다. 누군가를 찾는 것처럼.',
       );
     }
     // 은비를 믿고 전부 털어놓았다면: 방송부에 남은 30년 전 녹음을 체육관 스피커로 틀어 준다
     if (flags.toldEunbi) {
       count++;
+      const stageView = camFocus;
+      camFocus = { x: 103.5 * TILE, y: 64 * TILE };
       await say(
         '그때, 체육관 스피커가 지직거렸다.',
         { who: '2026년 DJ', text: '"…2학년 6반 J 학생이 보내 주셨어요. 이번 주에 전학을 간대요."' },
@@ -2362,6 +2436,7 @@ const SCRIPTS = {
         { who: '은비', text: '문장마다 첫 글자를 이으면 "앨범 내 얼굴 뒤". 정재민 선배가 증거를 숨긴 자리예요.' },
         { who: '은비', text: '방송부도 증인입니다.' },
       );
+      camFocus = stageView;
     }
     if (count >= 2) return SCRIPTS.endingOpen();
     return SCRIPTS.endingLocked('public', count);
@@ -2402,13 +2477,14 @@ const SCRIPTS = {
     } else {
       await say({ who: ME, text: '…감사패만 받지 마세요. 그걸로 됐어요.' }, { who: '허진', text: '현명하군.' });
     }
+    if (!(flags.dadComes && flags.jaeminMaybe)) return SCRIPTS.endingLocked('private');
     await say(
+      '기념식장 뒤쪽에 아빠와 재민 씨가 나란히 서 있었다. 허진은 두 사람을 한참 보다가, 감사패를 내려놓았다.',
       '그날 기념식에서, 감사패 순서는 조용히 빠졌다.',
       '"동문회장님께서 건강상의 이유로 불참하셨습니다." 교감 선생님의 목소리가 조금 떨렸다.',
       '아무도 이유를 몰랐다. 우리 말고는.',
     );
-    if (flags.dadComes && flags.jaeminMaybe) return SCRIPTS.endingReunion();
-    return SCRIPTS.endingLocked('private');
+    return SCRIPTS.endingReunion();
   },
 
   // ── 엔딩 1 「다시 열린 교실」 ──
@@ -2531,7 +2607,11 @@ const SCRIPTS = {
         '기념식은 "잠시 소란이 있었습니다"라는 말과 함께 다시 이어졌다.',
       );
     } else {
-      await say('허진은 아무 일 없었다는 듯 기념식에 나타났다. 감사패를 받고, 웃었다.', '단둘이 나눈 이야기는, 단둘의 이야기로 끝났다.');
+      await say(
+        '…하지만 약속을 지켜볼 증인이 아무도 없었다.',
+        '허진은 아무 일 없었다는 듯 기념식에 나타났다. 감사패를 받고, 웃었다.',
+        '단둘이 나눈 이야기는, 단둘의 이야기로 끝났다.',
+      );
     }
     await say(
       '그 주 금요일 오후, 2층 창고의 쇠사슬이 한 겹 더 감겼다.',
@@ -2573,6 +2653,10 @@ const SCRIPTS = {
         '"부장: 2학년 6반 서지후 / 기록: 2학년 6반 변상욱 / 부원: 최은비"',
         flags.suahTestify ? '"지도 교사: 이수아"' : '"지도 교사: (구하는 중)"',
         { who: FRIEND, text: '근데 내가 왜 기록이야? 덩치로 보면 내가 부장인데.' },
+        ...(flags.myth5 && flags.myth6 && flags.myth7 ? [
+          { who: '은비', text: '기록이니까 「7대 미신」도 네가 정리해. 다섯부터 일곱까지는 출처에 "변상욱이 지어냄"이라고 쓰고.' },
+          { who: FRIEND, text: '…팩트 체크 너무하네.' },
+        ] : []),
         { who: '은비', text: '네 글씨가 제일 크잖아.' },
         { who: ME, text: '규칙은 그대로 갈 거야. 하나, 답은 언제나 맨 앞에 있다.' },
         { who: FRIEND, text: '둘, 증거 없이는 말하지 않는다.' },
@@ -2592,8 +2676,82 @@ const SCRIPTS = {
     startStory(true);
   },
 
+  // ───────── 이스터에그 ─────────
+
+  // 미신 다섯~일곱: 상욱이와 함께 학교 곳곳을 조사하면 그 자리에서 하나씩 지어낸다
+  async myth(r) {
+    await say(...r.text);
+    const key = 'myth' + r.myth;
+    if (flags[key] || !companion.following || flags.memory) return;
+    flags[key] = true;
+    await say(...{
+      5: [
+        { who: FRIEND, text: '…잠깐. 떠올랐어. 미신 다섯!' },
+        { who: FRIEND, text: '매점 마지막 소보로빵을 산 사람은, 그날 반드시 발표를 시킨다.' },
+        { who: ME, text: '그건 네가 지난주에 걸린 거잖아.' },
+        { who: FRIEND, text: '그러니까 검증된 미신이지.' },
+      ],
+      6: [
+        { who: FRIEND, text: '어, 이거다. 미신 여섯!' },
+        { who: FRIEND, text: '밤 열두 시가 되면 음악실 피아노가 혼자서 교가를 친다. 그것도 2절까지.' },
+        { who: ME, text: '…2절은 음악쌤도 못 치시던데.' },
+        { who: FRIEND, text: '그래서 무서운 거야.' },
+      ],
+      7: [
+        { who: FRIEND, text: '와, 이 정(正) 자 좀 봐. …미신 일곱 나왔다.' },
+        { who: FRIEND, text: '옥상 벤치에 열세 번째로 앉는 사람은 다음 시험에서 이름을 안 쓰고 낸다.' },
+        { who: ME, text: '그건 미신이 아니라 그냥 실수잖아.' },
+        { who: FRIEND, text: '열세 번째니까 미신이야. 세어 봐, 열두 개 그어져 있어.' },
+      ],
+    }[r.myth]);
+    const n = [5, 6, 7].filter(k => flags['myth' + k]).length;
+    Toast.show(`잠긴 교실 7대 미신  ${4 + n} / 7`);
+    if (n === 3) {
+      await say(
+        { who: FRIEND, text: '됐다…! 하나부터 일곱까지. 「잠긴 교실 7대 미신」 완성!' },
+        { who: ME, text: '다섯부터는 잠긴 교실이랑 아무 상관 없는데.' },
+        { who: FRIEND, text: '제목은 원래 제일 센 걸로 짓는 거야.' },
+      );
+    }
+  },
+
+  // 사물함 앞에 한참 서 있으면 (storyTick)
+  async lockerEgg() {
+    await say(
+      '사물함 앞에 가만히 서 있었다. 아까 교감 선생님이 서 있던 바로 그 자리다.',
+      { who: FRIEND, text: '…뭐 해?' },
+      { who: ME, text: '…아직 그대로군.' },
+      { who: FRIEND, text: '하지 마! 목소리까지 똑같아서 소름 돋았잖아!' },
+    );
+  },
+
+  // 창고 달력을 한 번 더 보면
+  async calendarEgg() {
+    flags.sawDec23 = true;
+    await say(
+      '달력을 다시 들여다봤다.',
+      '…23일 칸에도 연필로 작게 뭔가 적혀 있다.',
+      '"품평회 — 우리가 만든 게임, 공개하는 날!"',
+      { who: ME, text: '게임? 30년 전에 이 반에서 게임을 만들었다고?' },
+      { who: FRIEND, text: '재밌었을까? 나도 해 보고 싶다.' },
+    );
+  },
+
   // ───────── 상욱이에게 묻기 (Q) ─────────
   async friend() {
+    // 진행이 그대로인데 같은 자리에서 계속 물으면 점점 귀찮아한다
+    const sig = floor.map.n + ':' + Object.values(flags).filter(v => v === true).length;
+    nag.n = sig === nag.sig ? nag.n + 1 : 1;
+    nag.sig = sig;
+    if (nag.n >= 5 && !flags.ch4) {
+      if (nag.n < 8) {
+        await say({ who: FRIEND, text: nag.n === 5 ? '…아까 말했잖아. 그대로야.' : '똑같다니까.' });
+      } else {
+        nag.n = 0;   // 한 번 투덜대고 나면 다시 제대로 알려 준다
+        await say({ who: FRIEND, text: '…너 지겹지도 않냐.' }, { who: ME, text: '(…조금.)' });
+      }
+      return;
+    }
     let pages;
     if (flags.ch4) {
       await say({ who: FRIEND, text: '…떨려. 근데 네 옆에 있을게.' });
@@ -2643,6 +2801,23 @@ const SCRIPTS = {
   },
 };
 
+// 상욱이에게 같은 걸 몇 번째 묻는 중인지 (저장하지 않는다)
+const nag = { sig: '', n: 0 };
+
+// 자유롭게 움직이는 동안 매 프레임 (main.js): 창고 사물함 앞에 10초 동안 가만히 서 있으면 — 교감 흉내
+let lockerIdle = 0;
+function storyTick(dt) {
+  if (flags.lockerEgg || !flags.foundAlbum || flags.leftRoom || floor.map.n !== 2 || !companion.following) return;
+  const tx = player.x / TILE, ty = player.y / TILE;
+  const near = tx > 80.5 && tx < 87.5 && ty > 28 && ty < 31;
+  lockerIdle = near && !player.moving ? lockerIdle + dt : 0;
+  if (lockerIdle >= 10) {
+    lockerIdle = 0;
+    flags.lockerEgg = true;
+    runScript('lockerEgg');
+  }
+}
+
 // ── 시작 ──
 async function startStory(withTitle) {
   const run = ++storyRun;
@@ -2686,6 +2861,7 @@ function restartStory() {
 // 진행 중인 컷신·대사·화면 전환을 모두 멈춘다 (처음부터 다시, 개발자 메뉴 이동)
 function stopStory() {
   storyRun++;
+  setPoster(false);
   titleEl.classList.remove('show');
   chapterEl.classList.remove('show');
   closeDialog();
@@ -2864,11 +3040,85 @@ function devStage(stage) {
   setFloor('home', HOME_DOOR);
 }
 
+// 개발자 메뉴는 비밀번호를 넣어야 열린다.
+// 한 번 맞히면 페이지를 닫거나 새로 열 때까지만 유지된다 (어디에도 저장하지 않는다)
+const DEV_PASSWORD = '1027';
+let devUnlocked = false;
+function openDevMenu() {
+  if (!devUnlocked) {
+    const input = prompt('개발자 메뉴 비밀번호');
+    keys.clear();     // 입력창이 떠 있는 동안 뗀 키가 눌린 채로 남지 않게
+    tapped.clear();
+    if (input === null) return;
+    if (input.trim() !== DEV_PASSWORD) {
+      Toast.show('비밀번호가 틀렸다.');
+      return;
+    }
+    devUnlocked = true;
+  }
+  DevMenu.open(devMenuItems());
+}
+
+// ── 포스터 장면 ──
+// 주요 인물 일곱 명이 한데 모여 서고 가운데에 지후가 선다. 화면의 글자·지도·버튼은 숨긴다 (화면 캡처용)
+// [이름, 장소, 가운데 x, y]
+const POSTER_SPOTS = [
+  ['1층 · 체육관 무대 앞', 1, 99, 62.5],
+  ['3층 · 옥상 (야외교실)', 3, 26, 23.9],
+  ['2층 · 잠긴 교실 문 앞 복도', 2, 89, 18.9],
+  ['1층 · 학교 건물 앞 (앞마당)', 1, 40, 48.8],
+  ['1층 · 운동장', 1, 40, 64],
+];
+// 왼쪽부터. null 은 지후(플레이어)
+const POSTER_CAST = ['hyungseok', 'suah', 'dolsoe', null, 'eunbi', 'dad', 'gyogam'];
+const POSTER_TINTS = [['낮', () => null], ['노을', () => DUSK], ['저녁', () => EVENING], ['먼지 낀 창고 빛', () => DUST]];
+const poster = { spot: 0, tint: 0, wide: false };
+
+function setPoster(on) {
+  posterMode = on;
+  stage.classList.toggle('poster', on);
+}
+
+function posterScene() {
+  stopStory();
+  setPlayerLook(null);
+  companion.visible = companion.following = false;
+  const [, where, cx, cy] = POSTER_SPOTS[poster.spot];
+  setFloor(where, { x: cx, y: cy + 0.35, dir: 'down' });
+  ambient = POSTER_TINTS[poster.tint][1]();
+  const gap = poster.wide ? 1.45 : 1.1;   // 사람 사이 간격 (타일)
+  POSTER_CAST.forEach((who, i) => {
+    const k = i - 3;
+    // 바깥쪽 사람일수록 조금 뒤에 선다 (V 자 대형)
+    if (who) addActor(who, cx + k * gap, cy - Math.abs(k) * 0.3, 'down', where);
+  });
+  target = null;
+  cutscene = true;   // 움직이지 않는다. 자동 저장도 멈춘다
+  setPoster(true);
+}
+
+function endPoster() {
+  setPoster(false);
+  actors.length = 0;
+  ambient = sceneAmbient();
+  cutscene = false;
+}
+
+const posterMenuItems = () => [
+  ...POSTER_SPOTS.map((s, i) => ({ id: `poster:${i}`, label: (posterMode && poster.spot === i ? '● ' : '') + s[0] })),
+  { id: 'posterTint', label: `화면 색: ${POSTER_TINTS[poster.tint][0]}` },
+  { id: 'posterWide', label: `사람 사이 간격: ${poster.wide ? '넓게' : '좁게'}` },
+  { id: 'posterEnd', label: '포스터 장면 끝내기' },
+  { id: 'back', label: '◀ 뒤로' },
+];
+const POSTER_HELP = '장소를 고르면 인물들이 모여 서고 화면 글자가 사라진다.\n메뉴를 닫고 화면을 캡처하면 된다. 다시 ` 를 누르면 돌아온다.';
+
 const onOff = v => (v ? '켬' : '끔');
 function devMenuItems() {
   return [
     { id: 'spots', label: '장소 이동 ▶' },
     { id: 'stages', label: '이야기 단계로 이동 ▶' },
+    { id: 'poster', label: '포스터 장면 ▶' },
     { id: 'allClues', label: '단서 모두 얻기' },
     { id: 'noClues', label: '단서 모두 지우기' },
     { id: 'noclip', label: `벽 통과: ${onOff(dev.noclip)}` },
@@ -2886,6 +3136,20 @@ function pickDev(id) {
   } else if (id === 'stages') {
     DevMenu.show([...DEV_STAGES.map(([label, key]) => ({ id: `stage:${key}`, label })), { id: 'back', label: '◀ 뒤로' }],
       '그 시점까지의 단서·진행 상태로 맞춘다.');
+  } else if (id === 'poster') {
+    DevMenu.show(posterMenuItems(), POSTER_HELP);
+  } else if (id.startsWith('poster:')) {
+    poster.spot = Number(id.slice(7));
+    posterScene();
+    DevMenu.close();
+  } else if (id === 'posterTint' || id === 'posterWide') {
+    if (id === 'posterTint') poster.tint = (poster.tint + 1) % POSTER_TINTS.length;
+    else poster.wide = !poster.wide;
+    if (posterMode) posterScene();   // 떠 있는 장면에 바로 반영
+    DevMenu.show(posterMenuItems(), POSTER_HELP, POSTER_SPOTS.length + (id === 'posterTint' ? 0 : 1));
+  } else if (id === 'posterEnd') {
+    if (posterMode) endPoster();
+    DevMenu.close();
   } else if (id.startsWith('go:')) {
     const [, where, x, y] = DEV_SPOTS[Number(id.slice(3))];
     stopStory();
@@ -2897,13 +3161,13 @@ function pickDev(id) {
     DevMenu.close();
   } else if (id === 'allClues') {
     for (const c of CLUES) c.found = true;
-    main(2, '단서를 모두 얻었다.');
+    main(3, '단서를 모두 얻었다.');
   } else if (id === 'noClues') {
     for (const c of CLUES) c.found = false;
-    main(3, '단서를 모두 지웠다.');
+    main(4, '단서를 모두 지웠다.');
   } else if (id in dev) {
     dev[id] = !dev[id];
-    main(['noclip', 'fastText', 'fastMove', 'info'].indexOf(id) + 4);
+    main(['noclip', 'fastText', 'fastMove', 'info'].indexOf(id) + 5);
   } else if (id === 'back') {
     main(0);
   } else if (id === 'close') {
@@ -2913,9 +3177,11 @@ function pickDev(id) {
 
 // 개발용: index.html?at=타일x,타일y[,장소][&friend] — 프롤로그 건너뛰고 그 자리에서 시작
 //         index.html?stage=room — 개발자 메뉴의 이야기 단계로 바로 시작 (DEV_STAGES 의 키)
+//         둘 다 &pw=비밀번호 가 붙어야 동작한다 (배포판에서 아무나 건너뛰지 못하게)
 const devParams = new URLSearchParams(location.search);
-const devAt = devParams.get('at');
-if (devParams.get('stage')) {
+if (devParams.get('pw') === DEV_PASSWORD) devUnlocked = true;
+const devAt = devUnlocked && devParams.get('at');
+if (devUnlocked && devParams.get('stage')) {
   devStage(devParams.get('stage'));
 } else if (devAt) {
   const [tx, ty, where = '1'] = devAt.split(',');
