@@ -609,6 +609,20 @@ function update(dt) {
     player.anim = 0;
     return;
   }
+  // 타이틀 메뉴 (story.js 의 titleMenu 가 고른 항목을 기다린다)
+  if (TitleMenu.isOpen) {
+    if (tapped.has('up')) TitleMenu.move(-1);
+    if (tapped.has('down')) TitleMenu.move(1);
+    if (tapped.has('interact')) {
+      tapped.delete('interact');
+      pickTitleMenu(TitleMenu.selected.id);
+    } else if (tapped.has('menu')) {
+      pickTitleMenu('back');
+    }
+    tapped.clear();
+    player.anim = 0;
+    return;
+  }
 
   if (fade.dir) {
     updateFade(dt);

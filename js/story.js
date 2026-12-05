@@ -985,6 +985,12 @@ const SCRIPTS = {
     await say('딩동댕동—', { who: '은비', text: '조회 시작한다. 둘 다 자리 앉아.' });
     await fadeBlack();
     actors.length = 0;
+    await SCRIPTS.ch1Start();
+  },
+
+  // 1장 시작: 방과 후 (타이틀의 '장 고르기'도 여기서 시작한다)
+  async ch1Start() {
+    Progress.chapter(1);
     await showChapter('1장\n잠긴 교실', 2.4);
     await showChapter('같은 날, 방과 후\n오후 4시 20분', 2.2);
     setupAfterSchool(2, CLASS_SEAT);
@@ -1352,6 +1358,7 @@ const SCRIPTS = {
 
   // 화요일 점심, 2학년 6반
   async ch2Start() {
+    Progress.chapter(2);
     await showChapter('2장\n사라진 얼굴', 2.4);
     await showChapter('11월 14일 화요일\n점심시간', 2.2);
     flags.ch2 = true;
@@ -1775,6 +1782,7 @@ const SCRIPTS = {
 
   // 목요일 1교시 국어 — 판서의 ③
   async ch3Start() {
+    Progress.chapter(3);
     await showChapter('3장\n2026년의 시험', 2.4);
     await showChapter('11월 16일 목요일\n1교시 국어', 2.2);
     flags.ch3 = true;
@@ -2257,6 +2265,7 @@ const SCRIPTS = {
 
   // 금요일 아침, 집
   async ch4Start() {
+    Progress.chapter(4);
     await showChapter('4장\n다시 열린 교실', 2.4);
     await showChapter('11월 17일 금요일\n오전 7시 40분', 2.2);
     flags.ch4 = true;
@@ -2637,11 +2646,12 @@ const SCRIPTS = {
 
   // 엔딩 이름 → (숨은 에필로그) → 끝 → 크레딧 → 타이틀
   async finish(n) {
-    const NAMES = { 1: '다시 열린 교실', 2: '미스터리 추리동아리', 3: '소문', 4: '다시 잠긴 교실' };
-    await fadeBlack();
-    await showChapter(`「${NAMES[n]}」`, 3.2);   // 몇 번째 엔딩인지는 보여 주지 않는다
     // 숨은 에필로그: 프롤로그에서 아빠의 학교 얘기를 들었고, 진실을 소문으로 만들지 않았다면
-    if (flags.dadStory && !flags.rumorNote && (n === 1 || n === 2)) {
+    const epilogue = flags.dadStory && !flags.rumorNote && (n === 1 || n === 2);
+    Progress.ending(n, epilogue);   // 타이틀의 '엔딩 모음'
+    await fadeBlack();
+    await showChapter(`「${ENDINGS[n].name}」`, 3.2);   // 몇 번째 엔딩인지는 보여 주지 않는다
+    if (epilogue) {
       await showChapter('에필로그\n「미스터리 추리동아리, 다시」', 2.6);
       setupDay(2, { x: 83, y: 28.4, dir: 'up' }, DUSK);
       addActor('eunbi', 85.5, 28.4, 'up', 2);
@@ -2818,6 +2828,116 @@ function storyTick(dt) {
   }
 }
 
+// ── 타이틀 메뉴: 이어하기 · 처음부터 · 장 고르기 · 엔딩 모음 ──
+const CHAPTERS = {
+  1: ['잠긴 교실', '월요일'],
+  2: ['사라진 얼굴', '화·수요일'],
+  3: ['2026년의 시험', '목요일'],
+  4: ['다시 열린 교실', '금요일'],
+};
+// 엔딩 모음: 본 엔딩은 줄거리, 못 본 엔딩은 힌트
+const ENDINGS = {
+  1: { name: '다시 열린 교실', text: '기념식 생중계 앞에서 증인들이 일어섰다. 30년 만에 진실이 밝혀졌다.', hint: '모두가 보는 앞에서 말하려면, 함께 일어서 줄 사람이 있어야 한다.' },
+  2: { name: '미스터리 추리동아리', text: '아무도 박수 치지 않은 승리. 열린 창고 앞에서 아빠와 재민 씨가 다시 마주 섰다.', hint: '조용히 끝내는 길에도, 약속을 지켜볼 사람이 필요하다.' },
+  3: { name: '소문', text: '진실은 익명 게시판의 소문이 되어, 지키려던 사람들까지 다치게 했다.', hint: '상욱이의 휴대폰을 너무 쉽게 허락하면…' },
+  4: { name: '다시 잠긴 교실', text: '교실은 다시 잠겼다. 하지만 그날 밤, 아빠의 이야기가 처음으로 열렸다.', hint: '혼자서는 열 수 없는 문도 있다.' },
+};
+const EPILOGUE = { name: '미스터리 추리동아리, 다시', text: '한 달 뒤, 창고였던 교실이 다시 교실이 됐다. 책상 위에는 동아리 등록 신청서.', hint: '아빠의 옛날이야기에 귀 기울이고, 진실을 소문으로 만들지 않은 채 문을 연다면.' };
+
+// 메뉴 한 화면을 띄우고 고른 항목의 id 를 기다린다 (main.js 가 pickTitleMenu 를 부른다)
+let titlePick = null;
+function pickTitleMenu(id) {
+  const r = titlePick;
+  titlePick = null;
+  if (r) r(id);
+}
+function askTitle(title, items, message = '', at = 0) {
+  document.querySelector('#titlemenu .mn-title').textContent = title;
+  if (!TitleMenu.isOpen) TitleMenu.open(items);
+  TitleMenu.show(items, message, at);
+  return new Promise(r => { titlePick = r; });
+}
+
+async function titleMenu() {
+  let at = 0;
+  for (;;) {
+    const saved = Save.load();
+    const items = [];
+    if (saved) items.push({ id: 'continue', label: '이어하기' });
+    items.push({ id: 'new', label: '처음부터' });
+    items.push({ id: 'chapter', label: '장 고르기' });
+    items.push({ id: 'gallery', label: `엔딩 모음  ${Progress.count} / 5` });
+    let msg = '';
+    if (saved) {
+      const w = new Date(saved.savedAt);
+      msg = `저장된 기록: ${w.getMonth() + 1}월 ${w.getDate()}일 ${w.getHours()}시 ${String(w.getMinutes()).padStart(2, '0')}분`;
+    }
+    const id = await askTitle('CLASS X', items, msg, Math.min(at, items.length - 1));
+    at = Math.max(0, items.findIndex(it => it.id === id));
+    if (id === 'continue') {
+      TitleMenu.close();
+      return { id, saved };
+    }
+    if (id === 'new') {
+      if (saved && !(await confirmDrop())) continue;
+      TitleMenu.close();
+      return { id };
+    }
+    if (id === 'chapter') {
+      const n = await chapterMenu();
+      if (!n || (saved && !(await confirmDrop()))) continue;
+      TitleMenu.close();
+      return { id, n };
+    }
+    if (id === 'gallery') await galleryMenu();
+  }
+}
+
+async function confirmDrop() {
+  const id = await askTitle('확인',
+    [{ id: 'no', label: '아니요' }, { id: 'yes', label: '네' }],
+    '지금의 이어하기 기록이 지워진다.\n괜찮아?');
+  return id === 'yes';
+}
+
+// 한 번 들어가 본 장만 고를 수 있다
+async function chapterMenu() {
+  let at = 0;
+  let msg = '들어가 본 장은 그 장의 처음부터 다시 할 수 있다.\n그때까지 고른 선택은 그대로 이어진다.';
+  for (;;) {
+    const items = [1, 2, 3, 4].map(n => ({
+      id: 'ch' + n,
+      label: Progress.hasChapter(n) ? `${n}장 「${CHAPTERS[n][0]}」 · ${CHAPTERS[n][1]}` : `${n}장  ???`,
+    }));
+    items.push({ id: 'back', label: '돌아가기' });
+    const id = await askTitle('장 고르기', items, msg, at);
+    if (id === 'back') return 0;
+    const n = +id.slice(2);
+    at = n - 1;
+    if (Progress.hasChapter(n)) return n;
+    msg = '아직 가 보지 않은 장이다.';
+  }
+}
+
+async function galleryMenu() {
+  let at = 0;
+  let msg = '본 엔딩을 고르면 줄거리를,\n못 본 엔딩을 고르면 힌트를 보여 준다.';
+  for (;;) {
+    const list = [1, 2, 3, 4].map(n => ({ ...ENDINGS[n], seen: Progress.seenEnding(n) }));
+    list.push({ ...EPILOGUE, seen: Progress.epilogue, epilogue: true });
+    const items = list.map((e, i) => ({
+      id: 'e' + i,
+      label: e.seen ? (e.epilogue ? '에필로그 ' : '') + `「${e.name}」` : '???',
+    }));
+    items.push({ id: 'back', label: '돌아가기' });
+    const id = await askTitle(`엔딩 모음  ${Progress.count} / 5`, items, msg, at);
+    if (id === 'back') return;
+    at = +id.slice(1);
+    const e = list[at];
+    msg = e.seen ? `「${e.name}」\n${e.text}` : `힌트: ${e.hint}`;
+  }
+}
+
 // ── 시작 ──
 async function startStory(withTitle) {
   const run = ++storyRun;
@@ -2828,19 +2948,21 @@ async function startStory(withTitle) {
   try {
     if (withTitle) await showTitle();
     if (run !== storyRun) return;
-    const saved = withTitle && Save.load();
-    if (saved) {
-      const when = new Date(saved.savedAt);
-      const cont = await choose(
-        [`저장된 기록이 있다. (${when.getMonth() + 1}월 ${when.getDate()}일 ${when.getHours()}시 ${String(when.getMinutes()).padStart(2, '0')}분)`],
-        ['이어하기', '처음부터'],
-      ) === 0;
-      if (cont) {
-        Save.restore(saved);
+    if (withTitle) {
+      const pick = await titleMenu();
+      if (run !== storyRun) return;
+      if (pick.id === 'continue') {
+        Save.restore(pick.saved);
         await fadeInAsync();
         return;
       }
       Save.clear();
+      if (pick.id === 'chapter') {
+        Progress.restoreChapter(pick.n);
+        await SCRIPTS['ch' + pick.n + 'Start']();
+        currentRegion = null;
+        return;
+      }
     }
     await SCRIPTS.wakeUp();
     currentRegion = null;
@@ -2864,6 +2986,8 @@ function stopStory() {
   setPoster(false);
   titleEl.classList.remove('show');
   chapterEl.classList.remove('show');
+  TitleMenu.close();
+  titlePick = null;
   closeDialog();
   Experiment.abort();
   cutscene = false;

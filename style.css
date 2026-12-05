@@ -145,7 +145,7 @@ body {
 /* 선택지가 막 나타난 순간엔 아직 고를 수 없다 (연타로 넘기다 실수로 고르지 않게) */
 #dialog-choices.locked { opacity: 0.45; }
 /* 선택지·메뉴 항목은 손으로 직접 누를 수 있다 (태블릿) */
-#dialog-choices span, #menu .mn-list li, #devmenu .mn-list li { pointer-events: auto; cursor: pointer; }
+#dialog-choices span, #menu .mn-list li, #devmenu .mn-list li, #titlemenu .mn-list li { pointer-events: auto; cursor: pointer; }
 #dialog-choices span { padding: calc(var(--s) * 3px) 0; }
 /* 대사 속 중요한 낱말: 굵기는 그대로, 색만 노란색 */
 #dialog-text b { font-weight: normal; color: #ffd84a; }
@@ -284,7 +284,7 @@ body {
 }
 
 /* Esc 메뉴 · 개발자 메뉴 */
-#menu, #devmenu {
+#menu, #devmenu, #titlemenu {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -298,19 +298,19 @@ body {
   display: none;
   pointer-events: none;
 }
-#menu.open, #devmenu.open { display: block; }
-#menu .mn-title, #devmenu .mn-title {
+#menu.open, #devmenu.open, #titlemenu.open { display: block; }
+#menu .mn-title, #devmenu .mn-title, #titlemenu .mn-title {
   font-size: calc(var(--s) * 11px);
   margin-bottom: calc(var(--s) * 6px);
 }
-#menu .mn-msg, #devmenu .mn-msg {
+#menu .mn-msg, #devmenu .mn-msg, #titlemenu .mn-msg {
   font-size: calc(var(--s) * 7.5px);
   line-height: 1.5;
   color: #ddd;
   margin-bottom: calc(var(--s) * 6px);
   white-space: pre-wrap;
 }
-#menu .mn-list, #devmenu .mn-list {
+#menu .mn-list, #devmenu .mn-list, #titlemenu .mn-list {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -318,8 +318,8 @@ body {
   line-height: 1.6;
   white-space: pre;
 }
-#menu .mn-list .sel, #devmenu .mn-list .sel { color: #ffe066; }
-#menu .mn-help, #devmenu .mn-help {
+#menu .mn-list .sel, #devmenu .mn-list .sel, #titlemenu .mn-list .sel { color: #ffe066; }
+#menu .mn-help, #devmenu .mn-help, #titlemenu .mn-help {
   margin-top: calc(var(--s) * 6px);
   font-size: calc(var(--s) * 6px);
   color: #888;
@@ -601,3 +601,6 @@ body {
 }
 #hint.hide { opacity: 0; }
 
+
+/* 타이틀 메뉴: 엔딩 모음 설명이 들어가도록 조금 넓게 */
+#titlemenu { min-width: calc(var(--s) * 190px); max-width: calc(var(--s) * 250px); }

@@ -245,6 +245,7 @@ function createMenu(id) {
 
 const Menu = createMenu('menu');
 const DevMenu = createMenu('devmenu');
+const TitleMenu = createMenu('titlemenu');   // 타이틀: 이어하기 · 처음부터 · 장 고르기 · 엔딩 모음 (story.js 의 titleMenu)
 
 // ── 개발자용 디버그 정보 (왼쪽 위) ──
 const DebugInfo = (() => {
