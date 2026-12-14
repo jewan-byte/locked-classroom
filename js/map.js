@@ -214,7 +214,7 @@ function build1F() {
   southRoom(b, '방송실', 68, 35, 8, 9, 'carpet', 70);
   b.obj('speaker', 68, 35);
   b.obj('speaker', 75, 35);
-  b.obj('table', 70, 37, 4, 2, look('방송용 믹서. 버튼이 수십 개다.', '"점심 방송 — 사연 읽어드립니다 (월·수·금)"라는 이름표가 붙어 있다.'));
+  b.obj('table', 70, 37, 4, 2, { ...look('방송용 믹서. 버튼이 수십 개다.', '"점심 방송 — 사연 읽어드립니다 (월·수·금)"라는 이름표가 붙어 있다.'), script: 'micEgg', prompt: '조사하기' });
   b.obj('shelf', 68, 42, 3, 1, look('CD와 USB가 가지런히 꽂힌 선반.'));
   b.obj('cabinet', 73, 42, 2, 1, { script: 'broadcastCabinet', prompt: '조사하기' });   // 방송부 자료 — 2020년대
   b.warps.push({ x: 68, y: 35, w: 8, h: 9, script: 'broadcastRoom' });   // 2장 수요일 (story.js)
@@ -259,7 +259,7 @@ function build1F() {
   b.dec('window', 94, 53, 2, 2);
   b.dec('window', 103, 53, 2, 2);
   b.dec('window', 107, 53, 2, 2);
-  b.obj('hoop', 98, 55, 2, 1);
+  b.obj('hoop', 98, 55, 2, 1, { script: 'hoopEgg', prompt: '조사하기' });
   b.obj('hoop', 98, 77, 2, 1);
   b.obj('ballcart', 110, 57);
   b.obj('gymmat', 110, 65, 2, 1);
@@ -286,7 +286,7 @@ function build2F() {
   northRoom(b, '제2연구실', 52);
   for (const [tx, ty] of [[53, 6], [57, 6], [53, 10], [57, 10]]) b.obj('tdesk', tx, ty, 2, 2);
   northRoom(b, '컴퓨터실', 72, 8, 'lab');
-  for (const ty of [5, 8, 11]) b.obj('table', 73, ty, 6, 1, ty === 5 ? look('컴퓨터가 줄지어 있다. 화면 보호기에 학교 로고가 떠다닌다.') : {});
+  for (const ty of [5, 8, 11]) b.obj('table', 73, ty, 6, 1, ty === 5 ? { ...look('컴퓨터가 줄지어 있다. 화면 보호기에 학교 로고가 떠다닌다.'), script: 'pcEgg', prompt: '조사하기' } : {});
 
   b.dec('bulletin', 12, 15, 3, 1, look('2학년 게시판. "기말고사 D-23"'));
   b.obj('trophycase', 72, 16, 3, 1, look('복도 전시장. 체육대회 트로피와 졸업생 기증 기념품들.'));
@@ -416,7 +416,7 @@ function build3F() {
     b.obj('studydesk', tx, 27, 2, 2);
   }
   southRoom(b, '문서보관실', 74, 22, 16, 9, 'carpet', 80);
-  for (const by of [22, 25, 28]) b.obj('bookshelf', 74, by, 6, 1, by === 22 ? look('졸업앨범이 연도순으로 꽂혀 있다.', '…2026년 2학년 4반의 학급 앨범만 없다. 창고에 있었으니까.') : {});
+  for (const by of [22, 25, 28]) b.obj('bookshelf', 74, by, 6, 1, by === 22 ? { ...look('졸업앨범이 연도순으로 꽂혀 있다.', '…2026년 2학년 4반의 학급 앨범만 없다. 창고에 있었으니까.'), script: 'gradAlbumEgg', prompt: '조사하기' } : {});
   b.obj('cabinet', 84, 22, 2, 1, clue('기말고사 감독표',
     '철제 서류함. 서랍마다 연도 라벨이 붙어 있다. "2026학년도 — 시험 관련"',
     '맨 위에 표 한 장. "2026학년도 2학기 기말고사 감독 배정 — 2학년 4반"',

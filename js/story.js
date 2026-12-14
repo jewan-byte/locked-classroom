@@ -824,7 +824,21 @@ function waitAnyKey() {
   });
 }
 
+// 이스터에그 횟수 (저장하지 않는다)
+const eggCount = { bread: 0, hoop: 0 };
+const eggSeen = { stuck: false, mic: false, pc: false };
+
+// 이스터에그: 엔딩 다섯(숨은 에필로그 포함)을 모두 보면 타이틀이 바뀐다
+// (첫 타이틀은 save.js 가 읽히기 전에 뜨므로, 문서를 다 읽은 뒤에 한 번 더 확인한다)
+function markTitleComplete() {
+  const all = typeof Progress !== 'undefined' && Progress.count >= 5;
+  titleEl.classList.toggle('complete', all);
+  titleEl.querySelector('.tt-sub').textContent = all ? '다시 열린 교실' : '사라진 교실';
+}
+addEventListener('DOMContentLoaded', markTitleComplete);
+
 async function showTitle() {
+  markTitleComplete();
   titleEl.classList.add('show');
   await waitAnyKey();
   titleEl.classList.remove('show');
@@ -1701,6 +1715,7 @@ const SCRIPTS = {
       '다시 창틀에 올라섰다.',
       { who: FRIEND, text: '안 낀다. 안 낀다. …나 스스로한테 하는 말이야.' },
     );
+    if (Math.random() < 0.5) await SCRIPTS.friendStuck();
     flags.inRoom2 = true;
     await fadeAsync(() => {
       setFloor(2, ROOM_LAND);
@@ -1769,6 +1784,7 @@ const SCRIPTS = {
       return;
     }
     flags.leftRoom2 = true;
+    if (!eggSeen.stuck) await SCRIPTS.friendStuck();
     await fadeAsync(() => {
       ambient = DUSK;
       setFloor(2, TOILET_BACK);
@@ -2769,6 +2785,15 @@ const SCRIPTS = {
   // 미신 다섯~일곱: 상욱이와 함께 학교 곳곳을 조사하면 그 자리에서 하나씩 지어낸다
   async myth(r) {
     await say(...r.text);
+    if (r.myth === 5 && ++eggCount.bread === 3 && !flags.memory) {
+      await say(
+        '계산대 안쪽에서 목소리가 들렸다.',
+        { who: '매점 아주머니', text: '빵 찾니? 소보로빵은 내일 아침에 들어와.' },
+        { who: '매점 아주머니', text: '그 소보로빵, 30년째 같은 집 거야. 맛도 그대로고. 너네 아빠 학교 다닐 때도 이거 먹었을걸?' },
+        { who: ME, text: '…아빠가 소보로빵 껍질만 떼어 먹는 거, 혹시 그때부터예요?' },
+        { who: '매점 아주머니', text: '어머. 껍질만 먹는 애 하나 있었지. 꼭 친구랑 반 나눠서.' },
+      );
+    }
     const key = 'myth' + r.myth;
     if (flags[key] || !companion.following || flags.memory) return;
     flags[key] = true;
@@ -2801,6 +2826,89 @@ const SCRIPTS = {
         { who: FRIEND, text: '제목은 원래 제일 센 걸로 짓는 거야.' },
       );
     }
+  },
+
+  // ── 이스터에그 (2026-12-14) ──
+  // 두 번째 날, 창틀에 낀 상욱이
+  async friendStuck() {
+    if (eggSeen.stuck) return;
+    eggSeen.stuck = true;
+    await say(
+      '뒤에서 끙, 하는 소리가 났다.',
+      '상욱이가 두 창틀 사이에 어깨가 걸린 채 멈춰 있었다.',
+      { who: FRIEND, text: '…나 꼈어.' },
+      { who: FRIEND, text: '웃지 마. 웃지 말라고. 너 지금 웃고 있지.' },
+      { who: ME, text: '(…어깨부터 넣으라니까.)' },
+      '한 번, 두 번, 세 번 당겼다. 쑥—',
+      { who: FRIEND, text: '…이거 7대 미신에 넣지 마라.' },
+    );
+  },
+
+  // 엘리베이터 일곱 번째: 없는 4층 버튼
+  async elevatorEgg() {
+    await say(
+      '4층 버튼을 눌렀다.',
+      '…아무 일도 일어나지 않는다. 다시 보니 버튼은 1, 2, 3뿐이다.',
+    );
+    if (companion.following && !flags.memory) {
+      await say(
+        { who: FRIEND, text: '야. 방금 4층 버튼 봤어? …봤지?' },
+        { who: FRIEND, text: '됐다, 미신 여덟. 엘리베이터를 일곱 번 타면 없는 4층 버튼이 생긴다.' },
+        { who: ME, text: '7대 미신이라며.' },
+        { who: FRIEND, text: '…여덟 번째는 원래 비밀이야.' },
+      );
+    }
+  },
+
+  // 방송실 믹서: 마이크 테스트
+  async micEgg(r) {
+    if (eggSeen.mic || flags.memory || !flags.afterSchool) return say(...r.text);
+    eggSeen.mic = true;
+    await say(
+      '믹서 앞에 마이크가 하나 꽂혀 있다. 빨간 불은 꺼져 있다.',
+      '…꺼져 있는 거 맞겠지.',
+      { who: ME, text: '아, 아. 마이크 테스트. 하나, 둘.' },
+      '…학교 전체 스피커에서 내 목소리가 울려 퍼졌다. "하나, 둘."',
+      '복도 저편에서 누군가 외쳤다. "방금 누구야!"',
+    );
+    if (flags.toBroadcast || flags.heardTape) await say({ who: '가은', text: '그 불, 고장 나서 늘 꺼져 보이는 거야!! 빨리 내려놔!' });
+    else if (companion.following) await say({ who: FRIEND, text: '야!! 튀어!!' });
+  },
+
+  // 체육관 골대: 열 번째에 들어간다
+  async hoopEgg() {
+    const n = ++eggCount.hoop;
+    if (n < 10) {
+      await say(n === 1 ? '농구 골대. 공 하나가 굴러다닌다. 던져 봤다. …안 들어갔다.' : n < 5 ? '또 던졌다. …안 들어갔다.' : n < 9 ? '또. …림에 맞고 튕겼다.' : '아홉 번째. …아깝다.');
+      return;
+    }
+    if (n > 10) return say('골대. 이제 됐다. 한 번이면 충분하다.');
+    await say('열 번째. 공이 높이 떴다.', '…철썩.', '들어갔다.', '체육관은 텅 비어 있다. 아무도 못 봤다.');
+    if (companion.following && !flags.memory) await say({ who: FRIEND, text: '…방금 봤어. 나 봤어. 근데 아무도 안 믿을 거야.' });
+  },
+
+  // 컴퓨터실 PC: 누가 검색하다 만 화면
+  async pcEgg(r) {
+    if (eggSeen.pc) return say(...r.text);
+    eggSeen.pc = true;
+    await say(
+      '맨 앞자리 컴퓨터만 화면이 켜져 있다.',
+      '검색창에 누가 치다 만 글자. "CLASS X 공략 엔딩 전부"',
+      { who: ME, text: '…누가 이런 걸 검색해.' },
+      '검색 결과: 0건.',
+    );
+  },
+
+  // 문서보관실 졸업앨범: 2028년 졸업생 허진
+  async gradAlbumEgg(r) {
+    if (!flags.foundNote) return say(...r.text);
+    await say(
+      '졸업앨범. "대전동산중학교 2028년 졸업" — 아빠네 졸업 연도다.',
+      '3학년 단체 사진. 맨 앞줄 가운데, 팔짱을 끼고 웃는 학생. 허진.',
+      '사진 아래에 누가 연필로 아주 작게 써 놓았다.',
+      '"정직과 용기?"',
+      flags.ch4 ? '…오늘 연설에서 들은 그 말이다.' : '…누가, 언제 쓴 걸까.',
+    );
   },
 
   // 사물함 앞에 한참 서 있으면 (storyTick)

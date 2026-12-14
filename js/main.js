@@ -455,12 +455,16 @@ function updateDialog(dt) {
 }
 
 // ── 엘리베이터 ──
+let elevatorUses = 0;   // 이스터에그: 일곱 번째로 타면 없는 4층 버튼이 보인다
 function useElevator() {
   const here = floor.map.n;
-  openDialog(['엘리베이터다. 몇 층으로 갈까?'], {
-    options: [...SCHOOL_FLOORS.map(n => `${n}층`), '취소'],
+  const ghost = ++elevatorUses === 7;
+  const options = [...SCHOOL_FLOORS.map(n => `${n}층`), ...(ghost ? ['4층'] : []), '취소'];
+  openDialog([ghost ? '엘리베이터다. …버튼이 하나 더 있다?' : '엘리베이터다. 몇 층으로 갈까?'], {
+    options,
     index: SCHOOL_FLOORS.indexOf(here),
     onPick(i) {
+      if (ghost && i === SCHOOL_FLOORS.length) return runScript('elevatorEgg');
       const n = SCHOOL_FLOORS[i];
       if (n === undefined) return;
       if (n === here) {
