@@ -11,6 +11,25 @@ function restoreLastClue(record) {
     || CLUES.find(c => c.found) || null;
 }
 
+// 지도 판 번호. 방 배치가 바뀌면 올린다 (2: 2026-12-14 지후네 반 6반 → 4반, 위쪽 줄 방 용도 변경)
+const MAP_VERSION = 2;
+
+// 예전 지도에서 한 저장: 위쪽 줄에서 용도가 바뀐 칸(옛 n-4 · n-5 · n-7반 → 독서실 · 쉼터 · 모둠실)에
+// 서 있었다면, 그 방 문 앞 복도로 옮긴다. 이야기 플래그와 단서는 그대로 둔다.
+const CHANGED_SLOTS = [3, 8, 10];
+function relocateFromOldMap(s) {
+  if ((s.mapV || 1) >= MAP_VERSION || ![1, 2, 3].includes(s.floor)) return false;
+  const tx = Math.floor(s.x / TILE), ty = Math.floor((s.y - 1) / TILE);
+  if (ty >= 16) return false;                       // 복도·아래쪽 방은 그대로
+  const slot = CHANGED_SLOTS.find(i => tx >= SLOT(i) && tx < SLOT(i) + 8);
+  if (slot === undefined) return false;
+  player.x = (SLOT(slot) + 4) * TILE;
+  player.y = 17.6 * TILE;
+  player.dir = 'down';
+  updateRegion();
+  return true;
+}
+
 // 가구가 옮겨진 이전 버전의 저장만 보정한다. 같은 방의 가장 가까운 빈칸을 우선한다.
 function relocateIfBlocked() {
   if (!blocked(player.x, player.y)) return false;
@@ -43,6 +62,7 @@ const Save = (() => {
   function snapshot() {
     return {
       v: 1,
+      mapV: MAP_VERSION,
       savedAt: Date.now(),
       flags: { ...flags },
       route: JSON.parse(JSON.stringify(route)),
@@ -107,7 +127,8 @@ const Save = (() => {
     restoreLastClue(s);
     ambient = sceneAmbient();
     setFloor(s.floor, { x: s.x / TILE, y: s.y / TILE, dir: s.dir });
-    const moved = relocateIfBlocked();
+    const fromOld = relocateFromOldMap(s);
+    const moved = relocateIfBlocked() || fromOld;
     // 상욱이는 저장 당시 자리 그대로, 따라오는 길(trail)만 그 자리에서 다시 시작
     Object.assign(companion, s.companion);
     if (companion.following && (moved || blocked(companion.x, companion.y))) placeCompanionBehind();
