@@ -44,7 +44,7 @@ function resetFlags() {
     friendJoined: false, // 상욱이가 따라다님 (Q)
     triedDoor: false,    // 창고 자물쇠를 봄
     checkedKeys: false,  // 행정실 열쇠함: 창고 열쇠는 교감 보관
-    inRoom: false,       // 화장실 창문 → 난간 → 창고 안
+    inRoom: false,       // 화장실 창문 → 맞은편 창고 창문 → 창고 안
     foundAlbum: false,   // 사물함에서 학급 앨범 (파인 사진, 아빠)
     tookAlbum: false,    // 앨범을 통째로 가져옴 (아니면 사진만 찍음)
     leftRoom: false,     // 창고에서 나옴
@@ -720,7 +720,7 @@ function statusLines() {
   else if (flags.leftRoom) doing = '1층 현관에서 집에 가기 선택';
   else if (flags.foundAlbum) doing = '창고 오른쪽 창문으로 빠져나가기';
   else if (flags.inRoom) doing = '창고 안 둘러보기 — 인증샷 찍을 만한 것';
-  else if (flags.checkedKeys) doing = '2층 화장실 왼쪽 창문 → 난간 → 창고';
+  else if (flags.checkedKeys) doing = '2층 화장실 왼쪽 창문 → 맞은편 창고 창문';
   else if (flags.triedDoor) doing = '창고 열쇠 구하기 (1층 행정실 열쇠함?)';
   else if (flags.afterSchool) doing = '내기 벌칙 — 2층 잠긴 교실(창고)에 들어가기';
   else if (here === 'home') doing = flags.talkedDad ? '현관으로 나가는 중' : '등교 준비 중';
@@ -1111,8 +1111,8 @@ const SCRIPTS = {
       { who: ME, text: '창고에 뭐가 있길래.' },
       { who: FRIEND, text: '…야, 그냥 포기할까? 매점 빵은 내가 살게.' },
       { who: ME, text: '…아니. 이제 진짜 궁금해졌어.' },
-      { who: FRIEND, text: '아, 하나 있긴 해. 2층 화장실 창문 밖에 좁은 난간 있잖아.' },
-      { who: FRIEND, text: '거기로 옆 교실… 그러니까 창고 창문까지 갈 수 있어. 1학년 때 3학년 형들이 거기로 몰래 나가서 놀았대.' },
+      { who: FRIEND, text: '아, 하나 있긴 해. 2층 화장실 왼쪽 벽에 작은 창문 있잖아. 그 벽이 창고랑 맞붙어 있어.' },
+      { who: FRIEND, text: '창문 열면 바로 앞에 창고 창문이 마주 보고 있대. 1학년 때 3학년 형들이 그리로 넘어가서 몰래 놀았대.' },
     );
   },
 
@@ -1120,18 +1120,18 @@ const SCRIPTS = {
   async toiletWindow() {
     if (flags.roomAgain && !flags.inRoom2) return SCRIPTS.backToRoom();
     if (!flags.afterSchool || flags.leftRoom) {
-      await say('화장실 창문. 바깥에 좁은 콘크리트 난간이 있다.');
+      await say('화장실 왼쪽 벽의 창문. 한 뼘 너머에 창고 창문이 마주 보고 있다.');
       return;
     }
     if (!flags.checkedKeys) {
-      await say('창문 밖으로 좁은 난간이 보인다. 옆 교실 창문까지 이어져 있다.', '…설마 여기로?', { who: FRIEND, text: '열쇠부터 찾아보자. 난간은 진짜 최후의 수단이야.' });
+      await say('창문을 열자 한 뼘 너머에 먼지 낀 창문이 마주 보인다. 창고 창문이다.', '…설마 여기로?', { who: FRIEND, text: '열쇠부터 찾아보자. 창문 넘는 건 진짜 최후의 수단이야.' });
       return;
     }
-    const go = await choose(['창문 밖 난간. 한 뼘 반쯤 되는 폭이다. 2층이지만 아래를 보면 아찔하다.'], ['난간으로 나간다', '…조금만 더 생각한다']) === 0;
+    const go = await choose(['화장실 창문 너머로 창고 창문. 창틀 두 개를 넘어가야 한다. 들키면 진짜 끝이다.'], ['창문을 넘는다', '…조금만 더 생각한다']) === 0;
     if (!go) return;
     await say(
-      '창틀에 올라서서 난간에 발을 내디뎠다. 벽에 등을 딱 붙였다.',
-      { who: FRIEND, text: '아래 보지 마! 앞만 봐, 앞만!' },
+      '창틀에 올라서서 맞은편 창틀로 손을 뻗었다. 몸이 겨우 빠져나갈 만한 틈이다.',
+      { who: FRIEND, text: '빨리! 누가 화장실 들어오면 어떡해!' },
       '창고 창문… 걸쇠가 녹슬어서 제대로 안 잠겨 있다.',
       '끼이익—',
     );
@@ -1268,7 +1268,7 @@ const SCRIPTS = {
       return;
     }
     flags.leftRoom = true;
-    await say('다시 난간으로. 이번엔 아래가 하나도 무섭지 않았다.', '머릿속이 사진으로 꽉 차 있어서.');
+    await say('다시 창틀을 넘어 화장실로. 이번엔 하나도 떨리지 않았다.', '머릿속이 사진으로 꽉 차 있어서.');
     await fadeAsync(() => {
       ambient = DUSK;
       setFloor(2, TOILET_BACK);
@@ -1673,8 +1673,8 @@ const SCRIPTS = {
     }
     await say(
       { who: ME, text: '앨범은… 창고 사물함에 두고 왔어.' },
-      { who: FRIEND, text: '…또 가야 돼? 그 난간?' },
-      { who: '가은', text: '난간? 너네 진짜 미쳤구나.' },
+      { who: FRIEND, text: '…또 가야 돼? 그 창문?' },
+      { who: '가은', text: '화장실 창문으로 창고를? 너네 진짜 미쳤구나.' },
       { who: ME, text: '방과 후에. 이번엔 진짜 마지막이야.' },
     );
     Sound.sfx('chime');
@@ -1687,11 +1687,11 @@ const SCRIPTS = {
     await say({ who: FRIEND, text: '…가자. 빨리 끝내자. 화장실 창문.' });
   },
 
-  // 방과 후, 두 번째 난간
+  // 방과 후, 두 번째 창문 넘기
   async backToRoom() {
     await say(
       '다시 창틀에 올라섰다.',
-      { who: FRIEND, text: '아래 안 봐. 앞만 봐. …나 스스로한테 하는 말이야.' },
+      { who: FRIEND, text: '안 낀다. 안 낀다. …나 스스로한테 하는 말이야.' },
     );
     flags.inRoom2 = true;
     await fadeAsync(() => {
@@ -2871,7 +2871,7 @@ const SCRIPTS = {
         ? [{ who: FRIEND, text: '칠판, 벽에 붙은 종이, 책상… 미신이 진짜인지 하나씩 보자.' }, { who: FRIEND, text: '…아까 뒤쪽 사물함 하나 문이 덜 닫혀 있던데. 나는 무서워서 못 열어.' }]
         : [{ who: FRIEND, text: '뒤쪽 사물함! 문 덜 닫힌 거. 그거 열면 끝이야.' }];
     } else if (flags.checkedKeys) {
-      pages = [{ who: FRIEND, text: '2층 화장실, 우리 반 바로 앞. 창고 옆이야. 창문 밖 난간.' }, { who: FRIEND, text: '…나 진짜 높은 데 무서운데.' }];
+      pages = [{ who: FRIEND, text: '2층 화장실, 우리 반 바로 앞. 창고 바로 옆이야. 왼쪽 벽 창문.' }, { who: FRIEND, text: '…나 진짜 좁은 데 무서운데.' }];
     } else if (flags.triedDoor) {
       pages = [{ who: FRIEND, text: '1층 행정실 열쇠함. 중앙현관 바로 왼쪽이야.' }];
     } else if (flags.afterSchool) {

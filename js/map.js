@@ -362,7 +362,7 @@ function build2F() {
   b.obj('oldlocker', 81, 30, 6, 1, { script: 'album', prompt: '사물함 열기' });
   b.obj('boxes', 89, 30);
 
-  // 화장실 — 창문 밖 난간이 창고 창문까지 이어진다
+  // 화장실 — 왼쪽 벽 창문이 맞붙은 창고 창문과 마주 본다
   southRoom(b, '화장실', 92, 22, 8, 9, 'lab', 94);
   b.dec('sideWindow', 91, 25, 1, 2, { side: 'left', script: 'toiletWindow', prompt: '창문 살펴보기' });
   b.obj('stall', 92, 22, 2, 2);
