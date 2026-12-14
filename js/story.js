@@ -839,6 +839,9 @@ addEventListener('DOMContentLoaded', markTitleComplete);
 
 async function showTitle() {
   markTitleComplete();
+  // 휴대폰·태블릿은 키보드가 없으니 "화면을 눌러"
+  const touchy = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+  titleEl.querySelector('.tt-press').textContent = touchy ? '화면을 눌러 시작하세요' : '아무 키나 누르세요';
   titleEl.classList.add('show');
   await waitAnyKey();
   titleEl.classList.remove('show');

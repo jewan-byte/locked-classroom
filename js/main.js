@@ -112,7 +112,11 @@ function toggleFullscreen() {
 // 터치 기기는 처음 화면을 누를 때 한 번 자동으로 전체 화면
 addEventListener('pointerdown', function autoFull(e) {
   removeEventListener('pointerdown', autoFull);
-  if (e.pointerType === 'touch' && !fullscreenOn()) toggleFullscreen();
+  if (e.pointerType === 'touch' && !fullscreenOn()) {
+    toggleFullscreen();
+    // 휴대폰: 전체 화면이 되면 가로로 고정해 본다 (안 되는 브라우저는 세로 안내가 대신한다)
+    setTimeout(() => { try { screen.orientation?.lock?.('landscape')?.catch?.(() => {}); } catch (err) { /* 없음 */ } }, 300);
+  }
 });
 
 // ── 입력 ──
