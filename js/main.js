@@ -849,20 +849,16 @@ function draw() {
   g.drawImage(floor.canvas, -camX, -camY);
 
   // 계단 입구에서 도착 층을 확인할 수 있다.
-  if (SCHOOL_FLOORS.includes(floor.map.n)) {
+  MapText.begin();
+  if (SCHOOL_FLOORS.includes(floor.map.n) && !FullMap.isOpen && !Experiment.isOpen && !cutscene && !fade.alpha) {
     const n = floor.map.n;
-    g.save();
-    g.font = 'bold 9px sans-serif';
-    g.textAlign = 'center';
     function sign(x, label) {
       const sx = x * TILE - camX, sy = 11 * TILE - camY;
-      rect(g, sx-21, sy, 42, 14, '#15253b');
-      g.fillStyle = '#ffe393';
-      g.fillText(label, sx, sy+10);
+      if (sx < -21 || sx > VIEW_W+21 || sy < -14 || sy > VIEW_H) return;
+      MapText.label(label, sx, sy+7, 42, 14, '#ffe393', '#15253b');
     }
     sign(64, n < 3 ? '▲ ' + (n+1) + '층' : '옥상 잠김');
     if (n > 1) sign(68, '▼ ' + (n-1) + '층');
-    g.restore();
   }
 
   // 조사 가능한 것 근처면 1픽셀 노란 테두리
@@ -968,7 +964,8 @@ function draw() {
 
   if (Experiment.isOpen) Experiment.draw(g, time);
   else if (FullMap.isOpen) FullMap.draw(g, floor, player, time);
-  else if (minimapOn && !cutscene && !dialog.pages && !Notebook.isOpen && !Menu.isOpen && !DevMenu.isOpen) drawMinimap(g, floor, player, time);
+  else if (minimapOn && !cutscene && !dialog.pages && !Notebook.isOpen && !Menu.isOpen && !DevMenu.isOpen && !fade.alpha) drawMinimap(g, floor, player, time);
+  MapText.end();
 
   if (fade.alpha > 0) {
     g.fillStyle = `rgba(0,0,0,${fade.alpha})`;

@@ -50,6 +50,33 @@ function hideDarkRooms(g, floor, ox, oy, s) {
   }
 }
 
+// 픽셀 캔버스 확대와 별개로 브라우저 해상도에서 한글을 표시한다.
+const MapText = (() => {
+  const layer = document.createElement('div');
+  layer.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none;font:600 calc(var(--s)*7px)/1.2 system-ui,sans-serif';
+  document.getElementById('screen').after(layer);
+  const pool = [];
+  let used = 0;
+  function begin() { used = 0; }
+  function label(text, x, y, width, height, color, bg) {
+    let el = pool[used++];
+    if (!el) {
+      el = document.createElement('span');
+      el.style.cssText = 'position:absolute;display:grid;place-items:center;white-space:nowrap;transform:translate(-50%,-50%)';
+      layer.appendChild(el);
+      pool.push(el);
+    }
+    if (el.textContent !== text) el.textContent = text;
+    const size = v => 'calc(var(--s) * ' + v + 'px)';
+    Object.assign(el.style, {display:'grid', left:size(x), top:size(y), width:size(width),
+      height:size(height), color, background:bg, fontSize:size(Math.min(height*.68,(width-1)/text.length))});
+  }
+  function end() {
+    for (let i=used; i<pool.length; i++) pool[i].style.display='none';
+  }
+  return {begin, label, end};
+})();
+
 function drawMinimap(g, floor, player, time) {
   // 터치 조작일 땐 오른쪽 아래가 버튼 자리라서 왼쪽 위(장소 이름 아래)로
   const touch = Controls.mode === 'touch';
@@ -68,8 +95,6 @@ function drawMinimap(g, floor, player, time) {
   g.clip();
   g.drawImage(floor.mini, ox, oy, floor.mini.width * MINI.scale, floor.mini.height * MINI.scale);
   hideDarkRooms(g, floor, ox, oy, MINI.scale);
-  g.font = 'bold 8px sans-serif';
-  g.textAlign = 'center';
   const occupied = [];
   const rooms = floor.map.regions.map(r => ({
     name: r.name, x: Math.round(ox + (r.x+r.w/2)*MINI.scale),
@@ -78,26 +103,19 @@ function drawMinimap(g, floor, player, time) {
   if (typeof floor.map.n === 'number') rooms.unshift({ name: '승강기', x: ox+122, y: oy+30 });
   for (const r of rooms) {
     if (r.name.includes('복도') || r.x<x0 || r.x>x0+MINI.w || r.y<y0 || r.y>y0+MINI.h) continue;
-    const w = Math.ceil(g.measureText(r.name).width)+3;
+    const w = Math.min(MINI.w, r.name.length * 7 + 3);
     const x = Math.max(x0+w/2,Math.min(x0+MINI.w-w/2,r.x));
     const y = Math.max(y0+5,Math.min(y0+MINI.h-5,r.y));
     if (Math.abs(x-x0-MINI.w/2)<w/2+3 && Math.abs(y-y0-MINI.h/2)<8) continue;
     if (occupied.some(p=>Math.abs(x-p.x)<(w+p.w)/2 && Math.abs(y-p.y)<11)) continue;
     occupied.push({x,y,w});
-    rect(g,x-w/2,y-5,w,10,'#141926');
-    g.fillStyle='#f4e7ca';
-    g.fillText(r.name,x,y+3);
+    MapText.label(r.name,x,y,w,10,'#f4e7ca','#141926');
   }
   g.restore();
 
   drawPlayerDot(g, x0 + MINI.w / 2, y0 + MINI.h / 2, time);
-  g.save();
-  rect(g, x0-2, y0+MINI.h+2, MINI.w+4, 12, '#101824');
-  g.font = 'bold 8px sans-serif';
-  g.fillStyle = '#ffe393';
-  g.textAlign = 'center';
-  g.fillText(currentRegion?.name || floor.map.label, x0+MINI.w/2, y0+MINI.h+11, MINI.w);
-  g.restore();
+  MapText.label(currentRegion?.name || floor.map.label, x0+MINI.w/2, y0+MINI.h+8,
+    MINI.w+4,12,'#ffe393','#101824');
 }
 
 // ── 전체 맵 (M) ──
@@ -109,7 +127,7 @@ const FullMap = (() => {
   let layout = null;
 
   function layoutFor(map) {
-    const s = Math.max(1, Math.floor(Math.min((VIEW_W - 24) / map.w, (VIEW_H - 44) / map.h)));
+    const s = Math.max(1, Math.min((VIEW_W - 24) / map.w, (VIEW_H - 44) / map.h));
     const w = map.w * s, h = map.h * s;
     return { s, x0: (VIEW_W - w) >> 1, y0: 24 + ((VIEW_H - 32 - h) >> 1), w, h };
   }
@@ -118,14 +136,39 @@ const FullMap = (() => {
     layout = layoutFor(floor.map);
     title.textContent = floor.map.label;
     labels.textContent = '';
+    el.classList.add('open');
+    const occupied = [];
+    const splits = {
+      '여교사 휴게실':['여교사','휴게실'], 'Wee 클래스':['Wee','클래스'],
+      '학습자료실':['학습','자료실'], '여직원 화장실':['여직원','화장실'],
+      '남직원 화장실':['남직원','화장실'], '무한상상교실':['무한상상','교실'],
+      '학생 휴게실':['학생','휴게실'], '과학준비실':['과학','준비실'],
+      '과학실험실':['과학','실험실'], '진로진학실':['진로','진학실'],
+      '제2연구실':['제2','연구실'], '제3연구실':['제3','연구실'],
+      '영어교과교실2':['영어교과','교실2']
+    };
     for (const r of floor.map.regions) {
+      // 1층의 넓은 복도 판정 영역은 방과 겹치므로 실제 통로에만 표기한다.
+      if (r.name.includes('복도') && r.h > 4) continue;
       const span = document.createElement('span');
-      span.textContent = r.name;
-      span.style.setProperty('--x', layout.x0 + (r.x + r.w / 2) * layout.s);
-      span.style.setProperty('--y', layout.y0 + (r.y + r.h / 2) * layout.s);
+      const lines = splits[r.name] || [r.name];
+      const x = layout.x0 + (r.x + r.w / 2) * layout.s;
+      const cy = layout.y0 + (r.y + r.h / 2) * layout.s;
+      const size = Math.min(5.6, layout.s * 2.1);
+      const w = Math.max(...lines.map(l=>l.length)) * size + 1;
+      const h = lines.length * size * 1.1;
+      // 좁은 이웃 방은 같은 행 안에서 위아래로 엇갈려 놓는다.
+      const dy = Math.max(0,(r.h*layout.s-h)/2);
+      const offsets = r.w <= 4 && dy > 3 ? [-dy,dy,0] : [0,-dy,dy];
+      const free = y => !occupied.some(p=>Math.abs(p.x-x)<(p.w+w)/2 && Math.abs(p.y-y)<(p.h+h)/2+.5);
+      const y = offsets.map(d=>cy+d).find(free) ?? cy;
+      occupied.push({x,y,w,h});
+      span.textContent = lines.join('\n');
+      span.style.setProperty('--x', x);
+      span.style.setProperty('--y', y);
+      span.style.cssText += ';white-space:pre;text-align:center;font:600 calc(var(--s) * '+size+'px)/1.1 system-ui,sans-serif';
       labels.appendChild(span);
     }
-    el.classList.add('open');
   }
 
   function close() {
