@@ -912,14 +912,24 @@ function draw() {
   // 어두운 방 (잠긴 창고): 그 방 안에 있지 않으면 까맣게 가린다
   for (const r of floor.map.regions) {
     if (!r.dark || r === currentRegion) continue;
-    g.fillStyle = 'rgba(3,3,8,0.96)';   // 거의 안 보인다 (아주 어렴풋한 윤곽만)
+    // 안쪽 벽에 붙은 단서 대신 바깥에서 보이는 빈 벽면을 그린다.
+    const left = r.x * TILE - camX, top = r.y * TILE - camY;
+    for (let x = r.x; x < r.x + r.w; x++) {
+      if (floor.map.kinds[r.y-1][x] === 'faceLower') {
+        TILE_ART.faceLower(g, x*TILE - camX, top - TILE);
+      }
+    }
+    const edge = '#978c9c';
+    rect(g, left-2, top-TILE, 2, (r.h+1)*TILE, edge);
+    rect(g, left+r.w*TILE, top-TILE, 2, (r.h+1)*TILE, edge);
+    rect(g, left-2, top+r.h*TILE, r.w*TILE+4, 2, edge);
     for (const [dx, dy, dw, dh, how] of r.dark) {
       const X = dx * TILE - camX, Y = dy * TILE - camY;
       if (how === 'fade') {
         // 문간: 복도 쪽(위)은 옅게, 방 안쪽(아래)으로 갈수록 방과 같은 어둠으로
         const grad = g.createLinearGradient(0, Y, 0, Y + dh * TILE);
-        grad.addColorStop(0, 'rgba(3,3,8,0.35)');
-        grad.addColorStop(0.45, 'rgba(3,3,8,0.8)');
+        grad.addColorStop(0, 'rgba(3,3,8,0.05)');
+        grad.addColorStop(0.6, 'rgba(3,3,8,0.35)');
         grad.addColorStop(1, 'rgba(3,3,8,0.96)');
         g.fillStyle = grad;
       } else {

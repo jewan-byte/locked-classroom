@@ -333,9 +333,8 @@ function build2F() {
   b.room('창고', 78, 22, 12, 9, 'wood');
   b.carve(88, 20, 2, 2, 'door');
   b.obj('padlock', 88, 20, 2, 2, { script: 'lockedDoor', prompt: '살펴보기' });
-  // 밖에서는 안이 안 보이게 어둡게 (안에 들어가야 보인다). 위쪽 벽면까지 덮는다.
-  // 자물쇠 달린 문(88~89)은 복도 쪽에서 안쪽으로 갈수록 어두워지게 ('fade') — 문만 네모나게 밝아 보이지 않도록
-  b.regions.find(r => r.name === '창고').dark = [[78, 20, 10, 2], [78, 22, 12, 9], [90, 25, 1, 2], [88, 20, 2, 2, 'fade']];
+  // 벽과 창틀은 보이게 두고, 내부와 문 안쪽만 어둡게 가린다.
+  b.regions.find(r => r.name === '창고').dark = [[78, 22, 12, 9], [88, 20, 2, 2, 'fade']];
   b.dec('sideWindow', 90, 25, 1, 2, { side: 'right', script: 'roomWindow', prompt: '창문으로 나가기' });
   b.dec('blackboard', 80, 21, 6, 1, clue('칠판 구석의 글씨',
     '칠판은 거의 다 지워져 있다.',
