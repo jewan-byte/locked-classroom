@@ -53,9 +53,9 @@ function createFloor(n, W, H, { label = `${n}층`, style = null, scenery = null,
 
 // ── 공통 뼈대 (실제 학교 배치도대로) ─────────────
 // 한 층 = 위쪽 줄 교실 11칸(한 칸 = 10타일, 방 너비 8) · 복도(y16~19) · 아래쪽 방들
-// 칸 번호 i → x = 2 + 10i.  0~3: 1~4반, 4: 특별실, 5: 연구실, 6: 계단, 7: 특별실, 8~10: 5~7반
+// 칸 번호 i → x = 2 + 10i.  0~2: 1~3반, 3: 독서실, 4: 특별실, 5: 연구실, 6: 계단, 7: 특별실, 8: 쉼터, 9: 4반, 10: 모둠실
 
-const ELEVATOR_ARRIVE = { x: 33, y: 16, dir: 'down' };   // (엘리베이터 없음 — 옛 엔진 호환용)
+const ELEVATOR_ARRIVE = { x: 61, y: 17.7, dir: 'down' };
 const SLOT = i => 2 + i * 10;
 
 // 위쪽 줄 방 (문은 아래 벽 가운데)
@@ -99,7 +99,22 @@ function stairs(b, { up, down, roof }) {
 }
 
 // 복도 + 교실 앞 사물함 (문 앞은 비운다)
+function schoolRooms(b) {
+  // 4반은 창고 맞은편에 둔다. 빈 교실은 기존 출입구를 살려 공용 공간으로 사용한다.
+  [0, 1, 2, 9].forEach((i, k) => northClass(b, b.n + '-' + (k + 1), SLOT(i)));
+  northRoom(b, '독서실', 32);
+  b.obj('bookshelf', 33, 4, 6, 1);
+  b.obj('table', 34, 8, 4, 2);
+  northRoom(b, '쉼터', 82, 8, 'carpet');
+  b.obj('sofa', 84, 5, 4, 1);
+  b.obj('plant', 82, 4);
+  northRoom(b, '모둠실', 102);
+  b.obj('table', 104, 7, 4, 2);
+}
+
 function hallway(b) {
+  b.carve(60, 14, 2, 2, 'wall');
+  b.dec('elevator', 60, 14, 2, 2, { elevator: true, floor: b.n });
   b.room(`${b.n}층 복도`, 2, 16, 108, 4, 'hall');
   for (const i of [0, 1, 2, 3, 8, 9, 10]) b.obj('lockers', SLOT(i), 16, 3, 1);
   b.obj('plant', 2, 19);
@@ -114,14 +129,14 @@ function build1F() {
   stairs(b, { up: true });
 
   // 위쪽 줄
-  for (const [i, name] of [[0, '1-1'], [1, '1-2'], [2, '1-3'], [3, '1-4'], [8, '1-5'], [9, '1-6'], [10, '1-7']]) northClass(b, name, SLOT(i));
+  schoolRooms(b);
   northRoom(b, '여교사 휴게실', 42, 3, 'carpet');
   b.obj('sofa', 42, 4, 3, 1);
   northRoom(b, 'Wee 클래스', 46, 4, 'carpet');
   b.obj('sofa', 46, 4, 3, 1);
   b.obj('plant', 49, 12);
-  // 제1연구실 (선생님들 자리 — 이수아 선생님, 교감 선생님)
-  northRoom(b, '제1연구실', 52);
+  // 교무실 (선생님들 자리 — 이수아 선생님, 교감 선생님)
+  northRoom(b, '교무실', 52);
   b.dec('whiteboard', 53, 3, 6, 1);
   for (const [tx, ty] of [[53, 6], [57, 6], [53, 10], [57, 10]]) b.obj('tdesk', tx, ty, 2, 2);
   b.obj('cabinet', 52, 4, 1, 1, look('서류함. "학생 생활 기록 — 열람 시 교감 결재"'));
@@ -142,10 +157,10 @@ function build1F() {
   southRoom(b, '여직원 화장실', 14, 22, 6, 5, 'lab', 16);
   southRoom(b, '남직원 화장실', 21, 22, 6, 5, 'lab', 23);
   southRoom(b, '자료실', 28, 22, 4, 5, 'carpet', 29);
-  b.obj('bookshelf', 28, 22, 4, 1, { script: 'reportShelf', prompt: '조사하기' });   // 없어진 동아리 보고서 철 (2장: 미스터리 추리동아리)
+  b.obj('bookshelf', 28, 25, 3, 1, { script: 'reportShelf', prompt: '조사하기' });   // 없어진 동아리 보고서 철 (2장: 미스터리 추리동아리)
   b.obj('boxes', 31, 26);
   southRoom(b, '협의회실', 33, 22, 13, 5, 'carpet', 38);
-  b.obj('table', 36, 23, 6, 2);
+  b.obj('table', 36, 24, 6, 2);
   southRoom(b, '화장실', 92, 22, 8, 5, 'lab', 94);
   b.obj('stall', 92, 22, 2, 2);
   b.obj('sink', 97, 25, 2, 1);
@@ -170,12 +185,12 @@ function build1F() {
   southRoom(b, '과학실', 2, 35, 8, 9, 'lab', 4);
   b.obj('labtable', 3, 37, 3, 2);
   b.obj('labtable', 3, 41, 3, 2);
-  b.dec('blackboard', 3, 34, 5, 1, look('칠판. "다음 시간: 산화와 환원"'));
+  b.dec('blackboard', 6, 34, 4, 1, look('칠판. "다음 시간: 산화와 환원"'));
   southRoom(b, '과학실험실', 12, 35, 8, 9, 'lab', 14);
   b.obj('labtable', 13, 38, 3, 2);
   b.obj('shelf', 17, 35, 3, 1);
   southRoom(b, '과학준비실', 22, 35, 6, 9, 'lab', 23);
-  b.obj('shelf', 22, 35, 3, 1);
+  b.obj('shelf', 25, 35, 3, 1);
   b.obj('boxes', 26, 42);
   southRoom(b, '교장실', 30, 35, 8, 9, 'carpet', 32);
   b.obj('tdesk', 33, 37, 2, 2, look('교장 선생님 책상. 명패와 결재 서류.'));
@@ -212,7 +227,7 @@ function build1F() {
   // 건물 남쪽 외벽 + 현관 출입구
   b.carve(1, 44, 110, 3, 'wall');
   b.carve(58, 44, 4, 3, 'hall');
-  b.warps.push({ x: 58, y: 45, w: 4, h: 2, script: 'schoolExit' });
+  b.dec('homeExit', 58, 45, 4, 2, { script: 'schoolExit', prompt: '집에 가기' });
   b.dec('plaque', 57, 44, 6, 1);
   for (let wx = 3; wx < 108; wx += 5) if (wx < 55 || wx > 63) b.dec('facadeWindow', wx, 45, 2, 2);
 
@@ -257,30 +272,30 @@ function build1F() {
   return finishFloor(b);
 }
 
-// ── 2층 (2학년 6반, 잠긴 창고) ─────────────────
+// ── 2층 (2학년 4반, 잠긴 창고) ─────────────────
 
 function build2F() {
   const b = createFloor(2, 114, 34);
   hallway(b);
   stairs(b, { up: true, down: true });
 
-  for (const [i, name] of [[0, '2-1'], [1, '2-2'], [2, '2-3'], [3, '2-4'], [8, '2-5'], [9, '2-6'], [10, '2-7']]) northClass(b, name, SLOT(i));
+  schoolRooms(b);
   northRoom(b, '진로진학실', 42, 8, 'carpet');
   b.obj('bookshelf', 42, 4, 4, 1, look('대학 안내 책자가 빼곡하다.'));
   b.obj('table', 45, 8, 3, 2);
   northRoom(b, '제2연구실', 52);
   for (const [tx, ty] of [[53, 6], [57, 6], [53, 10], [57, 10]]) b.obj('tdesk', tx, ty, 2, 2);
   northRoom(b, '컴퓨터실', 72, 8, 'lab');
-  for (const ty of [6, 9, 12]) b.obj('table', 73, ty, 6, 1, ty === 6 ? look('컴퓨터가 줄지어 있다. 화면 보호기에 학교 로고가 떠다닌다.') : {});
+  for (const ty of [5, 8, 11]) b.obj('table', 73, ty, 6, 1, ty === 5 ? look('컴퓨터가 줄지어 있다. 화면 보호기에 학교 로고가 떠다닌다.') : {});
 
   b.dec('bulletin', 12, 15, 3, 1, look('2학년 게시판. "기말고사 D-23"'));
   b.obj('trophycase', 72, 16, 3, 1, look('복도 전시장. 체육대회 트로피와 졸업생 기증 기념품들.'));
 
-  // 2학년 6반 (지후네 반)
-  const six = SLOT(9);
-  b.objects.find(o => o.type === 'podium' && o.x === six + 3).text = ['교탁. 출석부 위에 "11/17 개교기념식 — 2학년은 합창"이라는 쪽지가 붙어 있다.'];
-  Object.assign(b.objects.find(o => o.type === 'desk' && o.x === six + 2 && o.y === 11), look('내 자리. 책상 서랍에 구겨진 수학 학습지가 들어 있다.'));
-  Object.assign(b.objects.find(o => o.type === 'desk' && o.x === six + 5 && o.y === 11), look('상욱이 자리. 책상 위에 "잠긴 교실 7대 미신"이라고 낙서돼 있다.', '…7개나 되나?'));
+  // 2학년 4반 (지후네 반)
+  const fourth = SLOT(9);
+  b.objects.find(o => o.type === 'podium' && o.x === fourth + 3).text = ['교탁. 출석부 위에 "11/17 개교기념식 — 2학년은 합창"이라는 쪽지가 붙어 있다.'];
+  Object.assign(b.objects.find(o => o.type === 'desk' && o.x === fourth + 2 && o.y === 11), look('내 자리. 책상 서랍에 구겨진 수학 학습지가 들어 있다.'));
+  Object.assign(b.objects.find(o => o.type === 'desk' && o.x === fourth + 5 && o.y === 11), look('상욱이 자리. 책상 위에 "잠긴 교실 7대 미신"이라고 낙서돼 있다.', '…7개나 되나?'));
 
   // 전산실 (통제구역), 영어교과교실2
   southRoom(b, '전산실', 16, 22, 12, 9, 'lab', 20);
@@ -289,7 +304,7 @@ function build2F() {
   southRoom(b, '음악실', 2, 22, 12, 9, 'wood', 10);
   b.dec('staffboard', 3, 21, 6, 1);
   b.obj('piano', 2, 23, 3, 2, { ...look('업라이트 피아노. 건반 몇 개가 누렇게 바랬다.'), script: 'myth', myth: 6, prompt: '조사하기' });
-  b.obj('drums', 11, 23, 2, 2);
+  b.obj('drums', 12, 23, 2, 2);
   b.obj('xylophone', 6, 28, 2, 1);
   b.obj('guitar', 13, 29);
   for (const sx of [5, 7, 9, 11]) b.obj('stool', sx, 26);
@@ -314,14 +329,14 @@ function build2F() {
   b.obj('speaker', 75, 22);
   for (const ty of [25, 28]) b.obj('table', 66, ty, 9, 1);
 
-  // 잠긴 교실 — 지금은 '창고'. 2026년의 2학년 6반 교실 (우리 반 바로 앞, 화장실 옆)
+  // 잠긴 교실 — 지금은 '창고'. 2026년의 2학년 4반 교실 (우리 반 바로 앞, 화장실 옆)
   b.room('창고', 78, 22, 12, 9, 'wood');
   b.carve(88, 20, 2, 2, 'door');
   b.obj('padlock', 88, 20, 2, 2, { script: 'lockedDoor', prompt: '살펴보기' });
   // 밖에서는 안이 안 보이게 어둡게 (안에 들어가야 보인다). 위쪽 벽면까지 덮는다.
   // 자물쇠 달린 문(88~89)은 복도 쪽에서 안쪽으로 갈수록 어두워지게 ('fade') — 문만 네모나게 밝아 보이지 않도록
   b.regions.find(r => r.name === '창고').dark = [[78, 20, 10, 2], [78, 22, 12, 9], [88, 20, 2, 2, 'fade']];
-  b.dec('dustyWindow', 78, 20, 2, 2, { script: 'roomWindow', prompt: '창문으로 나가기' });
+  b.dec('sideWindow', 90, 25, 1, 3, { side: 'right', script: 'roomWindow', prompt: '창문으로 나가기' });
   b.dec('blackboard', 80, 21, 6, 1, clue('칠판 구석의 글씨',
     '칠판은 거의 다 지워져 있다.',
     '오른쪽 구석에만 유성 매직으로 쓴 글씨가 남아 있다. "미스터리 추리동아리"',
@@ -332,7 +347,7 @@ function build2F() {
     '그 뒤로는 한 장도 넘겨지지 않았다.'));
   Object.assign(b.deco[b.deco.length - 1], { flag: 'sawCalendar', event: { when: 'sawCalendar', done: 'sawDec23', script: 'calendarEgg' } });
   b.dec('chart', 87, 21, 1, 1, clue('기말고사 감독표',
-    '벽에 붙은 표. "2026학년도 2학기 기말고사 감독 배정 — 2학년 6반"',
+    '벽에 붙은 표. "2026학년도 2학기 기말고사 감독 배정 — 2학년 4반"',
     '12월 14일부터 17일까지. 감독 칸 대부분에 같은 이름이 적혀 있다. "담임 권도윤"',
     '…권도윤? 어디서 들어 본 이름인데.'));
   b.obj('stackdesk', 80, 23, 2, 1);
@@ -344,8 +359,8 @@ function build2F() {
     'J랑 J… 누구 이니셜이지?'));
   b.obj('desk', 82, 26, 1, 2);
   b.obj('desk', 80, 27, 1, 2);
-  b.obj('boxes', 88, 23);
-  b.obj('boxes', 89, 24);
+  b.obj('boxes', 86, 23);
+  b.obj('boxes', 86, 24);
   b.obj('boxes', 78, 30);
   b.obj('oldlocker', 81, 30, 6, 1, { script: 'album', prompt: '사물함 열기' });
   b.obj('boxes', 89, 30);
@@ -357,7 +372,7 @@ function build2F() {
   b.obj('stall', 92, 25, 2, 2);
   b.obj('sink', 97, 28, 2, 1);
 
-  // 동아리실 (2-7 앞)
+  // 동아리실 (모둠실 앞)
   southRoom(b, '동아리실', 102, 22, 8, 9, 'wood', 104);
   b.obj('table', 103, 25, 4, 2, look('동아리 탁자. 로봇부 부품과 밴드부 악보가 뒤섞여 있다.'));
   b.obj('boxes', 108, 22);
@@ -373,7 +388,7 @@ function build3F() {
   hallway(b);
   stairs(b, { roof: true, down: true });
 
-  for (const [i, name] of [[0, '3-1'], [1, '3-2'], [2, '3-3'], [3, '3-4'], [8, '3-5'], [9, '3-6'], [10, '3-7']]) northClass(b, name, SLOT(i));
+  schoolRooms(b);
   northRoom(b, '미술실', 42, 8, 'wood');
   b.obj('easel', 43, 6, 2, 1, look('이젤 위에 그리다 만 정물화. 사과가 하나 빠져 있다.'));
   b.obj('table', 44, 9, 4, 2);
@@ -402,10 +417,10 @@ function build3F() {
     b.obj('studydesk', tx, 27, 2, 2);
   }
   southRoom(b, '문서보관실', 74, 22, 16, 9, 'carpet', 80);
-  for (const by of [22, 25, 28]) b.obj('bookshelf', 75, by, 6, 1, by === 22 ? look('졸업앨범이 연도순으로 꽂혀 있다.', '…2026년 2학년 6반의 학급 앨범만 없다. 창고에 있었으니까.') : {});
+  for (const by of [22, 25, 28]) b.obj('bookshelf', 74, by, 6, 1, by === 22 ? look('졸업앨범이 연도순으로 꽂혀 있다.', '…2026년 2학년 4반의 학급 앨범만 없다. 창고에 있었으니까.') : {});
   b.obj('cabinet', 84, 22, 2, 1);
   b.obj('boxes', 88, 29);
-  // 학생 휴게실 (3-7 앞)
+  // 학생 휴게실 (모둠실 앞)
   southRoom(b, '학생 휴게실', 102, 22, 8, 9, 'carpet', 104);
   b.obj('sofa', 103, 27, 4, 1);
   b.obj('fountain', 108, 22);
@@ -590,12 +605,12 @@ function topClassroom(b, name, x0, w = 14) {
   b.dec('window', x0 + w - 3, 2, 2, 2);
   b.obj('plant', x0, 4);
   b.obj('podium', x0 + (w >> 1) - 1, 5, 2, 1);
-  for (let cx = 2; cx <= w - 3; cx += 3) {
+  for (const cx of (w === 14 ? [2, 5, 8, 12] : [1, 4, 7])) {
     for (const cy of [7, 9, 11]) b.obj('desk', x0 + cx, cy, 1, 2);
   }
 }
 
-// ── 2026년 2층 (기억 속): 지금의 창고가 아직 2학년 6반이던 때 ──
+// ── 2026년 2층 (기억 속): 지금의 창고가 아직 2학년 4반이던 때 ──
 function buildPast2F() {
   const b = createFloor('p2', 66, 34, { label: '2026년 · 2층' });
   b.room('2층 복도', 2, 16, 60, 4, 'hall');
@@ -603,16 +618,16 @@ function buildPast2F() {
   b.obj('lockers', 19, 16, 8, 1);
   b.obj('lockers', 35, 16, 8, 1, look('철제 사물함. 누군가 발로 찬 자국이 움푹 패어 있다.'));
   b.dec('bulletin', 14, 15, 4, 1, look('"기말고사 기간 — 복도에서 떠들지 말 것"'));
-  b.dec('bulletin', 48, 15, 4, 1, look('"제12회 동산 독서 퀴즈 — 1등 2학년 6반 이수아"'));
+  b.dec('bulletin', 48, 15, 4, 1, look('"제12회 동산 독서 퀴즈 — 1등 2학년 4반 이수아"'));
   b.obj('plant', 61, 16);
   b.obj('plant', 2, 16);
   topClassroom(b, '2학년 1반', 2);
   topClassroom(b, '2학년 2반', 18);
   topClassroom(b, '2학년 3반', 34);
-  topClassroom(b, '2학년 4반', 50, 12);
+  topClassroom(b, '자습실', 50, 12);
 
-  // 2학년 6반 (2026)
-  b.room('2학년 6반', 40, 22, 14, 9, 'wood');
+  // 2학년 4반 (2026)
+  b.room('2학년 4반', 40, 22, 14, 9, 'wood');
   b.carve(50, 20, 2, 2, 'door');
   b.dec('blackboard', 41, 21, 6, 1, look('칠판. "2학기 기말고사 둘째 날 — 2교시 국어, 3교시 수학"', '오른쪽 구석에 작게, 유성 매직으로. "미스터리 추리동아리"'));
   b.dec('chart', 47, 21, 2, 1, look('감독 배정표. 2교시도 3교시도 "담임 권도윤".'));
@@ -621,7 +636,7 @@ function buildPast2F() {
   b.warps.push({ x: 2, y: 16, w: 60, h: 4, script: 'suahHall', once: 'shHall' });
   b.dec('window', 52, 20, 2, 2);
   b.obj('podium', 46, 22, 2, 1);
-  for (const cx of [41, 43, 45, 47, 49, 51]) {
+  for (const cx of [41, 43, 45, 47, 49, 52]) {
     for (const cy of [23, 25, 27]) {
       const d = b.obj('desk', cx, cy, 1, 2);
       if (cx === 45 && cy === 25) Object.assign(d, { script: 'suahDesk', prompt: '내 자리' });

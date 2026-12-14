@@ -4,12 +4,13 @@
 // 스토리 진행(컷신, 대사 순서)은 story.js
 // ─────────────────────────────────────────────
 
-const VIEW_W = 320, VIEW_H = 240;   // 언더테일과 같은 4:3 저해상도
-const WALK_SPEED = 80;              // px/초
-const RUN_MULT = 1.7;
+let VIEW_W = 320;
+const VIEW_H = 240;   // 언더테일과 같은 4:3 저해상도
+const WALK_SPEED = 136;              // px/초
+
 const FRAME_TIME = 0.13;            // 걷기 애니메이션 한 프레임
 const HITBOX = { w: 10, h: 6 };     // 발밑 충돌 영역
-const FADE_SPEED = 4;               // 화면 전환 (1/초)
+const FADE_SPEED = 6;               // 화면 전환 (1/초)
 const EXAMINE_RANGE = 28;           // 이 거리(px) 안에 들어오면 조사 가능
 const SCHOOL_FLOORS = [1, 2, 3];    // 엘리베이터로 갈 수 있는 층
 
@@ -74,7 +75,19 @@ let trail = [];               // 플레이어가 지나간 자리
 // ── 화면 크기: 4:3 비율을 지키면서 화면을 최대한 꽉 채운다 (태블릿에서도 크게) ──
 // 배율이 정수가 아니어도 캔버스는 pixelated 로 그려서 픽셀이 뭉개지지 않는다
 function fit() {
-  const s = Math.max(0.5, Math.min(innerWidth / VIEW_W, innerHeight / VIEW_H));
+  // 터치 대결에서는 캔버스 아래에 조작 전용 공간을 확보한다.
+  const dock = stage.matches('.mobile.duel') ? stage.querySelector('.ex-pad').offsetHeight : 0;
+  stage.style.marginBottom = dock + 'px';
+  // 태블릿 가로 화면에서는 월드 시야만 넓힌다. 대결은 320px 기준 좌표를 유지한다.
+  VIEW_W = stage.matches('.mobile:not(.duel)') && innerHeight >= 540
+    ? Math.round(Math.max(320, Math.min(432, innerWidth * VIEW_H / innerHeight))) : 320;
+  if (canvas.width !== VIEW_W) {
+    canvas.width = VIEW_W;
+    g.imageSmoothingEnabled = false;
+    nightLayer.width = VIEW_W;
+    if (FullMap.isOpen) FullMap.open(floor);
+  }
+  const s = Math.max(0.5, Math.min(innerWidth / VIEW_W, (innerHeight - dock) / VIEW_H));
   stage.style.width = Math.floor(VIEW_W * s) + 'px';
   stage.style.height = Math.floor(VIEW_H * s) + 'px';
   stage.style.setProperty('--s', s);
@@ -108,9 +121,8 @@ const KEYMAP = {
   KeyS: 'down', ArrowDown: 'down',
   KeyA: 'left', ArrowLeft: 'left',
   KeyD: 'right', ArrowRight: 'right',
-  ShiftLeft: 'run', ShiftRight: 'run',
   KeyF: 'interact', Enter: 'interact',
-  KeyQ: 'talk',
+  KeyQ: 'talk', KeyR: 'retry',
   Escape: 'menu',
   Tab: 'notebook',
   KeyM: 'map',
@@ -123,6 +135,11 @@ const dev = { noclip: false, fastText: false, fastMove: false, info: false };
 let posterMode = false;   // 포스터 장면 (개발자 메뉴): 화면의 글자·지도·버튼을 모두 숨긴다 (story.js)
 addEventListener('keydown', e => {
   Sound.start(); // 브라우저는 첫 키 입력 뒤에야 소리를 허락한다
+  if (Notebook.isOpen && ['ArrowUp', 'ArrowDown'].includes(e.code)) {
+    e.preventDefault();
+    document.querySelector('.nb-detail').scrollBy(0, e.code === 'ArrowDown' ? 48 : -48);
+    return;
+  }
   const k = KEYMAP[e.code];
   if (!k) return;
   keys.add(k);
@@ -266,7 +283,7 @@ function updateCompanion(dt) {
   companion.moving = companion.moveTimer > 0;
   if (companion.moving) {
     if (companion.anim === 0) companion.anim = FRAME_TIME;
-    companion.anim += dt * (keys.has('run') ? RUN_MULT : 1);
+    companion.anim += dt * 1.7;
   } else {
     companion.anim = 0;
   }
@@ -289,7 +306,7 @@ function updateFade(dt) {
 
 // ── 대사창 ──
 // 페이지는 '문자열'(서술, * 표시) 또는 { who: '이름', text: '대사' }
-const TYPE_SPEED = 30; // 초당 글자 수
+const TYPE_SPEED = 48; // 초당 글자 수
 const CHOICE_LOCK = 0.6; // 선택지가 다 나온 뒤 이만큼(초) 지나야 고를 수 있다
 const dialog = { pages: null, page: 0, shown: 0, choice: null, resolve: null, choiceWait: 0, drawn: '' };
 const pageText = p => (typeof p === 'string' ? p : p.text);
@@ -303,7 +320,7 @@ const KEYWORDS = [
   '앨범 내 얼굴 뒤', '얼굴 파인 사진', '파인 사진', '학급 앨범', '졸업앨범', '명렬표',
   '쪽지', '감독표', '방명록', '생활기록부', '활동 보고서', '사연', '감사패', '익명 게시판',
   '정재민', '허진', '권도윤', '허승원', '운영위원장',
-  '잠긴 교실', '자료실', '방송실', '행정실', '열쇠함', '제1연구실', '체육관', '화장실 창문', '난간',
+  '잠긴 교실', '자료실', '방송실', '행정실', '열쇠함', '교무실', '체육관', '화장실 창문', '난간',
   '12월 15일', '12월 16일', '12월 18일', '10시 55분', '기념식',
 ].sort((a, b) => b.length - a.length);
 const KEYWORD_RE = new RegExp(KEYWORDS.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
@@ -335,6 +352,7 @@ function openDialog(pages, choice = null) {
   dialog.page = 0;
   dialog.shown = 0;
   dialog.choice = choice;
+  dialog.drawnChoice = -1;
   dialog.choiceWait = 0;
   dialog.drawn = '';
   // 캐릭터가 화면 아래쪽에 있으면 대사창을 위로
@@ -420,7 +438,12 @@ function updateDialog(dt) {
     dialogText.innerHTML = (who ? '' : '* ') + markedHtml(text, after);
   }
   const showChoices = dialog.choice && lastPage && dialog.shown >= text.length;
-  if (showChoices) renderChoices();
+  if (showChoices) {
+    if (dialog.drawnChoice !== dialog.choice.index) {
+      renderChoices();
+      dialog.drawnChoice = dialog.choice.index;
+    }
+  }
   else dialogChoices.textContent = '';
   dialogChoices.classList.toggle('locked', !!showChoices && dialog.choiceWait < CHOICE_LOCK);
   dialogNext.classList.toggle('show', dialog.shown >= text.length && !showChoices);
@@ -446,15 +469,53 @@ function useElevator() {
 
 // ── 조사 대상: 가까이 있는 것 중 가장 가까운 하나 ──
 let target = null;
+// 발밑 중심부터 목표까지 지나가는 칸을 검사한다. 벽 모서리 틈으로는 조사할 수 없다.
+function clearSight(x, y, endX, endY, ref = null) {
+  let tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
+  const ex = Math.floor(endX / TILE), ey = Math.floor(endY / TILE);
+  const dx = endX - x, dy = endY - y;
+  const sx = Math.sign(dx), sy = Math.sign(dy);
+  const open = (a, b) => floor.map.isFloor(a, b) &&
+    (floor.map.kinds[b][a] !== 'door' || !floor.map.isSolid(a, b) || ref?.type === 'padlock');
+  if (!open(tx, ty)) return false;
+  while (tx !== ex || ty !== ey) {
+    const nextX = tx === ex ? Infinity : ((tx + (sx > 0)) * TILE - x) / dx;
+    const nextY = ty === ey ? Infinity : ((ty + (sy > 0)) * TILE - y) / dy;
+    if (nextX === nextY && (!open(tx + sx, ty) || !open(tx, ty + sy))) return false;
+    if (nextX <= nextY) tx += sx;
+    if (nextY <= nextX) ty += sy;
+    if (!open(tx, ty)) return false;
+  }
+  return true;
+}
+
+function canExamine(r) {
+  const x = player.x, y = player.y - HITBOX.h / 2;
+  const bottom = (r.y + r.h) * TILE;
+  if (r.side === 'right') {
+    const wallX = r.x * TILE;
+    const nearY = Math.max(r.y * TILE + 0.01, Math.min(y, bottom - 0.01));
+    return x < wallX && clearSight(x, y, wallX - 0.01, nearY);
+  }
+  const nearX = Math.max(r.x * TILE + 0.01, Math.min(x, (r.x + r.w) * TILE - 0.01));
+  // 벽 장식은 아래쪽 면에 붙어 있다. 복도 쪽에서 창문과 단서를 만지지 못하게 한다.
+  if (!floor.map.isFloor(r.x, r.y)) {
+    return y >= bottom && clearSight(x, y, nearX, bottom + 0.01);
+  }
+  const nearY = Math.max(r.y * TILE + 0.01, Math.min(y, bottom - 0.01));
+  return clearSight(x, y, nearX, nearY, r);
+}
+
 function findTarget() {
   const px = player.x, py = player.y - HITBOX.h;   // 몸 아래쪽 기준
   let best = null, bestD = EXAMINE_RANGE;
   for (const s of floor.spots) {
     const r = s.ref;
+    if (r.script === 'schoolExit' && (!flags.leftRoom || flags.mondayEvening || flags.ch2)) continue;
     const dx = Math.max(r.x * TILE - px, 0, px - (r.x + r.w) * TILE);
     const dy = Math.max(r.y * TILE - py, 0, py - (r.y + r.h) * TILE);
     const d = Math.hypot(dx, dy);
-    if (d <= bestD) {
+    if (d <= bestD && canExamine(r)) {
       best = s;
       bestD = d;
     }
@@ -463,6 +524,7 @@ function findTarget() {
 }
 
 function examine() {
+  target = findTarget();
   if (!target) return;
   const r = target.ref;
   if (r.elevator) return useElevator();
@@ -507,6 +569,7 @@ const menuItems = () => [
   { id: 'sound', label: Sound.muted ? '소리 켜기' : '소리 끄기' },
   { id: 'controls', label: `조작 방식: ${Controls.mode === 'touch' ? '터치 (조이스틱)' : '키보드'}` },
   { id: 'fullscreen', label: fullscreenOn() ? '전체 화면 끄기' : '전체 화면' },
+  { id: 'title', label: '저장하고 타이틀로' },
   { id: 'reset', label: '처음부터 다시' },
   { id: 'dev', label: '개발자 메뉴 (`)' },
 ];
@@ -536,12 +599,23 @@ function pickMenu(id) {
     case 'controls':
       Controls.toggle();
       Menu.show(menuItems(), Controls.mode === 'touch'
-        ? '왼쪽 조이스틱으로 이동, 끝까지 밀면 달리기.\nF 조사 · Q 상욱 · ☰ 메뉴 · 수첩 · 지도'
-        : 'WASD 이동 · Shift 달리기 · F 조사\nQ 상욱 · Tab 수첩 · M 지도 · Esc 메뉴', 5);
+        ? '왼쪽 조이스틱으로 이동.\nF 조사 · Q 상욱 · ☰ 메뉴 · 수첩 · 지도'
+        : 'WASD 이동 · F 조사\nQ 상욱 · Tab 수첩 · M 지도 · Esc 메뉴', 5);
       break;
     case 'fullscreen':
       toggleFullscreen();
       Menu.close();
+      break;
+    case 'title':
+      if (!Save.flush()) {
+        Menu.show(menuItems(), '저장하지 못했습니다. 브라우저 저장 공간과 권한을 확인해 주세요.', 7);
+        break;
+      }
+      Menu.close();
+      stopStory();
+      resetFlags();
+      for (const c of CLUES) c.found = false;
+      startStory(true);
       break;
     case 'reset':
       Menu.show(
@@ -687,6 +761,10 @@ function update(dt) {
   // Q: 따라다니는 동료에게 묻기 (story.js)
   if (tapped.has('talk') && flags.friendJoined) {
     if (companion.following) {
+      if (!clearSight(player.x, player.y - HITBOX.h / 2, companion.x, companion.y - HITBOX.h / 2)) {
+        Toast.show('상욱이가 가까이 올 때까지 기다리자.');
+        return;
+      }
       runScript('friend');
       return;
     }
@@ -706,13 +784,13 @@ function update(dt) {
     if (dx > 0) want.push('right');
     if (!want.includes(player.dir)) player.dir = want[0];
 
-    const speed = WALK_SPEED * (keys.has('run') ? RUN_MULT : 1) * (dev.fastMove ? 2.5 : 1) * dt;
+    const speed = WALK_SPEED * (dev.fastMove ? 2.5 : 1) * dt;
     const norm = dx && dy ? Math.SQRT1_2 : 1;
     moveAxis('x', dx * speed * norm);
     moveAxis('y', dy * speed * norm);
 
     if (player.anim === 0) player.anim = FRAME_TIME; // 첫 걸음부터 발을 뗀다
-    player.anim += dt * (keys.has('run') ? RUN_MULT : 1);
+    player.anim += dt * 1.7;
 
     // 1986년 나무 마루는 걸을 때 삐걱거린다
     const [ftx, fty] = feetTile();
@@ -770,6 +848,23 @@ function draw() {
   if (floor.map.night && floor.map.night.sky) drawStars(camX, camY);
   g.drawImage(floor.canvas, -camX, -camY);
 
+  // 계단 입구에서 도착 층을 확인할 수 있다.
+  if (SCHOOL_FLOORS.includes(floor.map.n)) {
+    const n = floor.map.n;
+    g.save();
+    g.font = 'bold 9px sans-serif';
+    g.textAlign = 'center';
+    function sign(x, label) {
+      const sx = x * TILE - camX, sy = 11 * TILE - camY;
+      rect(g, sx-21, sy, 42, 14, '#15253b');
+      g.fillStyle = '#ffe393';
+      g.fillText(label, sx, sy+10);
+    }
+    sign(64, n < 3 ? '▲ ' + (n+1) + '층' : '옥상 잠김');
+    if (n > 1) sign(68, '▼ ' + (n-1) + '층');
+    g.restore();
+  }
+
   // 조사 가능한 것 근처면 1픽셀 노란 테두리
   const lit = target && !dialog.pages ? target : null;
   const drawLit = (s, sx, sy) => {
@@ -780,7 +875,18 @@ function draw() {
 
   // 사물과 캐릭터를 발밑(y) 기준으로 정렬해 앞뒤를 맞춘다
   const drawables = [];
+  const exam = floor.map.n === 'p2' && actors.some(a => a.seated);
+  function seated(frame, x, y) {
+    const X = x - camX, Y = y - camY;
+    rect(g, X-11, Y-16, 22, 9, '#815532');
+    rect(g, X-11, Y-16, 22, 7, '#c99660');
+    rect(g, X+3, Y-15, 6, 5, '#f8eed2');
+    g.drawImage(frame, 0, 0, 16, 18, X-8, Y-15, 16, 15);
+    rect(g, X-5, Y-3, 10, 3, '#566273');
+    rect(g, X-5, Y-3, 10, 1, '#94a1ab');
+  }
   for (const p of floor.props) {
+    if (exam && p.type === 'desk' && p.y >= 23) continue;
     const sx = p.x * TILE - camX, sy = p.y * TILE - p.up - camY;
     if (sx > VIEW_W || sy > VIEW_H || sx + p.canvas.width < 0 || sy + p.canvas.height < 0) continue;
     const s = lit && lit.prop === p ? lit : null;
@@ -789,12 +895,14 @@ function draw() {
   // 컷신에서 걷게 할 땐 scriptAnim (story.js 의 walkActor)
   const walkAnim = player.scriptAnim || (player.moving ? player.anim : 0);
   const frame = walkAnim ? Math.floor(walkAnim / FRAME_TIME) % 4 : 0;
-  drawables.push({ base: py, draw: () => g.drawImage(playerFrames[player.dir][frame], px - 8 - camX, py - 22 - camY) });
+  if (exam && flags.memory === 'suah') drawables.push({base: py, draw: () => seated(playerFrames.up[0], px, py)});
+  else drawables.push({ base: py, draw: () => g.drawImage(playerFrames[player.dir][frame], px - 8 - camX, py - 22 - camY) });
   for (const a of actors) {
     if (a.floor !== floor.map.n) continue;
     const ax = Math.round(a.x), ay = Math.round(a.y);
     const af = a.moving ? Math.floor(a.anim / FRAME_TIME) % 4 : 0;
-    drawables.push({ base: ay, draw: () => g.drawImage(a.frames[a.dir][af], ax - 8 - camX, ay - 22 - camY) });
+    if (a.seated) drawables.push({base: ay, draw: () => seated(a.frames.up[0], ax, ay)});
+    else drawables.push({ base: ay, draw: () => g.drawImage(a.frames[a.dir][af], ax - 8 - camX, ay - 22 - camY) });
   }
   if (companion.visible && companion.floor === floor.map.n) {
     const cx = Math.round(companion.x), cy = Math.round(companion.y);

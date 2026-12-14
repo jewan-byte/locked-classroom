@@ -10,6 +10,7 @@
 
 const EX_ACTIONS = ['관찰', '단서 제시', '추리', '반박'];
 const MAX_MIND = 5;
+const rebutTop = (pick, length) => Math.max(0, Math.min(pick - 3, length - 7));
 const WORD_FONT = '10px Galmuri9';
 
 // 화면 배치 (게임 픽셀)
@@ -91,7 +92,7 @@ const MINIGAMES = {
         g.fillText(R.say, ox + 12, oy + 18);
         for (let i = 0; i < ROUNDS.length; i++) rect(g, ox + W - 50 + i * 11, oy + 38, 8, 8, i < m.round ? '#5fdc7a' : '#2a3448');
         // 단서 목록
-        const L = list(), top = Math.max(0, Math.min(m.pick - 3, L.length - 7));
+        const L = list(), top = rebutTop(m.pick, L.length);
         L.slice(top, top + 7).forEach((c, i) => {
           const sel = top + i === m.pick, y = oy + 44 + i * 12;
           if (sel) rect(g, ox + 6, y - 6, 200, 12, '#20304c');
@@ -212,7 +213,7 @@ const MINIGAMES = {
       { label: '쉬는 시간 11:40~', subj: ['', '', '', ''] },
     ];
     const TARGET = { day: 1, period: 2 };
-    const QUIZ = { q: '12월 15일 10시 55분. 정재민은 어디 있었을까?', options: ['2층 복도', '2학년 6반 시험장', '보건실'], answer: 1 };
+    const QUIZ = { q: '12월 15일 10시 55분. 정재민은 어디 있었을까?', options: ['2층 복도', '2학년 4반 시험장', '보건실'], answer: 1 };
 
     return {
       init: saved => saved || { day: 0, period: 0, phase: 'grid', pick: 0, t: 0 },
@@ -243,17 +244,13 @@ const MINIGAMES = {
           m.pick = (m.pick + d + QUIZ.options.length) % QUIZ.options.length;
           Sound.sfx('move');
         }
-        if (tapped.has('menu')) {
-          m.phase = 'grid';
-          return null;
-        }
         if (m.t > 0.3 && tapped.has('interact')) {
           if (m.pick === QUIZ.answer) {
             return {
               dmg: 50, solved: true,
               pages: [
                 '12월 15일, 3교시 수학. 10시 50분부터 11시 40분까지.',
-                '감독: 담임 권도윤. 장소: 2학년 6반. 응시: 36명 전원.',
+                '감독: 담임 권도윤. 장소: 2학년 4반. 응시: 36명 전원.',
                 { who: ME, text: '10시 55분이면 시험 시작 5분 뒤예요. 정재민 씨는 교실에서 시험을 보고 있었어요.' },
                 { who: ME, text: '그리고 교감 선생님은… 그 교실 감독석에 앉아 계셨어요. 복도를 볼 수가 없었어요.' },
                 '기록의 신뢰도가 크게 무너졌다!',
@@ -270,7 +267,7 @@ const MINIGAMES = {
         g.font = WORD_FONT;
         g.textBaseline = 'middle';
         g.fillStyle = '#5a4a3a';
-        g.fillText('2026 2학기 기말고사 · 2학년 6반 · 감독 권도윤', ox + 6, oy + 8);
+        g.fillText('2026 2학기 기말고사 · 2학년 4반 · 감독 권도윤', ox + 6, oy + 8);
         const X0 = ox + 74, Y0 = oy + 18, CW = 50, CH = 20;
         DAYS.forEach((d, i) => {
           g.fillStyle = '#5a4a3a';
@@ -279,9 +276,9 @@ const MINIGAMES = {
         PERIODS.forEach((p, r) => {
           const y = Y0 + 14 + r * CH;
           g.fillStyle = '#5a4a3a';
-          g.fillText(p.label.split(' ')[0], ox + 6, y + 6);
+          g.fillText(p.label.slice(0, p.label.lastIndexOf(' ')), ox + 6, y + 6);
           g.fillStyle = '#8a7a6a';
-          g.fillText(p.label.split(' ')[1] || '', ox + 6, y + 15);
+          g.fillText(p.label.slice(p.label.lastIndexOf(' ') + 1), ox + 6, y + 15);
           p.subj.forEach((s, c) => {
             const x = X0 + c * CW, sel = m.phase === 'grid' && m.day === c && m.period === r;
             const hit = m.phase === 'quiz' && c === TARGET.day && r === TARGET.period;
@@ -371,7 +368,7 @@ const MINIGAMES = {
         g.font = WORD_FONT;
         g.textBaseline = 'middle';
         g.fillStyle = '#7a6a5a';
-        g.fillText('2026. 12. 16 점심 방송 — 2학년 6반 J의 사연', ox + 20, oy + 10);
+        g.fillText('2026. 12. 16 점심 방송 — 2학년 4반 J의 사연', ox + 20, oy + 10);
         LINES.forEach((s, li) => {
           const y = oy + 30 + li * 13, at = RULES[m.rule].pick(s);
           let x = ox + 20;
@@ -966,6 +963,36 @@ const Experiment = (() => {
 
   let st = null, resolve = null, portrait = null;
 
+  const roundLabel = el.querySelector('.ex-round');
+  const confirmButton = el.querySelector('.ex-pad [data-duel="interact"]');
+  // 일반 수첩과 달리 대결에서는 선택과 제출을 분리한다.
+  el.addEventListener('pointerdown', e => {
+    if (!st || DevMenu.isOpen) return;
+    const button = e.target.closest('[data-duel]');
+    if (button) {
+      e.preventDefault();
+      tapped.add(button.dataset.duel);
+      return;
+    }
+    const action = e.target.closest('.ex-actions li');
+    if (action && st.mode === 'menu') {
+      st.menu = actionItems.indexOf(action);
+      tapped.add('interact');
+    } else if (st.mode === 'clues' && e.target.dataset.clue !== undefined) {
+      st.clueIndex = Number(e.target.dataset.clue);
+    } else if (st.mode === 'mini' && st.data.mini === 'rebut') {
+      // 캔버스의 단서 7줄. 그리기와 같은 스크롤 기준을 쓴다.
+      const r = el.getBoundingClientRect();
+      const x = (e.clientX - r.left) * 320 / r.width;
+      const y = (e.clientY - r.top) * 240 / r.height;
+      const row = Math.floor((y - EX.mini.y - 3 - 38) / 12);
+      const len = foundClues().length;
+      if (x >= 25 && x < 225 && row >= 0 && row < Math.min(7, len)) {
+        st.mini.pick = rebutTop(st.mini.pick, len) + row;
+      }
+    }
+  });
+
   function fresh(data) {
     return {
       data, cred: 100, credShown: 100, mind: MAX_MIND,
@@ -981,6 +1008,8 @@ const Experiment = (() => {
     document.fonts.load(WORD_FONT, '일치율 0123456789%');   // 캔버스 글자용 픽셀 폰트를 미리 불러온다
     portrait = makePersonFrames(PEOPLE[data.portrait].pal, PEOPLE[data.portrait]).down[0];
     el.classList.add('open');
+    stage.classList.add('duel');
+    fit();
     hint.classList.add('hide');
     banner.classList.remove('show');
     claimEl.innerHTML = '';
@@ -993,6 +1022,9 @@ const Experiment = (() => {
   function finish(won) {
     st = null;
     el.classList.remove('open', 'mini');
+    delete el.dataset.mode;
+    stage.classList.remove('duel');
+    fit();
     const r = resolve;
     resolve = null;
     if (r) r(won);
@@ -1030,17 +1062,28 @@ const Experiment = (() => {
     st.mind = Math.max(0, st.mind - 1);
     st.hurt = 0.5;
     Sound.sfx('hurt');
-    const data = st.data;
-    say([...pages, retort()], () => {
-      if (st.mind > 0) return toMenu();
-      // 처음부터 다시 정리하되, 미니게임에서 이미 해낸 단계(예: 현상 성공)는 남겨 둔다
-      const checkpoint = st.miniSaved;
-      say(['머리가 지끈거린다. 생각이 엉켜 버렸다…', '심호흡을 하고, 처음부터 다시 정리하자.'], () => {
-        st = fresh(data);
-        st.miniSaved = checkpoint;
-        say(data.intro, toMenu);
-      });
-    });
+    if (st.mind > 0) return say([...pages, retort()], toMenu);
+    st.mode = 'over';
+    st.menu = 0;
+    st.mini = null;
+  }
+
+  function gameOverInput() {
+    if (tapped.has('up') || tapped.has('down')) st.menu = 1 - st.menu;
+    const confirm = tapped.has('interact');
+    if (tapped.has('continue') || (confirm && st.menu === 0)) {
+      // 기존 스토리 Promise를 유지하고 대결 상태만 초기화한다.
+      st = fresh(st.data);
+      toMenu();
+    } else if (tapped.has('returnTitle') || (confirm && st.menu === 1)) {
+      finish(false);
+      stopStory();
+      resetFlags();
+      for (const c of CLUES) c.found = false;
+      startStory(true);
+      return;
+    }
+    render();
   }
 
   function pick(i) {
@@ -1057,7 +1100,7 @@ const Experiment = (() => {
       else if (!st.knowsTarget) say(d.noTarget, toMenu);
       else {
         st.mode = 'mini';
-        st.mini = MINIGAMES[d.mini].init(st.miniSaved);   // 틀려도 진행을 이어 가는 미니게임은 상태를 맡겨 둔다
+        st.mini = st.miniSaved ? { ...st.miniSaved, t: 0 } : MINIGAMES[d.mini].init();   // 틀려도 진행을 이어 가는 미니게임은 상태를 맡겨 둔다
         st.miniSaved = null;
         st.mini.tableTried = st.once.has('table');
       }
@@ -1084,6 +1127,7 @@ const Experiment = (() => {
 
   // ── 업데이트 ──
   function update(dt) {
+    if (st.mode === 'over') return gameOverInput();
     st.shake = Math.max(0, st.shake - dt);
     st.flash = Math.max(0, st.flash - dt);
     st.hurt = Math.max(0, st.hurt - dt);
@@ -1098,6 +1142,7 @@ const Experiment = (() => {
           st.shown = 0;
         } else {
           st.after();
+          if (st) render();
           return;
         }
       }
@@ -1125,6 +1170,16 @@ const Experiment = (() => {
         presentClue(list[st.clueIndex]);
       }
     } else if (st.mode === 'mini') {
+      if (tapped.has('menu')) {
+        st.miniSaved = st.mini;
+        st.mini = null;
+        toMenu();
+        return render();
+      }
+      if (tapped.has('retry')) {
+        st.mini = MINIGAMES[st.data.mini].init();
+        return render();
+      }
       const res = MINIGAMES[st.data.mini].update(st.mini, dt);
       if (res) {
         if (res.once) {
@@ -1145,6 +1200,12 @@ const Experiment = (() => {
   function setText(node, s) { if (node.textContent !== s) node.textContent = s; }
 
   function render() {
+    // 선택이 같으면 단서 DOM을 그대로 두어 터치 도중 행이 사라지지 않게 한다.
+    const key = [st.mode, st.menu, st.clueIndex, st.page, Math.floor(st.shown),
+      st.mini?.round, st.cred, st.mind, Controls.mode].join(':');
+    if (st.renderKey === key && st.renderPages === st.pages) return;
+    st.renderKey = key;
+    st.renderPages = st.pages;
     el.classList.toggle('mini', st.mode === 'mini');
     actionItems.forEach((li, i) => {
       li.classList.toggle('sel', st.menu === i);
@@ -1166,6 +1227,7 @@ const Experiment = (() => {
       list.slice(top, top + 6).forEach((c, i) => {
         const sel = top + i === st.clueIndex;
         const line = Object.assign(document.createElement('div'), { textContent: (sel ? '▸ ' : '  ') + c.name });
+        line.dataset.clue = top + i;
         if (sel) line.className = 'sel';
         if (st.used.has(c.name)) line.classList.add('used');
         textEl.append(line);
@@ -1177,14 +1239,25 @@ const Experiment = (() => {
     }
 
     const touch = Controls.mode === 'touch';
-    const pick = touch ? '조이스틱 ↕' : 'W/S';
+    el.dataset.mode = st.mode;
+    if (st.mode === 'over') {
+      el.querySelectorAll('.ex-over button').forEach((b,i) => b.classList.toggle('selected', i === st.menu));
+      return;
+    }
+    el.dataset.game = st.data.mini;
+    setText(el.querySelector('[data-duel="retry"]'), touch ? '다시 도전' : '다시 도전 R');
+    setText(el.querySelector('.ex-tools [data-duel="menu"]'), touch ? '나가기' : '나가기 Esc');
+    setText(roundLabel, st.mode === 'mini' && st.data.mini === 'rebut' ? '반박 ' + (st.mini.round + 1) + '/4' : '');
+    setText(confirmButton, { text: '다음', menu: '선택', clues: '제시', mini: '확인' }[st.mode]);
+
     const miniHelp = touch
-      ? st.data.miniHelp.replace('A/D', '조이스틱 ↔').replace('W/S', '조이스틱 ↕').replace('방향키', '조이스틱')
+      ? ({ rebut: '단서 선택 후 확인', handwriting: '←→ 견본 변경 후 확인',
+          timetable: '방향키로 선택 후 확인', acrostic: '←→ 읽는 법 · ↑↓ 순서' })[st.data.mini]
       : st.data.miniHelp;
     setText(help, {
-      text: 'F : 넘기기',
-      menu: st.mind <= 2 ? `[관찰]은 정신력이 줄지 않는다 — 힌트가 나온다` : `${pick} : 고르기  ·  F : 선택`,
-      clues: `${pick} : 고르기  ·  F : 제시  ·  ${touch ? '☰' : 'Esc'} : 뒤로`,
+      text: touch ? '다음으로 넘기기' : 'F : 넘기기',
+      menu: st.mind <= 2 ? `[관찰]은 정신력이 줄지 않는다 — 힌트가 나온다` : touch ? '행동을 직접 누르거나 ↑↓로 선택' : 'W/S : 고르기  ·  F : 선택',
+      clues: touch ? '단서를 누른 뒤 제시' : 'W/S : 고르기  ·  F : 제시  ·  Esc : 뒤로',
       mini: `${st.data.title} — ${miniHelp}`,
     }[st.mode]);
   }

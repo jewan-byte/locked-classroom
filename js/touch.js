@@ -1,7 +1,7 @@
 'use strict';
 // ─────────────────────────────────────────────
 // touch.js — 태블릿용 화면 조작 (왼쪽 조이스틱 + 오른쪽 버튼)
-// 키보드와 똑같이 keys / tapped 를 채운다 (main.js). 조이스틱을 끝까지 밀면 달리기.
+// 키보드와 똑같이 keys / tapped 를 채운다 (main.js). 조이스틱을 기본 달리기.
 // 조작 방식은 Esc 메뉴에서 바꾸고 브라우저에 기억한다. 처음엔 터치 화면이면 터치, 아니면 키보드.
 // ─────────────────────────────────────────────
 
@@ -18,11 +18,25 @@ const Controls = (() => {
   try { mode = localStorage.getItem(STORE); } catch (e) { /* 저장소를 못 쓰면 기본값 */ }
   if (mode !== 'touch' && mode !== 'keyboard') mode = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keyboard';
 
+  for (const help of document.querySelectorAll('.mn-help')) {
+    const back = document.createElement('button');
+    back.className = 'touch-back';
+    back.textContent = help.parentNode.id === 'titlemenu' ? '← 뒤로' : '닫기';
+    back.addEventListener('click', () => tapped.add('menu'));
+    help.after(back);
+  }
+
+  for (const button of document.querySelectorAll('.panel-close')) {
+    button.addEventListener('click', handleEscape);
+  }
+
   function apply() {
+    stage.classList.toggle('mobile', mode === 'touch');
     el.classList.toggle('show', mode === 'touch');
+    fit();
     hint.textContent = mode === 'touch'
-      ? '조이스틱 이동 (끝까지 밀면 달리기) · F 조사 · ☰ 메뉴'
-      : 'WASD 이동 · F 조사 · Shift 달리기 · M 지도 · Esc 메뉴';
+      ? '조이스틱 이동 · F 조사 · Q 대화'
+      : 'WASD 이동 · F 조사 · M 지도 · Esc 메뉴';
     document.querySelector('#title .tt-press').textContent = mode === 'touch' ? '화면을 누르세요' : '아무 키나 누르세요';
   }
 
@@ -30,7 +44,7 @@ const Controls = (() => {
   let stickId = null, held = new Set();
   const repeatIn = {};
 
-  function setDirs(dirs, run) {
+  function setDirs(dirs) {
     for (const d of DIRS) {
       if (dirs.has(d) && !held.has(d)) {
         keys.add(d);
@@ -41,8 +55,7 @@ const Controls = (() => {
       }
     }
     held = dirs;
-    if (run) keys.add('run');
-    else keys.delete('run');
+
   }
 
   function moveStick(e) {
@@ -65,14 +78,14 @@ const Controls = (() => {
       if (uy > 0.38) dirs.add('down');
       if (uy < -0.38) dirs.add('up');
     }
-    setDirs(dirs, m > 0.92);
+    setDirs(dirs);
   }
 
   function releaseStick(e) {
     if (e.pointerId !== stickId) return;
     stickId = null;
     knob.style.transform = '';
-    setDirs(new Set(), false);
+    setDirs(new Set());
   }
 
   stick.addEventListener('pointerdown', e => {
@@ -127,7 +140,7 @@ const Controls = (() => {
       try { localStorage.setItem(STORE, mode); } catch (e) { /* 이번에만 적용 */ }
       apply();
     },
-    // 매 프레임 (main.js 루프): 기울인 방향 반복 입력, 대사 중엔 버튼을 흐리게
+    // 매 프레임 (main.js 루프): 기울인 방향 반복 입력, 대사와 메뉴에서는 조작판 숨김
     update(dt) {
       for (const d of held) {
         if ((repeatIn[d] -= dt) <= 0) {
@@ -135,7 +148,10 @@ const Controls = (() => {
           repeatIn[d] = REPEAT_RATE;
         }
       }
-      el.classList.toggle('dim', !!dialog.pages);
+      const hidden = Notebook.isOpen || FullMap.isOpen || Menu.isOpen || TitleMenu.isOpen || DevMenu.isOpen ||
+        !!dialog.pages || cutscene || Experiment.isOpen;
+      if (hidden && stickId !== null) releaseStick({ pointerId: stickId });
+      stage.classList.toggle('hide-pad', hidden);
     },
   };
 })();

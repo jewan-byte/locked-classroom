@@ -366,7 +366,7 @@ body {
   font-size: calc(var(--s) * 10px);
   line-height: 1.8;
   opacity: 0;
-  transition: opacity 0.8s;
+  transition: opacity 0.32s;
   pointer-events: none;
 }
 #chapter.show { opacity: 1; }
@@ -604,3 +604,165 @@ body {
 
 /* 타이틀 메뉴: 엔딩 모음 설명이 들어가도록 조금 넓게 */
 #titlemenu { min-width: calc(var(--s) * 190px); max-width: calc(var(--s) * 250px); }
+
+/* 터치 조작판은 4:3 게임 영역 밖의 여백까지 사용한다. */
+.mobile #touch {
+  position: fixed;
+  --pad: clamp(92px, 26vmin, 156px);
+  --bottom: max(14px, env(safe-area-inset-bottom));
+  --edge: max(14px, 4vw, env(safe-area-inset-right));
+}
+.mobile.hide-pad :is(#touch, #hint), .touch-back,
+.mobile .mn-help { display: none; }
+.mobile #touch .stick {
+  width: var(--pad); height: var(--pad);
+  bottom: var(--bottom); left: max(var(--edge), env(safe-area-inset-left));
+}
+.mobile #touch .btn.f {
+  width: calc(var(--pad) * .65); height: calc(var(--pad) * .65);
+  bottom: var(--bottom); right: var(--edge); font-size: 22px;
+}
+.mobile #touch .btn.q {
+  width: calc(var(--pad) * .5); height: calc(var(--pad) * .5);
+  bottom: var(--bottom); right: calc(var(--edge) + var(--pad) * .75); font-size: 17px;
+}
+.mobile #touch .btn.sm {
+  width: 46px; height: 44px; font-size: 14px;
+  bottom: calc(var(--bottom) + var(--pad) * .65 + 10px);
+  right: calc(var(--edge) + (var(--r) - 14) * 1.75px);
+}
+.mobile #hint { font-size: clamp(11px, 2vmin, 16px); }
+@media (orientation: portrait) {
+  .mobile #hint { top: 102%; bottom: auto; }
+  .mobile #touch { --bottom: max(4dvh, env(safe-area-inset-bottom)); }
+}
+.mobile #title .tt-press { font-size: max(14px, calc(var(--s) * 7px)); }
+
+/* 긴 목록도 스와이프로 탐색 가능하게 한다. */
+.mobile :is(#menu, #titlemenu, #devmenu).open {
+  position: fixed; z-index: 20; pointer-events: auto;
+  display: flex; flex-direction: column;
+  width: min(92vw, 480px); min-width: 0; max-width: none;
+  max-height: 94dvh; padding: clamp(10px, 3vmin, 24px);
+  border-width: 3px;
+}
+.mobile :is(#menu, #titlemenu, #devmenu) .mn-title { font-size: clamp(18px, 3vmin, 26px); }
+.mobile :is(#menu, #titlemenu, #devmenu) .mn-msg {
+  font-size: clamp(13px, 2vmin, 17px); max-height: 28dvh; overflow: auto; touch-action: pan-y;
+}
+.mobile :is(#menu, #titlemenu, #devmenu) .mn-list {
+  font-size: clamp(15px, 2.4vmin, 21px); overflow-y: auto;
+  touch-action: pan-y; white-space: pre-wrap; min-height: 0;
+}
+.mobile .mn-list li { padding: 10px 0; }
+.mobile .mn-list .sel { background: #201d10; }
+.mobile :not(.root-menu) > .touch-back {
+  display: block; align-self: flex-end; background: transparent;
+  color: #ddd; font: inherit; font-size: 15px; border: 0;
+  padding: 0 12px; min-height: 44px; pointer-events: auto;
+}
+.mobile #touch .stick i { width: 40%; height: 40%; margin: -20% 0 0 -20%; }
+@media (min-aspect-ratio: 21/10) {
+  .mobile #touch { --edge: max(12px, env(safe-area-inset-right)); }
+  .mobile #touch .btn.sm { right: calc(var(--edge) + (var(--r) - 14) * 1.65px); }
+}
+@media (max-aspect-ratio: 3/5) {
+  #stage.mobile { top: -7dvh; }
+}
+
+#save-note:not(:empty) {
+  position: absolute; top: 3%; left: 50%; transform: translateX(-50%);
+  background: #090e15ed; color: #e5f5df; font-size: clamp(11px, 1.8vmin, 16px);
+  padding: 5px 10px; pointer-events: none; z-index: 21;
+}
+.panel-close { display: none; }
+#notebook .nb-body { grid-template-rows: minmax(0,1fr); grid-template-columns: 42% minmax(0,1fr); }
+#notebook :is(.nb-detail,.nb-list) {
+  min-height: 0; overflow: auto; pointer-events: auto; touch-action: pan-y;
+  overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #bea658 #19191c;
+  white-space: normal; overflow-wrap: anywhere;
+}
+#notebook .nb-list li { cursor: pointer; white-space: pre-wrap; }
+#notebook .nb-list .sel { background: #231f13; }
+#notebook .nb-detail { padding-right: 5px; }
+.mobile #notebook {
+  position: fixed; inset: 3dvh max(3vw, (100vw - 900px)/2);
+  border-width: 3px; padding: clamp(8px, 2vmin, 18px);
+  z-index: 10; --s: 1;
+}
+.mobile #notebook .nb-head { align-items: center; font-size: clamp(15px, 2.5vmin, 21px); }
+.mobile #notebook .nb-body { gap: 10px; }
+.mobile #notebook :is(.nb-list,.nb-detail) { font-size: clamp(13px, 2vmin, 18px); }
+.mobile #notebook .nb-list li {
+  display: flex; align-items: center; min-height: 44px; box-sizing: border-box;
+  padding: 5px; white-space: normal; word-break: keep-all;
+}
+.mobile #notebook .nb-name { font-size: clamp(16px, 2.5vmin, 22px); }
+.mobile #notebook .nb-place { margin: 4px 0 10px; }
+.mobile #notebook .nb-art { margin-bottom: 8px; }
+.mobile #notebook .nb-help, .mobile #fullmap .fm-help { display: none; }
+.mobile .panel-close {
+  display: block; pointer-events: auto; cursor: pointer; background: #161923;
+  color: white; border: 1px solid #888; min-height: 44px; padding: 0 14px; font: inherit;
+}
+.mobile #fullmap .panel-close {
+  position: fixed; top: max(6px,env(safe-area-inset-top)); right: max(8px,env(safe-area-inset-right));
+  font-size: 15px; z-index: 10;
+}
+.nb-touch-help { display: none; }
+.mobile #notebook .nb-touch-help {
+  display: block; color: #bbb; text-align: center; font-size: 12px;
+}
+.mobile #notebook .nb-detail { line-height: 1.65; }
+.mobile #notebook .nb-list .sel { color: #ffe066; }
+#stage:has(#notebook.open, #fullmap.open, #menu.open) #save-note { display: none; }
+
+/* 추리 대결: 문제 아래의 빈 줄과 캔버스 밖의 터치 전용 조작부 */
+#stage.mobile.duel { top: 0; }
+#stage.duel :is(#touch, #hint) { display: none; }
+#experiment :is(.ex-pad,.ex-tools) { display: none; }
+#experiment.mini { pointer-events: auto; }
+#experiment[data-mode="menu"] .ex-actions li,
+#experiment[data-mode="clues"] .ex-text div { pointer-events: auto; cursor: pointer; }
+#experiment button {
+  color: #e8eef8; background: #19263c; border: 1px solid #536980;
+  border-radius: 4px; font: inherit; cursor: pointer; touch-action: none;
+  padding: 0; pointer-events: auto;
+}
+#experiment button:active { background: #365479; }
+#experiment.mini .ex-tools {
+  display: flex; position: absolute; inset: 72.5% 5% 15%;
+  justify-content: flex-end; align-items: stretch; gap: 3%;
+  font-size: clamp(12px, calc(var(--s) * 8px), 22px);
+}
+#experiment .ex-tools button { width: 29%; }
+#experiment .ex-round { color: #ffe066; margin-right: auto; align-self: center; }
+#experiment .ex-help { color: #b6c7df; }
+.mobile #experiment.open .ex-pad {
+  position: absolute; display: flex; gap: 6px; top: 100%; left: 0; width: 100%;
+  justify-content: center; padding: 6px 0 max(6px, env(safe-area-inset-bottom));
+  font-size: 16px;
+}
+#experiment .ex-pad button { height: 44px; flex: 1; max-width: 84px; font-weight: bold; }
+#experiment .ex-pad [data-duel="interact"] {
+  flex: 1.6; max-width: 170px; color: #201b0e; background: #ffe066; border-color: #ffdc58;
+}
+#experiment .ex-pad [data-duel="menu"] { color: #cedbec; }
+#experiment:not([data-mode="clues"]) .ex-pad [data-duel="menu"],
+#experiment[data-mode="text"] .ex-pad button:not([data-duel="interact"]),
+#experiment:not(.mini) .ex-pad :is([data-duel="left"],[data-duel="right"]),
+#experiment[data-game="rebut"] .ex-pad :is([data-duel="left"],[data-duel="right"]) { display: none; }
+
+#experiment .ex-over { display: none; }
+#experiment[data-mode="over"] .ex-over {
+  position: absolute; inset: 0; z-index: 5; pointer-events: auto;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: calc(var(--s) * 6px); background: #090c17;
+  font-size: clamp(12px, calc(var(--s) * 9px), 24px);
+}
+.ex-over strong { color: #ff897d; letter-spacing: .12em; font-size: 2em; }
+.ex-over span { color: #e2e4ed; margin-bottom: .6em; }
+.ex-over small { color: #b3bdd1; max-width: 90%; text-align: center; line-height: 1.5; }
+#experiment .ex-over button { width: 62%; min-height: max(42px, 2.6em); }
+#experiment .ex-over button.selected { background: #ffe066; color: #191722; }
+#experiment[data-mode="over"] .ex-pad { visibility: hidden; }

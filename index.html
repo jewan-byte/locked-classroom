@@ -15,19 +15,21 @@
 <body>
   <div id="stage">
     <canvas id="screen"></canvas>
-    <div id="hint">WASD 이동 · F 조사 · Shift 달리기 · M 지도 · Esc 메뉴</div>
+    <div id="hint">WASD 이동 · F 조사 · M 지도 · Esc 메뉴</div>
     <div id="banner"></div>
     <div id="status"></div>
     <div id="key-prompt"><span class="key">F</span><span class="label"></span></div>
     <div id="dialog"><div id="dialog-name"></div><div id="dialog-text"></div><div id="dialog-choices"></div><div id="dialog-next">▼</div></div>
     <div id="toast"><canvas class="toast-art" width="40" height="30"></canvas><span class="toast-msg"></span></div>
+    <div id="save-note" role="status"></div>
     <div id="fullmap">
       <div class="fm-title"></div>
       <div class="fm-labels"></div>
       <div class="fm-help">M : 닫기</div>
+      <button class="panel-close" type="button">닫기</button>
     </div>
     <div id="notebook">
-      <div class="nb-head"><span>단서 수첩</span><span class="nb-count"></span></div>
+      <div class="nb-head"><span>단서 수첩</span><span class="nb-count"></span><button class="panel-close" type="button">닫기</button></div>
       <div class="nb-body">
         <ol class="nb-list"></ol>
         <div class="nb-detail">
@@ -37,7 +39,8 @@
           <div class="nb-text"></div>
         </div>
       </div>
-      <div class="nb-help">W/S : 고르기 &nbsp;·&nbsp; Tab / Esc : 닫기</div>
+      <div class="nb-help">W/S 선택 · ↑↓ 또는 휠로 설명 읽기 · Tab / Esc 닫기</div>
+      <div class="nb-touch-help">단서를 누르고 위아래로 밀어 읽기</div>
     </div>
     <div id="menu">
       <div class="mn-title">메뉴</div>
@@ -58,12 +61,32 @@
       <div class="mn-help">W/S : 고르기 &nbsp;·&nbsp; F : 선택 &nbsp;·&nbsp; Esc : 뒤로</div>
     </div>
     <div id="experiment">
+      <div class="ex-over" role="group" aria-label="게임 오버">
+        <strong>GAME OVER</strong>
+        <span>정신력을 모두 소진했습니다.</span>
+        <button data-duel="continue">이어하기</button>
+        <button data-duel="returnTitle">타이틀로 돌아가기</button>
+        <small>이어하기를 누르면 대화 없이 대결을 처음부터 시작합니다.</small>
+      </div>
       <div class="ex-claim"></div>
       <div class="ex-cred-lbl">신뢰도</div>
       <ul class="ex-actions"></ul>
       <div class="ex-text"></div>
       <div class="ex-mind-lbl">정신력</div>
       <div class="ex-help"></div>
+      <div class="ex-tools">
+        <span class="ex-round"></span>
+        <button data-duel="retry">다시 도전</button>
+        <button data-duel="menu">나가기</button>
+      </div>
+      <div class="ex-pad">
+        <button data-duel="left" aria-label="왼쪽">←</button>
+        <button data-duel="up" aria-label="위">↑</button>
+        <button data-duel="down" aria-label="아래">↓</button>
+        <button data-duel="right" aria-label="오른쪽">→</button>
+        <button data-duel="menu">뒤로</button>
+        <button data-duel="interact">확인</button>
+      </div>
     </div>
     <div id="touch">
       <div class="stick"><i></i></div>

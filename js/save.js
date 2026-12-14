@@ -5,6 +5,32 @@
 // 그래서 불러오면 항상 "자유롭게 걸어 다니던 순간"으로 돌아온다. 타이틀에서 이어하기를 고른다.
 // ─────────────────────────────────────────────
 
+// 이전 저장본에는 획득 순서가 없어 보유한 단서 중 첫 항목을 연다.
+function restoreLastClue(record) {
+  lastClue = CLUES.find(c => c.found && c.name === record.lastClue)
+    || CLUES.find(c => c.found) || null;
+}
+
+// 가구가 옮겨진 이전 버전의 저장만 보정한다. 같은 방의 가장 가까운 빈칸을 우선한다.
+function relocateIfBlocked() {
+  if (!blocked(player.x, player.y)) return false;
+  const m = floor.map;
+  const room = m.regionAt(...feetTile());
+  let best = null;
+  for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
+    if (m.isSolid(x, y) || m.warpAt(x, y) || m.kinds[y][x] === 'door') continue;
+    const px = (x + 0.5) * TILE, py = (y + 0.5) * TILE + HITBOX.h / 2;
+    const distance = Math.hypot(px - player.x, py - player.y);
+    const score = distance + (m.regionAt(x, y) === room ? 0 : (m.w + m.h) * TILE);
+    if (!best || score < best.score) best = { x: px, y: py, score };
+  }
+  if (!best) return false;
+  player.x = best.x;
+  player.y = best.y;
+  updateRegion();
+  return true;
+}
+
 const Save = (() => {
   const KEY = 'locked-classroom.save.v2';   // v2: 이름·연도가 바뀌어 예전 저장과 단서 이름이 맞지 않는다   // 「혜성이 지나갔던 밤에」 저장과 섞이지 않게
   let last = '';
@@ -18,6 +44,7 @@ const Save = (() => {
       savedAt: Date.now(),
       flags: { ...flags },
       route: JSON.parse(JSON.stringify(route)),
+      lastClue: lastClue?.found ? lastClue.name : null,
       clues: CLUES.filter(c => c.found).map(c => c.name),
       floor: floor.map.n,
       x: player.x, y: player.y, dir: player.dir,
@@ -28,15 +55,28 @@ const Save = (() => {
     };
   }
 
-  function tick() {
-    if (!calm()) return;
+  const note = document.getElementById('save-note');
+  let noteTimer;
+  function notify(message) {
+    note.textContent = message;
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => { note.textContent = ''; }, 1250);
+  }
+
+  function tick(force = false) {
+    if (!calm()) return false;
     const s = snapshot();
     const key = JSON.stringify({ ...s, savedAt: 0 });   // 시각만 다르면 다시 쓰지 않는다
-    if (key === last) return;
+    if (!force && key === last) return true;
     try {
       localStorage.setItem(KEY, JSON.stringify(s));
       last = key;
-    } catch (e) { /* 저장소를 못 쓰는 브라우저 — 저장 없이 진행 */ }
+      notify('✓ 저장 완료');
+      return true;
+    } catch (e) {
+      notify('저장 실패');
+      return false;
+    }
   }
   setInterval(tick, 2000);
 
@@ -62,17 +102,20 @@ const Save = (() => {
     Object.assign(route, JSON.parse(JSON.stringify(s.route)));
     for (const c of CLUES) c.found = s.clues.includes(c.name);
 
+    restoreLastClue(s);
     ambient = sceneAmbient();
     setFloor(s.floor, { x: s.x / TILE, y: s.y / TILE, dir: s.dir });
+    const moved = relocateIfBlocked();
     // 상욱이는 저장 당시 자리 그대로, 따라오는 길(trail)만 그 자리에서 다시 시작
     Object.assign(companion, s.companion);
+    if (companion.following && (moved || blocked(companion.x, companion.y))) placeCompanionBehind();
     trail = [{ x: companion.x, y: companion.y }, { x: player.x, y: player.y }];
     // 화요일 점심: 교실에 남아 있던 학생들
     if (flags.ch2 && !flags.tueEvening) {
       addActor('student1', 92.8, 8.6, 'up', 2);
       addActor('student2', 98.6, 10.6, 'up', 2);
     }
-    // 수요일 점심: 방송실에서 기다리는 은비
+    // 수요일 점심: 방송실에서 기다리는 가은
     if (flags.toBroadcast && !flags.heardTape) addActor('eunbi', 71.5, 39.8, 'down', 1);
     // 3장: 기억 속이면 그 사람의 모습과 기억 속 인물들, 아니면 교무실의 이수아 선생님
     if (flags.memory) {
@@ -81,10 +124,10 @@ const Save = (() => {
     } else if (flags.suahClass && !flags.thuEvening) {
       addActor('suah', 56, 8.8, 'down', 1);
     }
-    last = JSON.stringify({ ...snapshot(), savedAt: 0 });
+    last = moved ? '' : JSON.stringify({ ...snapshot(), savedAt: 0 });
   }
 
-  return { load, clear, restore };
+  return { load, clear, restore, flush: () => tick(true) };
 })();
 
 // ─────────────────────────────────────────────
@@ -106,7 +149,10 @@ const Progress = (() => {
       };
     }
   } catch (e) { /* 기록 없음 */ }
-  const write = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* 저장 못 함 */ } };
+  const write = () => {
+    try { localStorage.setItem(KEY, JSON.stringify(data)); return true; }
+    catch (e) { return false; }
+  };
 
   // 장 시작 스크립트 맨 앞에서 부른다
   function chapter(n) {
@@ -114,6 +160,7 @@ const Progress = (() => {
     data.chapters[n] = {
       flags: { ...flags },
       route: JSON.parse(JSON.stringify(route)),
+      lastClue: lastClue?.found ? lastClue.name : null,
       clues: CLUES.filter(c => c.found).map(c => c.name),
     };
     write();
@@ -121,9 +168,16 @@ const Progress = (() => {
 
   function ending(n, epilogue) {
     if (devUnlocked) return;
-    if (!data.endings.includes(n)) data.endings.push(n);
-    if (epilogue) data.epilogue = true;
-    write();
+    const added = [];
+    if (!data.endings.includes(n)) {
+      data.endings.push(n);
+      added.push('「' + ENDINGS[n].name + '」');
+    }
+    if (epilogue && !data.epilogue) {
+      data.epilogue = true;
+      added.push('에필로그 「' + EPILOGUE.name + '」');
+    }
+    return { added, saved: write() };
   }
 
   // 장 고르기: 그 장에 들어선 순간의 상태로 되돌린다 (위치·화면은 장 시작 스크립트가 맞춘다)
@@ -135,6 +189,7 @@ const Progress = (() => {
     syncDad();
     Object.assign(route, JSON.parse(JSON.stringify(c.route)));
     for (const k of CLUES) k.found = c.clues.includes(k.name);
+    restoreLastClue(c);
     return true;
   }
 

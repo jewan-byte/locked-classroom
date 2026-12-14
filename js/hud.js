@@ -54,7 +54,7 @@ function drawMinimap(g, floor, player, time) {
   // 터치 조작일 땐 오른쪽 아래가 버튼 자리라서 왼쪽 위(장소 이름 아래)로
   const touch = Controls.mode === 'touch';
   const x0 = touch ? MINI.margin : VIEW_W - MINI.w - MINI.margin;
-  const y0 = touch ? 32 : VIEW_H - MINI.h - MINI.margin;
+  const y0 = touch ? 32 : VIEW_H - MINI.h - MINI.margin - 12;
   rect(g, x0 - 2, y0 - 2, MINI.w + 4, MINI.h + 4, '#fff');
   rect(g, x0 - 1, y0 - 1, MINI.w + 2, MINI.h + 2, '#000');
 
@@ -68,9 +68,36 @@ function drawMinimap(g, floor, player, time) {
   g.clip();
   g.drawImage(floor.mini, ox, oy, floor.mini.width * MINI.scale, floor.mini.height * MINI.scale);
   hideDarkRooms(g, floor, ox, oy, MINI.scale);
+  g.font = 'bold 8px sans-serif';
+  g.textAlign = 'center';
+  const occupied = [];
+  const rooms = floor.map.regions.map(r => ({
+    name: r.name, x: Math.round(ox + (r.x+r.w/2)*MINI.scale),
+    y: Math.round(oy + (r.y+r.h/2)*MINI.scale)
+  }));
+  if (typeof floor.map.n === 'number') rooms.unshift({ name: '승강기', x: ox+122, y: oy+30 });
+  for (const r of rooms) {
+    if (r.name.includes('복도') || r.x<x0 || r.x>x0+MINI.w || r.y<y0 || r.y>y0+MINI.h) continue;
+    const w = Math.ceil(g.measureText(r.name).width)+3;
+    const x = Math.max(x0+w/2,Math.min(x0+MINI.w-w/2,r.x));
+    const y = Math.max(y0+5,Math.min(y0+MINI.h-5,r.y));
+    if (Math.abs(x-x0-MINI.w/2)<w/2+3 && Math.abs(y-y0-MINI.h/2)<8) continue;
+    if (occupied.some(p=>Math.abs(x-p.x)<(w+p.w)/2 && Math.abs(y-p.y)<11)) continue;
+    occupied.push({x,y,w});
+    rect(g,x-w/2,y-5,w,10,'#141926');
+    g.fillStyle='#f4e7ca';
+    g.fillText(r.name,x,y+3);
+  }
   g.restore();
 
   drawPlayerDot(g, x0 + MINI.w / 2, y0 + MINI.h / 2, time);
+  g.save();
+  rect(g, x0-2, y0+MINI.h+2, MINI.w+4, 12, '#101824');
+  g.font = 'bold 8px sans-serif';
+  g.fillStyle = '#ffe393';
+  g.textAlign = 'center';
+  g.fillText(currentRegion?.name || floor.map.label, x0+MINI.w/2, y0+MINI.h+11, MINI.w);
+  g.restore();
 }
 
 // ── 전체 맵 (M) ──
@@ -146,8 +173,13 @@ const Notebook = (() => {
       li.textContent = (i === index ? '▶ ' : '   ') + (c.found ? c.name : '???');
       if (i === index) li.className = 'sel';
       if (!c.found) li.classList.add('unknown');
+      li.addEventListener('click', () => {
+        index = i;
+        render();
+      });
       list.appendChild(li);
     });
+    el.querySelector('.nb-detail').scrollTop = 0;
     const c = clues[index];
     art.clearRect(0, 0, CLUE_W, CLUE_H);
     if (c.found) {
@@ -168,7 +200,7 @@ const Notebook = (() => {
 
   function open(all, at = -1) {
     clues = all;
-    if (at >= 0) index = at;
+    index = at >= 0 ? at : 0;
     opened = true;
     el.classList.add('open');
     render();
@@ -197,12 +229,14 @@ function createMenu(id) {
   let items = [], index = 0, opened = false;
 
   function render() {
+    el.classList.toggle('root-menu', id === 'titlemenu' && items.some(it => it.id === 'new'));
     list.textContent = '';
     items.forEach((it, i) => {
       const li = document.createElement('li');
       li.textContent = (i === index ? '▶ ' : '   ') + it.label;
       if (i === index) li.className = 'sel';
-      li.addEventListener('pointerdown', e => {
+      // 스크롤을 시작할 때 항목이 선택되지 않도록 탭이 끝난 뒤 처리한다.
+      li.addEventListener('click', e => {
         e.stopPropagation();
         index = i;
         render();

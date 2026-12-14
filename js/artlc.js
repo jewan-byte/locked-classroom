@@ -10,7 +10,7 @@ Object.assign(PEOPLE, {
     pal: { ...PLAYER_PAL, hair: '#1a1410', hairHi: '#2e241c', blazer: '#2f6a4a', blazerDk: '#24543a', tie: '#2f6a4a', skin: '#e2b98e', skinSh: '#c99a70' },
     tie: false, hair: 'crop', big: true, bag: true,
   },
-  // 최은비: 같은 반, 방송부. 산호빛 분홍 양 갈래 머리(금색 머리끈), 베이지 조끼, 방송부 헤드셋
+  // 이가은: 같은 반, 방송부. 산호빛 분홍 양 갈래 머리(금색 머리끈), 베이지 조끼, 방송부 헤드셋
   eunbi: {
     pal: { ...PLAYER_PAL, hair: '#f0828c', hairHi: '#ffc8c4', blazer: '#d8c49a', blazerDk: '#b8a47a', tie: '#d9a43a', skirt: '#3a4468', skirtDk: '#2a3250' },
     hair: 'twin', skirt: true, headset: true,
@@ -23,7 +23,7 @@ Object.assign(PEOPLE, {
     },
     glasses: true, hair: 'balding',
   },
-  // 담임 (2학년 6반): 남색 카디건
+  // 담임 (2학년 4반): 남색 카디건
   homeroom: {
     pal: { ...PLAYER_PAL, hair: '#2a1e1a', hairHi: '#4a3428', blazer: '#34446a', blazerDk: '#283554', shirt: '#f0ece2' },
     tie: false, hair: 'slick',
@@ -47,6 +47,20 @@ Object.assign(DECO_ART, {
     for (let cx = x + 5; cx < x + w - 3; cx += 4) rect(g, cx, y + 2, 1, 10, '#b8b0a0');
     for (let cy = y + 4; cy < y + 12; cy += 3) rect(g, x + 3, cy, w - 6, 1, '#b8b0a0');
     rect(g, x + 3, y + 2, w - 6, 1, '#7a6a5a');
+  },
+  homeExit(g, x, y, w) {
+    for (let i = 0; i < 4; i++) rect(g, x + w/2 - 4 + i, y + 13 + i, 8 - 2*i, 1, '#ffe4a1');
+  },
+  sideWindow(g, x, y, w, h) {
+    rect(g, x, y, w, h, '#392f36');
+    rect(g, x+1, y+1, w-2, h-2, '#bea67d');
+    rect(g, x+3, y+3, w-6, h-6, '#54718a');
+    for (let j = 0; j < 3; j++) {
+      rect(g, x+3, y+3+j*14, 10, 2, '#dcc6a4');
+      rect(g, x+4, y+6+j*14, 2, 9, '#9dbbcc');
+      rect(g, x+7, y+7+j*14, 1, 5, '#839cac');
+    }
+    rect(g, x, y+20, 3, 8, '#f4ce77');
   },
   // 먼지 낀 창 (창고 교실)
   dustyWindow(g, x, y, w, h) {
