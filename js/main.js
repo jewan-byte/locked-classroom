@@ -520,11 +520,18 @@ function canExamine(r) {
   return clearSight(x, y, nearX, nearY, r);
 }
 
+// 첫 아침에는 식탁 아래쪽에서도 아빠와 대화할 수 있다.
+function breakfastDad(r) {
+  return floor === FLOORS.home && r.script === 'dad' && flags.dadAt === 'table'
+    && !flags.talkedDad && !flags.mondayEvening && !flags.ch2 && !flags.ch3 && !flags.ch4;
+}
+
 function findTarget() {
   const px = player.x, py = player.y - HITBOX.h;   // 몸 아래쪽 기준
   let best = null, bestD = EXAMINE_RANGE;
   for (const s of floor.spots) {
     const r = s.ref;
+    if (breakfastDad(r) && px >= 20*TILE && px < 23*TILE && py >= 9*TILE && py <= 10*TILE) return s;
     if (r.script === 'schoolExit' && (!flags.leftRoom || flags.mondayEvening || flags.ch2)) continue;
     const dx = Math.max(r.x * TILE - px, 0, px - (r.x + r.w) * TILE);
     const dy = Math.max(r.y * TILE - py, 0, py - (r.y + r.h) * TILE);
@@ -541,6 +548,11 @@ function examine() {
   target = findTarget();
   if (!target) return;
   const r = target.ref;
+  if (breakfastDad(r) && !cutscene) {
+    // 옆에서 말을 걸어도 식사 장면은 식탁 맞은편에서 시작한다.
+    Object.assign(player, { x: (r.x + 0.5) * TILE, y: 9.8 * TILE, dir: 'up', anim: 0 });
+    updateRegion();
+  }
   if (r.elevator) return useElevator();
   if (r.script) return runScript(r.script, r);   // 사람에게 말 걸기, 상황마다 달라지는 조사 (story.js)
   // 이야기 조건이 맞으면 평소 대사 대신 이벤트 (예: 1장 마무리 서랍)
