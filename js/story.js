@@ -738,6 +738,7 @@ function mapMarker() {
       (flags.inRoom2 && !flags.leftRoom2 && flags.foundNote)) return at(2, 89, 26);
   if (flags.ch3) {
     if (flags.thuEvening) return null;
+    if (flags.gyogamSeen && !flags.gyogamWon) return at(1, 56, 9);     // 교무실 (감독표 대조)
     if (flags.gotGuestbook && !flags.suahWon) return at(1, 56, 9);     // 교무실
     if (flags.suahMemDone && !flags.gotGuestbook) return at(1, 93, 60); // 체육관 방명록
     if (flags.suahClass && !flags.suahMet) return at(1, 56, 9);
@@ -763,6 +764,7 @@ function ch3Doing() {
   if (flags.dadConfessed) return '내 방 책상 — 해원중 정재민 찾아보기';
   if (flags.dadRefused && !flags.readDiary) return '아빠는 방으로 들어갔다… 거실 구석의 검은 가방';
   if (flags.thuEvening) return '저녁 — 아빠와 이야기하기';
+  if (flags.gyogamSeen && !flags.gyogamWon) return '1층 교무실 — 교감 선생님과 감독표 대조';
   if (flags.gotGuestbook && !flags.suahWon) return '1층 교무실 — 수아 선생님께 필체 대조';
   if (flags.suahMemDone) return '체육관 — 기념식 방명록 (허진의 글씨)';
   if (flags.suahClass) return '1층 교무실 — 이수아 선생님 찾아가기';
@@ -1742,7 +1744,9 @@ const SCRIPTS = {
       { who: ME, text: '그리고 이수아는…' },
       { who: ME, text: '…우리 국어 선생님 이름이잖아.' },
       { who: FRIEND, text: '……' },
-      { who: ME, text: '담임은 감독표에 있던 권도윤. …지금 교감.' },
+      hasClue('기말고사 감독표')
+        ? { who: ME, text: '담임은 감독표에 있던 권도윤. …지금 교감.' }
+        : { who: ME, text: '그리고 그때 담임은… 누구였을까. 그 사람도 아직 이 학교에 있을까?' },
       { who: FRIEND, text: '다 아직 이 학교에 있어. 30년 동안, 다.' },
     );
     if (flags.inRoom2) {
@@ -2097,7 +2101,7 @@ const SCRIPTS = {
     addEvidence(2);
     flags.gyogamSeen = true;
     // 대결에서 져서 타이틀로 나가도 필체 대결부터 다시 하지 않게, 교무실 문 앞을 재시작 지점으로 남긴다
-    Save.checkpoint({ floor: 1, x: 56.5, y: 17.5, dir: 'up' });
+    if (!Save.checkpoint({ floor: 1, x: 56.5, y: 17.5, dir: 'up' })) Toast.show('재시작 지점을 저장하지 못했다. 지금 나가면 이전 저장으로 돌아간다.');
     await wait(0.3);
     return SCRIPTS.gyogamDuel(g2);
   },
@@ -2832,6 +2836,7 @@ const SCRIPTS = {
     }
     if (flags.ch3) {
       if (flags.thuEvening) pages = [{ who: FRIEND, text: '(상욱이는 집에 갔다.)' }];
+      else if (flags.gyogamSeen && !flags.gyogamWon) pages = [{ who: FRIEND, text: '교무실 다시 들어가자. 교감쌤 "직접 봤다"는 거, 감독표랑 맞춰 보면 돼.' }];
       else if (flags.gotGuestbook) pages = [{ who: FRIEND, text: '교무실! 방명록 서명이랑 쪽지 뒷면, 수아 선생님 앞에서 맞춰 보자.' }];
       else if (flags.suahMemDone) {
         pages = [{ who: FRIEND, text: '체육관 무대 옆에 방명록 있어. 앞마당 지나서 운동장 오른쪽.' }, { who: FRIEND, text: '허진 글씨만 있으면 돼.' }];
@@ -2935,7 +2940,7 @@ async function titleMenu() {
   for (;;) {
     const saved = Save.load();
     const items = [];
-    if (saved) items.push({ id: 'continue', label: '이어하기' });
+    if (saved) items.push({ id: 'continue', label: devUnlocked ? '이어하기 (개발자 저장)' : '이어하기' });
     items.push({ id: 'new', label: '처음부터' });
     items.push({ id: 'chapter', label: '장 고르기' });
     items.push({ id: 'gallery', label: `엔딩 모음  ${Progress.count} / 5` });
@@ -2945,6 +2950,7 @@ async function titleMenu() {
       msg = `저장된 기록: ${w.getMonth() + 1}월 ${w.getDate()}일 ${w.getHours()}시 ${String(w.getMinutes()).padStart(2, '0')}분`;
     }
     const id = await askTitle('CLASS X', items, msg, Math.min(at, items.length - 1));
+    if (id === 'refresh') continue;   // 개발자 잠금이 풀리면 저장 칸이 바뀌어 목록을 새로 만든다
     at = Math.max(0, items.findIndex(it => it.id === id));
     if (id === 'continue') {
       TitleMenu.close();
@@ -3263,6 +3269,7 @@ async function openDevMenu() {
       return;
     }
     devUnlocked = true;
+    if (titlePick) pickTitleMenu('refresh');
   }
   DevMenu.open(devMenuItems());
 }

@@ -17,8 +17,11 @@ const MAP_VERSION = 2;
 // 예전 지도에서 한 저장: 위쪽 줄에서 용도가 바뀐 칸(옛 n-4 · n-5 · n-7반 → 독서실 · 쉼터 · 모둠실)에
 // 서 있었다면, 그 방 문 앞 복도로 옮긴다. 이야기 플래그와 단서는 그대로 둔다.
 const CHANGED_SLOTS = [3, 8, 10];
+// 새 배치가 올라간 시각 (db6f077, 2026-12-14 12:06). 이 뒤에 판 번호 없이 한 저장은 이미 새 지도라서 옮기지 않는다
+const NEW_LAYOUT_AT = 1797217561 * 1000;
 function relocateFromOldMap(s) {
   if ((s.mapV || 1) >= MAP_VERSION || ![1, 2, 3].includes(s.floor)) return false;
+  if (!s.mapV && s.savedAt >= NEW_LAYOUT_AT) return false;
   const tx = Math.floor(s.x / TILE), ty = Math.floor((s.y - 1) / TILE);
   if (ty >= 16) return false;                       // 복도·아래쪽 방은 그대로
   const slot = CHANGED_SLOTS.find(i => tx >= SLOT(i) && tx < SLOT(i) + 8);
@@ -88,12 +91,12 @@ const Save = (() => {
   function tick(force = false) {
     if (!calm()) return false;
     const s = snapshot();
-    const key = JSON.stringify({ ...s, savedAt: 0 });   // 시각만 다르면 다시 쓰지 않는다
+    const key = slot() + JSON.stringify({ ...s, savedAt: 0 });   // 시각만 다르면 다시 쓰지 않는다 (개발자 칸으로 바뀌면 새로 쓴다)
     if (!force && key === last) return true;
     try {
       localStorage.setItem(slot(), JSON.stringify(s));
       last = key;
-      if (force) notify('✓ 저장 완료');
+      if (force) notify(devUnlocked ? '✓ 저장 완료 (개발자 저장)' : '✓ 저장 완료');
       return true;
     } catch (e) {
       notify('저장 실패');
@@ -147,7 +150,7 @@ const Save = (() => {
     } else if (flags.suahClass && !flags.thuEvening) {
       addActor('suah', 56, 8.8, 'down', 1);
     }
-    last = moved ? '' : JSON.stringify({ ...snapshot(), savedAt: 0 });
+    last = moved ? '' : slot() + JSON.stringify({ ...snapshot(), savedAt: 0 });
   }
 
   // 컷신 도중의 재시작 지점: 지금 상태를 정해 둔 자리(복도 등)에 선 것으로 저장한다
