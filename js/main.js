@@ -78,9 +78,11 @@ function fit() {
   // 터치 대결에서는 캔버스 아래에 조작 전용 공간을 확보한다.
   const dock = stage.matches('.mobile.duel') ? stage.querySelector('.ex-pad').offsetHeight : 0;
   stage.style.marginBottom = dock + 'px';
-  // 태블릿 가로 화면에서는 월드 시야만 넓힌다. 대결은 320px 기준 좌표를 유지한다.
-  VIEW_W = stage.matches('.mobile:not(.duel)') && innerHeight >= 540
-    ? Math.round(Math.max(320, Math.min(432, innerWidth * VIEW_H / innerHeight))) : 320;
+  // 탐색 시에는 가로 시야를 넓힌다. 대결의 고정 좌표와 휴대폰 배치는 유지한다.
+  const touch = stage.classList.contains('mobile');
+  const wide = !stage.classList.contains('duel') && (!touch || innerHeight >= 540);
+  const ratio = innerWidth / Math.max(innerHeight, 1);
+  VIEW_W = wide ? Math.round(Math.max(320, Math.min(touch ? 432 : 672, ratio * VIEW_H))) : 320;
   if (canvas.width !== VIEW_W) {
     canvas.width = VIEW_W;
     g.imageSmoothingEnabled = false;
@@ -88,13 +90,13 @@ function fit() {
     if (FullMap.isOpen) FullMap.open(floor);
   }
   const s = Math.max(0.5, Math.min(innerWidth / VIEW_W, (innerHeight - dock) / VIEW_H));
-  stage.style.width = Math.floor(VIEW_W * s) + 'px';
-  stage.style.height = Math.floor(VIEW_H * s) + 'px';
+  const fill = wide && !touch && ratio >= 320 / VIEW_H && ratio <= 672 / VIEW_H;
+  stage.style.width = (fill ? innerWidth : Math.floor(VIEW_W * s)) + 'px';
+  stage.style.height = (fill ? innerHeight : Math.floor(VIEW_H * s)) + 'px';
   stage.style.setProperty('--s', s);
 }
 addEventListener('resize', fit);
 addEventListener('orientationchange', () => setTimeout(fit, 200));
-fit();
 
 // ── 전체 화면 (브라우저 주소창·탭을 숨긴다) ──
 const fullscreenOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
@@ -1031,6 +1033,7 @@ function drawGlitch() {
 // 화면 전체를 어둡게 덮고, 손전등(플레이어 주변)과 맵의 lights 자리만 둥글게 걷어낸다
 const nightLayer = makeCanvas(VIEW_W, VIEW_H);
 const ng = nightLayer.getContext('2d');
+fit();
 const FLASHLIGHT = 62;
 
 function drawNight(camX, camY, px, py) {
