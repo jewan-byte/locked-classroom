@@ -335,8 +335,8 @@ function build2F() {
   b.obj('padlock', 88, 20, 2, 2, { script: 'lockedDoor', prompt: '살펴보기' });
   // 밖에서는 안이 안 보이게 어둡게 (안에 들어가야 보인다). 위쪽 벽면까지 덮는다.
   // 자물쇠 달린 문(88~89)은 복도 쪽에서 안쪽으로 갈수록 어두워지게 ('fade') — 문만 네모나게 밝아 보이지 않도록
-  b.regions.find(r => r.name === '창고').dark = [[78, 20, 10, 2], [78, 22, 12, 9], [88, 20, 2, 2, 'fade']];
-  b.dec('sideWindow', 90, 25, 1, 3, { side: 'right', script: 'roomWindow', prompt: '창문으로 나가기' });
+  b.regions.find(r => r.name === '창고').dark = [[78, 20, 10, 2], [78, 22, 12, 9], [90, 25, 1, 2], [88, 20, 2, 2, 'fade']];
+  b.dec('sideWindow', 90, 25, 1, 2, { side: 'right', script: 'roomWindow', prompt: '창문으로 나가기' });
   b.dec('blackboard', 80, 21, 6, 1, clue('칠판 구석의 글씨',
     '칠판은 거의 다 지워져 있다.',
     '오른쪽 구석에만 유성 매직으로 쓴 글씨가 남아 있다. "미스터리 추리동아리"',
@@ -367,9 +367,9 @@ function build2F() {
 
   // 화장실 — 창문 밖 난간이 창고 창문까지 이어진다
   southRoom(b, '화장실', 92, 22, 8, 9, 'lab', 94);
-  b.dec('window', 98, 20, 2, 2, { script: 'toiletWindow', prompt: '창문 살펴보기' });
+  b.dec('sideWindow', 91, 25, 1, 2, { side: 'left', script: 'toiletWindow', prompt: '창문 살펴보기' });
   b.obj('stall', 92, 22, 2, 2);
-  b.obj('stall', 92, 25, 2, 2);
+  b.obj('stall', 98, 25, 2, 2);
   b.obj('sink', 97, 28, 2, 1);
 
   // 동아리실 (모둠실 앞)

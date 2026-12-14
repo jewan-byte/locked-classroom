@@ -51,16 +51,13 @@ Object.assign(DECO_ART, {
   homeExit(g, x, y, w) {
     for (let i = 0; i < 4; i++) rect(g, x + w/2 - 4 + i, y + 13 + i, 8 - 2*i, 1, '#ffe4a1');
   },
-  sideWindow(g, x, y, w, h) {
-    rect(g, x, y, w, h, '#392f36');
-    rect(g, x+1, y+1, w-2, h-2, '#bea67d');
-    rect(g, x+3, y+3, w-6, h-6, '#54718a');
-    for (let j = 0; j < 3; j++) {
-      rect(g, x+3, y+3+j*14, 10, 2, '#dcc6a4');
-      rect(g, x+4, y+6+j*14, 2, 9, '#9dbbcc');
-      rect(g, x+7, y+7+j*14, 1, 5, '#839cac');
-    }
-    rect(g, x, y+20, 3, 8, '#f4ce77');
+  // 입구 창문을 옆벽 방향으로 돌려 양쪽 창틀을 마주 보게 한다.
+  sideWindow(g, x, y, w, h, d) {
+    g.save();
+    g.translate(x + w/2, y + h/2);
+    g.rotate(d.side === 'right' ? Math.PI/2 : -Math.PI/2);
+    DECO_ART.window(g, -h/2, -w/2 - 3, h, w + 8);
+    g.restore();
   },
   // 먼지 낀 창 (창고 교실)
   dustyWindow(g, x, y, w, h) {

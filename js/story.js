@@ -592,8 +592,8 @@ const HOME_START = { x: 5, y: 8, dir: 'down' };       // 침대 옆
 const HOME_DOOR = { x: 20, y: 18.5, dir: 'up' };      // 집 현관 (저녁에 돌아오면)
 const BUS_SEAT = { x: 13.5, y: 4.95, dir: 'up' };     // 창가 자리
 const CLASS_SEAT = { x: 95.9, y: 13.4, dir: 'up' };     // 2학년 4반 뒷줄 통로
-const ROOM_LAND = { x: 88.8, y: 26.5, dir: 'left' };  // 창고 오른쪽 창가
-const TOILET_BACK = { x: 98.5, y: 23.4, dir: 'down' };// 화장실 창문 아래
+const ROOM_LAND = { x: 88.45, y: 26.5, dir: 'left' };  // 창고 오른쪽 창가
+const TOILET_BACK = { x: 93.55, y: 26.5, dir: 'right' }; // 화장실 왼쪽 창가
 
 const hasClue = name => CLUES.some(c => c.name === name && c.found);
 const giveClue = (c, msg = `새 단서: ${c.name}  (Tab)`) => {
@@ -699,7 +699,7 @@ function statusLines() {
   else if (flags.leftRoom) doing = '1층 현관에서 집에 가기 선택';
   else if (flags.foundAlbum) doing = '창고 오른쪽 창문으로 빠져나가기';
   else if (flags.inRoom) doing = '창고 안 둘러보기 — 인증샷 찍을 만한 것';
-  else if (flags.checkedKeys) doing = '2층 화장실 창문 → 난간 → 창고';
+  else if (flags.checkedKeys) doing = '2층 화장실 왼쪽 창문 → 난간 → 창고';
   else if (flags.triedDoor) doing = '창고 열쇠 구하기 (1층 행정실 열쇠함?)';
   else if (flags.afterSchool) doing = '내기 벌칙 — 2층 잠긴 교실(창고)에 들어가기';
   else if (here === 'home') doing = flags.talkedDad ? '현관으로 나가는 중' : '등교 준비 중';
@@ -723,7 +723,7 @@ function mapMarker() {
     return null;
   }
   if (flags.ch2) {
-    if (flags.roomAgain && !flags.inRoom2) return at(2, 98, 22);       // 화장실 창문
+    if (flags.roomAgain && !flags.inRoom2) return at(2, 92, 26);       // 화장실 창문
     if (flags.toBroadcast && !flags.heardTape) return at(1, 72, 39);   // 방송실
     if (!flags.sawReport) return at(1, 30, 24);                        // 자료실
     return null;
@@ -733,7 +733,7 @@ function mapMarker() {
   if (flags.inRoom) return null;
   if (!flags.triedDoor) return at(2, 89, 20);                          // 창고 문
   if (!flags.checkedKeys) return at(1, 46, 40);                        // 행정실 열쇠함
-  return at(2, 98, 22);
+  return at(2, 92, 26);
 }
 
 // 3장에서 지금 할 일
@@ -753,7 +753,7 @@ function ch2Doing() {
   if (flags.foundNote && !flags.leftRoom2) return '창고 오른쪽 창문으로 나가기';
   if (flags.foundNote) return '상욱이와 이야기하기';
   if (flags.inRoom2) return '창고 사물함 — 앨범 속 파인 사진 뒤';
-  if (flags.roomAgain) return '앨범은 창고에 — 2층 화장실 창문으로 다시';
+  if (flags.roomAgain) return '앨범은 창고에 — 2층 화장실 왼쪽 창문으로 다시';
   if (flags.decoded) return '앨범 내 얼굴 뒤';
   if (flags.toBroadcast) return '1층 방송실로 (가은이가 기다린다)';
   if (flags.wed) return '수요일 점심시간';
@@ -3027,7 +3027,7 @@ const DEV_SPOTS = [
   ['1층 · 체육관', 1, 98.5, 68.5],
   ['2층 · 2학년 4반', 2, 95.9, 13.4],
   ['2층 · 창고 문 앞', 2, 88.5, 18.5],
-  ['2층 · 창고 안', 2, 88.8, 26.5],
+  ['2층 · 창고 안', 2, 88.45, 26.5],
   ['2층 · 화장실', 2, 97.5, 24],
   ['3층 · 옥상 (야외교실)', 3, 26, 26],
 ];
@@ -3095,7 +3095,7 @@ function devStage(stage) {
   ALBUM_CLUE.found = ROLL_CLUE.found = true;
   route.evidence = 2;
   if (stage === 'album') {
-    setupAfterSchool(2, { x: 88.8, y: 26.5, dir: 'left' });
+    setupAfterSchool(2, { x: 88.45, y: 26.5, dir: 'left' });
     ambient = DUST;
     return;
   }
@@ -3180,15 +3180,23 @@ function devStage(stage) {
 
 // 개발자 메뉴는 비밀번호를 넣어야 열린다.
 // 한 번 맞히면 페이지를 닫거나 새로 열 때까지만 유지된다 (어디에도 저장하지 않는다)
-const DEV_PASSWORD = '1027';
+async function matchesDevCode(value) {
+  if (!globalThis.crypto?.subtle) return false;
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(value), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({
+    name: 'PBKDF2', salt: enc.encode('locked-classroom-dev'), iterations: 200000, hash: 'SHA-256'
+  }, key, 256);
+  return Array.from(new Uint8Array(bits), b => b.toString(16).padStart(2, '0')).join('') === 'f5246e140047f234a21cbe141abf69d043058899a3de3cc312005931a6a4255b';
+}
 let devUnlocked = false;
-function openDevMenu() {
+async function openDevMenu() {
   if (!devUnlocked) {
     const input = prompt('개발자 메뉴 비밀번호');
     keys.clear();     // 입력창이 떠 있는 동안 뗀 키가 눌린 채로 남지 않게
     tapped.clear();
     if (input === null) return;
-    if (input.trim() !== DEV_PASSWORD) {
+    if (!await matchesDevCode(input.trim())) {
       Toast.show('비밀번호가 틀렸다.');
       return;
     }
@@ -3316,19 +3324,21 @@ function pickDev(id) {
 // 개발용: index.html?at=타일x,타일y[,장소][&friend] — 프롤로그 건너뛰고 그 자리에서 시작
 //         index.html?stage=room — 개발자 메뉴의 이야기 단계로 바로 시작 (DEV_STAGES 의 키)
 //         둘 다 &pw=비밀번호 가 붙어야 동작한다 (배포판에서 아무나 건너뛰지 못하게)
-const devParams = new URLSearchParams(location.search);
-if (devParams.get('pw') === DEV_PASSWORD) devUnlocked = true;
-const devAt = devUnlocked && devParams.get('at');
-if (devUnlocked && devParams.get('stage')) {
-  devStage(devParams.get('stage'));
-} else if (devAt) {
-  const [tx, ty, where = '1'] = devAt.split(',');
-  if (devParams.has('friend')) {
-    flags.friendJoined = true;
-    companion.visible = true;
-    companion.following = true;
+(async () => {
+  const devParams = new URLSearchParams(location.search);
+  if (devParams.has('pw') && await matchesDevCode(devParams.get('pw'))) devUnlocked = true;
+  const devAt = devUnlocked && devParams.get('at');
+  if (devUnlocked && devParams.get('stage')) {
+    devStage(devParams.get('stage'));
+  } else if (devAt) {
+    const [tx, ty, where = '1'] = devAt.split(',');
+    if (devParams.has('friend')) {
+      flags.friendJoined = true;
+      companion.visible = true;
+      companion.following = true;
+    }
+    setFloor(isNaN(where) ? where : Number(where), { x: Number(tx) + 0.5, y: Number(ty) + 1, dir: 'down' });
+  } else {
+    startStory(true);
   }
-  setFloor(isNaN(where) ? where : Number(where), { x: Number(tx) + 0.5, y: Number(ty) + 1, dir: 'down' });
-} else {
-  startStory(true);
-}
+})();

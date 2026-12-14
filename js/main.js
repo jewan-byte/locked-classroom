@@ -492,10 +492,11 @@ function clearSight(x, y, endX, endY, ref = null) {
 function canExamine(r) {
   const x = player.x, y = player.y - HITBOX.h / 2;
   const bottom = (r.y + r.h) * TILE;
-  if (r.side === 'right') {
-    const wallX = r.x * TILE;
+  if (r.side === 'right' || r.side === 'left') {
+    const dir = r.side === 'right' ? 1 : -1;
+    const wallX = (r.x + (dir === 1 ? 0 : r.w)) * TILE;
     const nearY = Math.max(r.y * TILE + 0.01, Math.min(y, bottom - 0.01));
-    return x < wallX && clearSight(x, y, wallX - 0.01, nearY);
+    return (wallX - x) * dir > 0 && clearSight(x, y, wallX - dir * 0.01, nearY);
   }
   const nearX = Math.max(r.x * TILE + 0.01, Math.min(x, (r.x + r.w) * TILE - 0.01));
   // 벽 장식은 아래쪽 면에 붙어 있다. 복도 쪽에서 창문과 단서를 만지지 못하게 한다.
