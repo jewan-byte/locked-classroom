@@ -103,6 +103,7 @@ function resetFlags() {
     sawCalendar: false, sawDec23: false,        // 창고 달력을 한 번 더 보면 12월 23일
     dadAt: 'table',      // 집에서 아빠가 있는 자리 (DAD_SPOTS 의 키, 'gone' 이면 집에 없다)
     toldEunbi: false,    // 2장 수요일: 가은이에게 전부 털어놓음 → 금요일에 방송부 녹음을 틀어 준다
+    fridayCheckpoint: false, // 금요일 작전 회의 직전 재시작 지점을 남겼다
     ending: 0,           // 1 다시 열린 교실 · 2 미스터리 추리동아리 · 3 소문 · 4 다시 잠긴 교실
   });
   companion.visible = false;
@@ -270,7 +271,7 @@ const EXPERIMENTS = {
       },
       '아빠의 고백': {
         dmg: 10,
-        text: [{ who: ME, text: '"너도 전학 가고 싶냐." 우리 아빠한테 하신 말이죠. 옥상 계단에서.' }, '허진이 처음으로 웃음을 멈췄다.'],
+        text: [{ who: ME, text: '"너도 전학 가고 싶냐." 옥상 계단에서 당신 패거리가 우리 아빠한테 한 말이에요.' }, { who: ME, text: '그 패거리가 누구 말을 듣고 움직였는지, 다들 알아요.' }, '허진이 처음으로 웃음을 멈췄다.'],
       },
       '모순: 친절한 부탁': {
         dmg: 10,
@@ -445,6 +446,7 @@ const EXPERIMENTS = {
     intro: [
       '낡은 녹음기에서 지지직거리는 목소리가 흘러나온다. 30년 전 점심시간.',
       '기억 속 방송부 DJ가 메모리 카드를 흔든다. 별것 아닌 사연이었다고.',
+      '[첫 추리 대결] [관찰]로 힌트 찾기 → [단서 제시]로 [추리] 열기 → 신뢰도가 0이 되면 [반박]!',
     ],
     observe: [
       ['사연을 다시 떠올린다.', '여섯 문장. 말투가 이상하게 딱딱 끊긴다. 한 문장, 한 문장.'],
@@ -708,7 +710,7 @@ function statusLines() {
   const here = floor.map.n;
   let doing = null;
   if (flags.memory === 'suah') {
-    return [{ text: '이수아의 기억 — 2026년 12월 15일' }, { text: flags.shHall ? '2교시 시작 — 내 자리로' : '쉬는 시간 — 복도 정수기에 다녀오자' }];
+    return [{ text: '이수아의 기억 — 2026년 12월 15일' }, { text: flags.shHall ? '2교시 시작 — 내 자리로' : '쉬는 시간 — 잠깐 복도로 나가자' }];
   }
   if (flags.memory) return [{ text: '2026년 — 기억 속' }];
   if (flags.ch4) doing = '11월 17일 금요일 — 개교기념식';
@@ -723,7 +725,7 @@ function statusLines() {
   else if (flags.checkedKeys) doing = '2층 화장실 왼쪽 창문 → 맞은편 창고 창문';
   else if (flags.triedDoor) doing = '창고 열쇠 구하기 (1층 행정실 열쇠함?)';
   else if (flags.afterSchool) doing = '내기 벌칙 — 2층 잠긴 교실(창고)에 들어가기';
-  else if (here === 'home') doing = flags.talkedDad ? '현관으로 나가는 중' : '등교 준비 중';
+  else if (here === 'home') doing = flags.talkedDad ? '현관으로 나가는 중' : '부엌 식탁의 아빠에게 아침 인사';
   else if (here === 'bus') doing = '학교 가는 중';
   if (doing) lines.push({ text: doing });
   if (companion.following) lines.push({ text: '상욱이와 동행 중', key: 'Q', kind: 'friend' });
@@ -753,9 +755,9 @@ function mapMarker() {
   if (flags.mondayEvening) return null;
   if (flags.leftRoom) return at(1, 60, 45);                            // 현관
   if (flags.inRoom) return null;
+  if (flags.checkedKeys) return at(2, 92, 26);                         // 화장실 창문 (열쇠함부터 봤어도)
   if (!flags.triedDoor) return at(2, 89, 20);                          // 창고 문
-  if (!flags.checkedKeys) return at(1, 46, 40);                        // 행정실 열쇠함
-  return at(2, 92, 26);
+  return at(1, 41, 36);                                                // 행정실 열쇠함
 }
 
 // 3장에서 지금 할 일
@@ -1428,7 +1430,9 @@ const SCRIPTS = {
         : { who: ME, text: '…못 물어봤어. 아빠 얼굴 보니까 말이 안 나오더라.' },
       { who: FRIEND, text: '흠. 그럼 이름부터 알아내야겠네. 얼굴 파인 사람.' },
       { who: FRIEND, text: '2026년이면… 아! 동아리 활동 보고서. 1층 자료실에 없어진 동아리 서류가 다 쌓여 있대.' },
-      { who: FRIEND, text: '칠판의 "미스터리 추리동아리"가 동아리 이름이면, 거기 있을 거야.' },
+      hasClue('칠판 구석의 글씨')
+        ? { who: FRIEND, text: '칠판의 "미스터리 추리동아리"가 동아리 이름이면, 거기 있을 거야.' }
+        : { who: FRIEND, text: '그 교실 쓰던 사람들이 무슨 동아리였는지 알면, 거기 이름이 있을 거야.' },
     );
   },
 
@@ -1463,7 +1467,9 @@ const SCRIPTS = {
     giveClue(REPORT_CLUE);
     addEvidence(1);
     await say(
-      { who: FRIEND, text: '…J & J. 재민이랑 준호. 책상에 새긴 거, 너네 아빠랑 이 사람이었어.' },
+      hasClue('책상의 J & J')
+        ? { who: FRIEND, text: '…J & J. 재민이랑 준호. 책상에 새긴 거, 너네 아빠랑 이 사람이었어.' }
+        : { who: FRIEND, text: '…재민이랑 준호. 둘 다 J네. 너네 아빠랑 이 사람, 단짝이었나 봐.' },
       hasClue('2026년 달력')
         ? { who: FRIEND, text: '달력의 "J 마지막 날"도. 12월 18일. 이 사람이 전학 간 날이야.' }
         : { who: FRIEND, text: '12월 18일에 전학… 겨울방학도 되기 전에 갑자기 떠난 거네.' },
@@ -1641,10 +1647,10 @@ const SCRIPTS = {
     flags.heardTape = true;
     await say(
       { who: '가은', text: '왔어? 여기, 2020년대 칸.' },
-      '가은이가 캐비닛을 열었다. 라벨 붙은 메모리 카드가 빼곡하다.',
-      '"25.3 입학식", "26.5 체육대회", … "26.12 점심 — 사연".',
-      { who: '가은', text: '이거다. 녹음기에 늘 꽂혀 있던 거. 미신 하나의 범인.' },
-      '가은이가 낡은 녹음기에 카드를 꽂았다. 딸깍. 지지지직—',
+      '가은이가 캐비닛을 열었다. 라벨 붙은 메모리 카드 케이스가 빼곡하다.',
+      '"25.3 입학식", "26.5 체육대회", … "26.12 점심 — 사연". 그 케이스만 비어 있다.',
+      { who: '가은', text: '역시. 그 카드는 30년째 녹음기에 꽂힌 채야. 녹음기가 혼자 켜진다는 미신의 범인.' },
+      '가은이가 낡은 녹음기의 재생 버튼을 눌렀다. 딸깍. 지지지직—',
       { who: '2026년 DJ', text: '…네, 점심 맛있게 드셨나요? 오늘의 마지막 사연입니다.' },
       { who: '2026년 DJ', text: '2학년 4반 J 학생이 보내 주셨어요. 이번 주에 전학을 간대요.' },
       { who: '2026년 DJ', text: '"앨리스처럼 이상한 나라에 떨어진 기분이야."' },
@@ -1900,7 +1906,7 @@ const SCRIPTS = {
       '…나는 이수아. 열다섯 살. 2학년 4반.',
       '기말고사 둘째 날. 다음은 국어. 제일 자신 있는 과목이다.',
       '쉬는 시간. 교실엔 문제집 넘기는 소리뿐이다.',
-      '…목이 마르다. 복도 정수기에 다녀오자.',
+      '…답답하다. 잠깐 복도로 나가서 바람 좀 쐬자.',
     );
   },
 
@@ -2364,6 +2370,11 @@ const SCRIPTS = {
   async fridayClass() {
     // 소문이 너무 커졌다 — 엔딩 3 「소문」
     if (route.rumor >= 4) return SCRIPTS.endingRumor();
+    // 최종 대결에서 져서 타이틀로 나가도, 이어하기는 이 작전 회의부터 (목요일 밤으로 돌아가지 않게)
+    if (!flags.fridayCheckpoint) {
+      flags.fridayCheckpoint = true;
+      if (!Save.checkpoint({ floor: 2, x: CLASS_SEAT.x, y: CLASS_SEAT.y, dir: 'up' })) Toast.show('재시작 지점을 저장하지 못했다. 지금 나가면 이전 저장으로 돌아간다.');
+    }
     await say(
       { who: FRIEND, text: '…드디어 오늘이네.' },
       route.rumor >= 2
@@ -3031,6 +3042,15 @@ async function startStory(withTitle) {
       if (run !== storyRun) return;
       if (pick.id === 'continue') {
         Save.restore(pick.saved);
+        if (flags.fridayCheckpoint && !flags.ending) {
+          // 금요일 작전 회의에서 다시
+          actors.length = 0;
+          addActor('eunbi', 95.9, 10.8, 'down', 2);
+          await fadeInAsync();
+          await SCRIPTS.fridayClass();
+          currentRegion = null;
+          return;
+        }
         await fadeInAsync();
         return;
       }

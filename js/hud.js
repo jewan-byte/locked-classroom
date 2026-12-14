@@ -134,7 +134,10 @@ const FullMap = (() => {
 
   function open(floor) {
     layout = layoutFor(floor.map);
-    title.textContent = floor.map.label;
+    // 목표가 다른 층에 있으면 제목 옆에 층을 알려 준다 (노란 점은 그 층 지도에서만 보인다)
+    const goal = typeof mapMarker === 'function' ? mapMarker() : null;
+    const away = goal && goal.floor !== floor.map.n && typeof goal.floor === 'number';
+    title.textContent = floor.map.label + (away ? `  ·  목표는 ${goal.floor}층` : '');
     labels.textContent = '';
     el.classList.add('open');
     const occupied = [];
