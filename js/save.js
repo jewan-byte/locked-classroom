@@ -71,7 +71,7 @@ const Save = (() => {
     try {
       localStorage.setItem(KEY, JSON.stringify(s));
       last = key;
-      notify('✓ 저장 완료');
+      if (force) notify('✓ 저장 완료');
       return true;
     } catch (e) {
       notify('저장 실패');
