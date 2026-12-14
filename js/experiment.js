@@ -1063,6 +1063,9 @@ const Experiment = (() => {
     st.hurt = 0.5;
     Sound.sfx('hurt');
     if (st.mind > 0) return say([...pages, retort()], toMenu);
+    // 게임 오버 화면에 마지막 실수의 이유를 한 줄 남긴다 (다시 도전할 때 무엇을 볼지 알게)
+    const why = [].concat(pages).map(p => typeof p === 'string' ? p : p && p.text).filter(Boolean);
+    st.why = why.length ? why[why.length - 1] : '';
     st.mode = 'over';
     st.menu = 0;
     st.mini = null;
@@ -1242,6 +1245,7 @@ const Experiment = (() => {
     el.dataset.mode = st.mode;
     if (st.mode === 'over') {
       el.querySelectorAll('.ex-over button').forEach((b,i) => b.classList.toggle('selected', i === st.menu));
+      setText(el.querySelector('.ex-over-why'), st.why ? '마지막 실수 — ' + st.why : '');
       return;
     }
     el.dataset.game = st.data.mini;

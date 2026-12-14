@@ -763,6 +763,8 @@ body {
 .ex-over strong { color: #ff897d; letter-spacing: .12em; font-size: 2em; }
 .ex-over span { color: #e2e4ed; margin-bottom: .6em; }
 .ex-over small { color: #b3bdd1; max-width: 90%; text-align: center; line-height: 1.5; }
+.ex-over .ex-over-why { color: #ffe066; margin-bottom: .6em; }
+.ex-over .ex-over-why:empty { display: none; }
 #experiment .ex-over button { width: 62%; min-height: max(42px, 2.6em); }
 #experiment .ex-over button.selected { background: #ffe066; color: #191722; }
 #experiment[data-mode="over"] .ex-pad { visibility: hidden; }

@@ -79,6 +79,7 @@ function resetFlags() {
     gotGuestbook: false, // 체육관 방명록: 허진의 서명
     suahWon: false,      // 필체 대조 승리
     suahTestify: false,  // 이수아 선생님이 금요일에 직접 말하겠다고 함
+    gyogamSeen: false,   // 교감의 기억을 봤다 (감독표 대결 직전 재시작 지점)
     gyogamWon: false,    // 교감의 기억 + 감독표 대조 승리
     thuEvening: false,   // 목요일 저녁, 집
     dadRefused: false,   // 아빠가 말을 피함 (마음이 낮을 때)
@@ -536,8 +537,8 @@ function seatExamClass(asSuah) {
 function addMemoryActors() {
   if (flags.memory !== 'suah') return;
   for (const [x, y] of [[42, 24.2], [44, 26.2], [48, 24.2], [50, 28.2], [42, 28.2]]) addActor('student98', x, y, 'up', 'p2');
-  addActor('junho98', 52.5, 26.2, 'left', 'p2');
-  addActor('jaemin98', 52.5, 28.2, 'left', 'p2');
+  addActor('junho98', 51.5, 26.2, 'left', 'p2');
+  addActor('jaemin98', 51.5, 28.2, 'left', 'p2');
   if (!flags.shHall) {
     addActor('hyungseok98', 47.5, 17.4, 'down', 'p2');
     addActor('gang98', 46.2, 17.9, 'right', 'p2');
@@ -596,7 +597,7 @@ const ROOM_LAND = { x: 88.45, y: 26.5, dir: 'left' };  // 창고 오른쪽 창�
 const TOILET_BACK = { x: 93.55, y: 26.5, dir: 'right' }; // 화장실 왼쪽 창가
 
 const hasClue = name => CLUES.some(c => c.name === name && c.found);
-const giveClue = (c, msg = `새 단서: ${c.name}  (Tab)`) => {
+const giveClue = (c, msg = `새 단서: ${c.name}  ${notebookHint()}`) => {
   if (c.found) return;
   c.found = true;
   lastClue = c;
@@ -1844,6 +1845,7 @@ const SCRIPTS = {
     if (!flags.ch3 || flags.memory || flags.thuEvening) return;
     if (flags.suahClass && !flags.suahMet) return SCRIPTS.suahScene();
     if (flags.gotGuestbook && flags.suahMemDone && !flags.suahWon) return SCRIPTS.suahFight();
+    if (flags.suahWon && !flags.gyogamWon) return flags.gyogamSeen ? SCRIPTS.gyogamDuel() : SCRIPTS.gyogamScene();
   },
 
   // 교무실: 쪽지를 내민다 → 이수아의 기억
@@ -1940,7 +1942,7 @@ const SCRIPTS = {
       '…선생님의 기억에는, 금이 간 곳이 두 군데 있었다.',
     );
     giveClue(CONTRA_SH_THREAT);
-    giveClue(CONTRA_SH_WINDOW, '새 단서: 모순 2개  (Tab)');
+    giveClue(CONTRA_SH_WINDOW, `새 단서: 모순 2개  ${notebookHint()}`);
     flags.suahMemDone = true;
     addEvidence(2);
     await say(
@@ -2071,9 +2073,22 @@ const SCRIPTS = {
     await fadeInAsync();
     await say({ who: '교감', text: '…나는 봤다. 봤어.' }, '교감 선생님의 목소리가 조금 흔들렸다.');
     giveClue(CONTRA_GG_SEAT);
-    giveClue(CONTRA_GG_GUEST, '새 단서: 모순 2개  (Tab)');
+    giveClue(CONTRA_GG_GUEST, `새 단서: 모순 2개  ${notebookHint()}`);
     addEvidence(2);
+    flags.gyogamSeen = true;
+    // 대결에서 져서 타이틀로 나가도 필체 대결부터 다시 하지 않게, 교무실 문 앞을 재시작 지점으로 남긴다
+    Save.checkpoint({ floor: 1, x: 56.5, y: 17.5, dir: 'up' });
     await wait(0.3);
+    return SCRIPTS.gyogamDuel(g2);
+  },
+
+  // 감독표 대조 (이어하기로 돌아왔을 때는 교무실에 다시 들어서면 바로 시작)
+  async gyogamDuel(g2) {
+    if (!g2) {
+      g2 = addActor('gyogam', 58.2, 12.4, 'left', 1);
+      if (!actors.some(a => a.who === 'suah')) addActor('suah', 56, 8.8, 'down', 1);
+      await say({ who: '교감', text: '…또 왔나. 나는 봤다고 했다.' }, '교감 선생님은 아직 교무실에 있었다.');
+    }
     if (!await Experiment.start(EXPERIMENTS.timetable)) return;
     flags.gyogamWon = true;
     addEvidence(2);
@@ -3196,6 +3211,10 @@ async function openDevMenu() {
     keys.clear();     // 입력창이 떠 있는 동안 뗀 키가 눌린 채로 남지 않게
     tapped.clear();
     if (input === null) return;
+    if (!globalThis.crypto?.subtle) {
+      Toast.show('이 주소에서는 비밀번호를 확인할 수 없다. (https 주소로 열어 주세요)');
+      return;
+    }
     if (!await matchesDevCode(input.trim())) {
       Toast.show('비밀번호가 틀렸다.');
       return;

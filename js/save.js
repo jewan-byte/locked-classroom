@@ -33,6 +33,8 @@ function relocateIfBlocked() {
 
 const Save = (() => {
   const KEY = 'locked-classroom.save.v2';   // v2: 이름·연도가 바뀌어 예전 저장과 단서 이름이 맞지 않는다   // 「혜성이 지나갔던 밤에」 저장과 섞이지 않게
+  // 개발자 메뉴를 연 뒤에는 따로 저장한다 (시연·테스트가 학생의 이어하기를 덮거나 지우지 않게)
+  const slot = () => devUnlocked ? KEY + '.dev' : KEY;
   let last = '';
 
   const calm = () => !cutscene && !dialog.pages && !Experiment.isOpen && !fade.dir && fade.alpha === 0
@@ -69,7 +71,7 @@ const Save = (() => {
     const key = JSON.stringify({ ...s, savedAt: 0 });   // 시각만 다르면 다시 쓰지 않는다
     if (!force && key === last) return true;
     try {
-      localStorage.setItem(KEY, JSON.stringify(s));
+      localStorage.setItem(slot(), JSON.stringify(s));
       last = key;
       if (force) notify('✓ 저장 완료');
       return true;
@@ -82,7 +84,7 @@ const Save = (() => {
 
   function load() {
     try {
-      const s = JSON.parse(localStorage.getItem(KEY));
+      const s = JSON.parse(localStorage.getItem(slot()));
       return s && s.v === 1 && FLOORS[s.floor] ? s : null;
     } catch (e) {
       return null;
@@ -91,7 +93,7 @@ const Save = (() => {
 
   function clear() {
     last = '';
-    try { localStorage.removeItem(KEY); } catch (e) { /* 없음 */ }
+    try { localStorage.removeItem(slot()); } catch (e) { /* 없음 */ }
   }
 
   // 저장해 둔 순간으로: 플래그·숨은 값·단서·위치, 그리고 그 장면의 색감
@@ -127,7 +129,21 @@ const Save = (() => {
     last = moved ? '' : JSON.stringify({ ...snapshot(), savedAt: 0 });
   }
 
-  return { load, clear, restore, flush: () => tick(true) };
+  // 컷신 도중의 재시작 지점: 지금 상태를 정해 둔 자리(복도 등)에 선 것으로 저장한다
+  function checkpoint(at) {
+    const s = snapshot();
+    Object.assign(s, { floor: at.floor, x: at.x * TILE, y: at.y * TILE, dir: at.dir || 'up' });
+    Object.assign(s.companion, { floor: at.floor, x: at.x * TILE, y: (at.y + 1) * TILE, dir: s.dir });
+    try {
+      localStorage.setItem(slot(), JSON.stringify(s));
+      last = '';
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  return { load, clear, restore, checkpoint, flush: () => tick(true) };
 })();
 
 // ─────────────────────────────────────────────

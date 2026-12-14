@@ -152,6 +152,9 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => keys.delete(KEYMAP[e.code]));
 addEventListener('blur', () => keys.clear());
 
+// 단서 알림 끝에 붙는 수첩 여는 법 (태블릿은 화면의 수첩 버튼)
+const notebookHint = () => Controls.mode === 'touch' ? '(수첩)' : '(Tab)';
+
 // ── 충돌 ──
 function blocked(x, y) {
   if (dev.noclip) return false;
@@ -540,7 +543,7 @@ function examine() {
   if (c && !c.found) {
     c.found = true;
     lastClue = c;
-    Toast.show(`새 단서: ${c.name}  (Tab)`, clueImage(c.name));
+    Toast.show(`새 단서: ${c.name}  ${notebookHint()}`, clueImage(c.name));
     closed.then(onClueFound);   // 대사가 끝나면 이야기 진행 확인 (story.js)
   }
 }
@@ -611,14 +614,22 @@ function pickMenu(id) {
       break;
     case 'title':
       if (!Save.flush()) {
-        Menu.show(menuItems(), '저장하지 못했습니다. 브라우저 저장 공간과 권한을 확인해 주세요.', 7);
+        Menu.show(
+          [{ id: 'title-stay', label: '계속 플레이' }, { id: 'title-nosave', label: '저장 없이 타이틀로' }],
+          '저장하지 못했습니다. (브라우저 저장 공간이나 권한 문제)\n지금 나가면 마지막 저장 지점부터 이어집니다.',
+        );
         break;
       }
+      // fallthrough
+    case 'title-nosave':
       Menu.close();
       stopStory();
       resetFlags();
       for (const c of CLUES) c.found = false;
       startStory(true);
+      break;
+    case 'title-stay':
+      Menu.show(menuItems());
       break;
     case 'reset':
       Menu.show(
