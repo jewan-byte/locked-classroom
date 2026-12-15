@@ -114,14 +114,18 @@ addEventListener('orientationchange', () => setTimeout(fit, 200));
 
 // ── 전체 화면 (브라우저 주소창·탭을 숨긴다) ──
 const fullscreenOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-function toggleFullscreen() {
+async function toggleFullscreen() {
   const el = document.documentElement;
+  const exiting = fullscreenOn();
   try {
-    const p = fullscreenOn()
-      ? (document.exitFullscreen || document.webkitExitFullscreen).call(document)
-      : (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
-    if (p && p.catch) p.catch(() => {});   // 브라우저가 거절해도 그냥 둔다
-  } catch (e) { /* 전체 화면을 못 쓰는 브라우저 — 그냥 둔다 */ }
+    const action = exiting ? document.exitFullscreen || document.webkitExitFullscreen
+      : el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!action) return false;
+    const result = action.call(exiting ? document : el);
+    if (result) await result;
+    else await new Promise(resolve => setTimeout(resolve, 500));
+    return fullscreenOn() !== exiting;
+  } catch { return false; }
 }
 // 터치 기기는 처음 화면을 누를 때 한 번 자동으로 전체 화면
 addEventListener('pointerdown', function autoFull(e) {
@@ -269,7 +273,7 @@ function setFloor(n, to) {
 function placeCompanionBehind() {
   const [fx, fy] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[player.dir];
   const bx = player.x - fx * COMPANION_GAP, by = player.y - fy * COMPANION_GAP;
-  const free = !floor.map.isSolid(Math.floor(bx / TILE), Math.floor((by - 1) / TILE));
+  const free = pathClear(player, { x: bx, y: by });
   companion.x = free ? bx : player.x;
   companion.y = free ? by : player.y;
   companion.dir = player.dir;
@@ -279,36 +283,47 @@ function placeCompanionBehind() {
   trail = [{ x: companion.x, y: companion.y }, { x: player.x, y: player.y }];
 }
 
-// 길 위에서 플레이어보다 COMPANION_GAP 만큼 뒤에 있는 지점
-function trailPointBehind() {
-  let dist = 0, i = trail.length - 1;
-  while (i > 0) {
-    const seg = Math.hypot(trail[i].x - trail[i - 1].x, trail[i].y - trail[i - 1].y);
-    if (dist + seg >= COMPANION_GAP) {
-      // 선분 안에서 정확한 위치를 보간 (뚝뚝 끊기지 않게)
-      const t = (COMPANION_GAP - dist) / seg;
-      return { x: trail[i].x + (trail[i - 1].x - trail[i].x) * t, y: trail[i].y + (trail[i - 1].y - trail[i].y) * t };
-    }
-    dist += seg;
-    i--;
+// 두 발 위치 사이를 1px 이하 간격으로 검사한다.
+function pathClear(from, to) {
+  const dx = to.x - from.x, dy = to.y - from.y;
+  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy)));
+  for (let i = 1; i <= steps; i++) {
+    if (blocked(from.x + dx * i / steps, from.y + dy * i / steps)) return false;
   }
-  return trail[0];
+  return true;
+}
+
+function recordStep() {
+  if (!companion.following) return;
+  const last = trail[trail.length - 1];
+  if (!last || last.x !== player.x || last.y !== player.y) trail.push({ x: player.x, y: player.y });
 }
 
 function updateCompanion(dt) {
   if (!companion.following) return;
-  const last = trail[trail.length - 1];
-  if (Math.hypot(player.x - last.x, player.y - last.y) >= 2) trail.push({ x: player.x, y: player.y });
-  if (trail.length > 120) trail.shift();
-
-  // 목표 지점으로 미끄러지듯 (멀면 빠르게, 가까우면 천천히)
-  const p = trailPointBehind();
-  const dx = p.x - companion.x, dy = p.y - companion.y;
-  const k = 1 - Math.exp(-dt * COMPANION_EASE);
-  companion.x += dx * k;
-  companion.y += dy * k;
-
-  const speed = Math.hypot(dx, dy) * k / Math.max(dt, 1e-3);
+  recordStep();
+  // 꺾인 모서리를 건너뛰지 않도록 지나간 경로를 앞에서부터 소비한다.
+  let distance = 0;
+  for (let i = 1; i < trail.length; i++) {
+    distance += Math.hypot(trail[i].x - trail[i-1].x, trail[i].y - trail[i-1].y);
+  }
+  const startX = companion.x, startY = companion.y;
+  let remaining = Math.max(0, distance - COMPANION_GAP) * (1 - Math.exp(-dt * COMPANION_EASE));
+  while (remaining > 0.001 && trail.length > 1) {
+    const next = trail[1], dx = next.x - companion.x, dy = next.y - companion.y;
+    const len = Math.hypot(dx, dy);
+    if (len < 0.001) { trail.shift(); continue; }
+    const step = Math.min(remaining, len);
+    const point = { x: companion.x + dx * step / len, y: companion.y + dy * step / len };
+    if (!pathClear(companion, point)) break;
+    companion.x = point.x;
+    companion.y = point.y;
+    if (step === len) trail.shift();
+    else trail[0] = point;
+    remaining -= step;
+  }
+  const dx = companion.x - startX, dy = companion.y - startY;
+  const speed = Math.hypot(dx, dy) / Math.max(dt, 0.001);
   if (speed > 15) {
     companion.moveTimer = 0.15;   // 잠깐 멈칫해도 걷는 동작이 끊기지 않게
     // 한쪽 축이 확실히 클 때만 방향을 바꿔서 대각선에서 깜빡이지 않게
@@ -343,7 +358,7 @@ function updateFade(dt) {
 // ── 대사창 ──
 // 페이지는 '문자열'(서술, * 표시) 또는 { who: '이름', text: '대사' }
 const TYPE_SPEED = 48; // 초당 글자 수
-const CHOICE_LOCK = 0.6; // 선택지가 다 나온 뒤 이만큼(초) 지나야 고를 수 있다
+const CHOICE_LOCK = 0.3; // 선택지가 다 나온 뒤 이만큼(초) 지나야 고를 수 있다
 const dialog = { pages: null, page: 0, shown: 0, choice: null, resolve: null, choiceWait: 0, drawn: '' };
 const pageText = p => (typeof p === 'string' ? p : p.text);
 let lastClue = null;   // 마지막으로 얻은 단서 — 수첩을 열면 이것부터 보인다
@@ -626,7 +641,6 @@ const menuItems = () => [
   { id: 'fullscreen', label: fullscreenOn() ? '전체 화면 끄기' : '전체 화면' },
   { id: 'title', label: '저장하고 타이틀로' },
   { id: 'reset', label: '처음부터 다시' },
-  { id: 'dev', label: '개발자 메뉴 (`)' },
 ];
 
 function pickMenu(id) {
@@ -658,8 +672,11 @@ function pickMenu(id) {
         : 'WASD 이동 · F 조사\nQ 상욱 · Tab 수첩 · M 지도 · Esc 메뉴', 5);
       break;
     case 'fullscreen':
-      toggleFullscreen();
-      Menu.close();
+      toggleFullscreen().then(ok => {
+        if (!Menu.isOpen || Menu.selected.id !== 'fullscreen') return;
+        if (ok) Menu.close();
+        else Menu.show(menuItems(), '전체 화면을 전환할 수 없어요. 브라우저 설정을 확인해 주세요.', 6);
+      });
       break;
     case 'title':
       if (!Save.flush()) {
@@ -693,16 +710,11 @@ function pickMenu(id) {
       Menu.close();
       resetGame();
       break;
-    case 'dev':
-      Menu.close();
-      openDevMenu();   // 비밀번호 확인 (story.js)
-      break;
   }
 }
 
 // 처음 상태로: 단서 초기화 후 프롤로그(집에서 눈뜨기)부터
 function resetGame() {
-  Save.clear();
   for (const c of CLUES) c.found = false;
   restartStory();
 }
@@ -850,6 +862,7 @@ function update(dt) {
     const speed = WALK_SPEED * (dev.fastMove ? 2.5 : 1) * dt;
     const norm = dx && dy ? Math.SQRT1_2 : 1;
     moveAxis('x', dx * speed * norm);
+    recordStep();
     moveAxis('y', dy * speed * norm);
 
     if (player.anim === 0) player.anim = FRAME_TIME; // 첫 걸음부터 발을 뗀다
@@ -1034,7 +1047,7 @@ function draw() {
   }
 
   // 지금 하고 있는 일: 화면을 가리는 게 없을 때만
-  const statusOn = !posterMode && !Experiment.isOpen && !dialog.pages && !Notebook.isOpen && !Menu.isOpen && !DevMenu.isOpen
+  const statusOn = !cutscene && !posterMode && !Experiment.isOpen && !dialog.pages && !Notebook.isOpen && !Menu.isOpen && !DevMenu.isOpen
     && !FullMap.isOpen && fade.alpha < 0.5 && !titleEl.classList.contains('show');
   Status.show(statusOn);
   if (statusOn) Status.set(statusLines());

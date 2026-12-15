@@ -16,7 +16,9 @@ const Controls = (() => {
 
   let mode = null;
   try { mode = localStorage.getItem(STORE); } catch (e) { /* 저장소를 못 쓰면 기본값 */ }
-  if (mode !== 'touch' && mode !== 'keyboard') mode = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keyboard';
+  const restoreButton = document.getElementById('touch-restore');
+  let explicit = mode === 'touch' || mode === 'keyboard';
+  if (!explicit) mode = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keyboard';
 
   for (const help of document.querySelectorAll('.mn-help')) {
     const back = document.createElement('button');
@@ -31,6 +33,7 @@ const Controls = (() => {
   }
 
   function apply() {
+    restoreButton.hidden = mode !== 'keyboard' || !explicit || !navigator.maxTouchPoints;
     stage.classList.toggle('mobile', mode === 'touch');
     el.classList.toggle('show', mode === 'touch');
     fit();
@@ -90,6 +93,7 @@ const Controls = (() => {
 
   stick.addEventListener('pointerdown', e => {
     e.preventDefault();
+    if (stickId !== null) return;
     stickId = e.pointerId;
     stick.setPointerCapture(e.pointerId);
     moveStick(e);
@@ -97,6 +101,7 @@ const Controls = (() => {
   stick.addEventListener('pointermove', e => { if (e.pointerId === stickId) moveStick(e); });
   stick.addEventListener('pointerup', releaseStick);
   stick.addEventListener('pointercancel', releaseStick);
+  stick.addEventListener('lostpointercapture', releaseStick);
 
   // ── 버튼: data-key 가 main.js 의 입력 이름 (interact, talk, notebook, map, menu) ──
   for (const btn of el.querySelectorAll('[data-key]')) {
@@ -121,25 +126,28 @@ const Controls = (() => {
   // 선택지가 떠 있을 땐 선택지를 직접 눌러야 한다 (아무 데나 눌러서 엉뚱한 답이 골라지지 않게)
   addEventListener('pointerdown', e => {
     Sound.start();
-    // 키보드 방식으로 바꿔 놓았더라도 화면을 손으로 누르면 화면 버튼이 돌아온다 (태블릿에서 갇히지 않게)
-    if (e.pointerType === 'touch' && mode !== 'touch') {
+    if (e.target === restoreButton || e.target.id === 'dev-indicator') return;
+    if (!explicit && e.pointerType === 'touch' && mode !== 'touch') {
       mode = 'touch';
-      try { localStorage.setItem(STORE, mode); } catch (err) { /* 이번에만 적용 */ }
       apply();
     }
     const choosing = dialogChoices.childElementCount > 0;
     if (mode === 'touch' && dialog.pages && !choosing && !e.target.closest('#touch .stick, #touch [data-key]')) tapped.add('interact');
   });
 
+  function chooseMode(next) {
+    if (stickId !== null) releaseStick({ pointerId: stickId });
+    mode = next;
+    explicit = true;
+    try { localStorage.setItem(STORE, mode); } catch { /* 이번에만 적용 */ }
+    apply();
+  }
+  restoreButton.addEventListener('click', () => chooseMode('touch'));
   apply();
 
   return {
     get mode() { return mode; },
-    toggle() {
-      mode = mode === 'touch' ? 'keyboard' : 'touch';
-      try { localStorage.setItem(STORE, mode); } catch (e) { /* 이번에만 적용 */ }
-      apply();
-    },
+    toggle() { chooseMode(mode === 'touch' ? 'keyboard' : 'touch'); },
     // 매 프레임 (main.js 루프): 기울인 방향 반복 입력, 대사와 메뉴에서는 조작판 숨김
     update(dt) {
       for (const d of held) {

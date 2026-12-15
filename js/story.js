@@ -814,7 +814,7 @@ const chapterEl = document.getElementById('chapter');
 function waitAnyKey() {
   return new Promise(r => {
     const onKey = e => {
-      if (e.code === 'Backquote') return;
+      if (e.target?.id === 'touch-restore' || e.target?.id === 'dev-indicator' || portraitTouch.matches || DevMenu.isOpen || e.code === 'Backquote') return;
       removeEventListener('keydown', onKey);
       removeEventListener('pointerdown', onKey);
       r();
@@ -845,6 +845,7 @@ async function showTitle() {
   titleEl.classList.add('show');
   await waitAnyKey();
   titleEl.classList.remove('show');
+  document.getElementById('storage-warning').hidden = true;
   await wait(0.6);
 }
 
@@ -3113,14 +3114,14 @@ async function titleMenu() {
 async function confirmDrop() {
   const id = await askTitle('확인',
     [{ id: 'no', label: '아니요' }, { id: 'yes', label: '네' }],
-    '지금의 이어하기 기록이 지워진다.\n괜찮아?');
+    '새 진행이 저장되면 기존 이어하기가 바뀌어.\n계속할까?');
   return id === 'yes';
 }
 
 // 한 번 들어가 본 장만 고를 수 있다
 async function chapterMenu() {
   let at = 0;
-  let msg = '들어가 본 장은 그 장의 처음부터 다시 할 수 있다.\n그때까지 고른 선택은 그대로 이어진다.';
+  let msg = '각 장은 가장 최근에 그 장에 들어갔을 때의\n선택을 이어받아 처음부터 시작해.';
   for (;;) {
     const items = [1, 2, 3, 4].map(n => ({
       id: 'ch' + n,
@@ -3158,6 +3159,7 @@ async function galleryMenu() {
 // ── 시작 ──
 async function startStory(withTitle) {
   const run = ++storyRun;
+  let saveStart = false;
   cutscene = true;
   fade.alpha = 1;
   fade.dir = 0;
@@ -3182,20 +3184,26 @@ async function startStory(withTitle) {
         await fadeInAsync();
         return;
       }
-      Save.clear();
       if (pick.id === 'chapter') {
         Progress.restoreChapter(pick.n);
         await SCRIPTS['ch' + pick.n + 'Start']();
+        // 금요일은 작전 회의 직전 전용 체크포인트를 사용한다.
+        saveStart = pick.n !== 4;
         currentRegion = null;
         return;
       }
     }
     await SCRIPTS.wakeUp();
+    saveStart = true;
     currentRegion = null;
   } catch (e) {
     if (e !== STOP) throw e;
   } finally {
-    if (run === storyRun) cutscene = false;
+    if (run === storyRun) {
+      cutscene = false;
+      // 자유 이동이 가능해진 다음에만 새 기록으로 교체한다.
+      if (saveStart) Save.saveStart();
+    }
   }
 }
 
@@ -3402,6 +3410,19 @@ async function matchesDevCode(value) {
   return Array.from(new Uint8Array(bits), b => b.toString(16).padStart(2, '0')).join('') === 'f5246e140047f234a21cbe141abf69d043058899a3de3cc312005931a6a4255b';
 }
 let devUnlocked = false;
+function enterDevMode() {
+  devUnlocked = true;
+  document.getElementById('dev-indicator').hidden = false;
+}
+function exitDevMode() {
+  // 시연용 상태가 일반 저장으로 넘어가지 않도록 새 세션에서 시작한다.
+  const clean = new URL(location.href);
+  for (const key of ['pw','stage','at','friend']) clean.searchParams.delete(key);
+  location.replace(clean.href);
+}
+document.getElementById('dev-indicator').onclick = () => {
+  if (devUnlocked && !DevMenu.isOpen) openDevMenu();
+};
 async function openDevMenu() {
   if (!devUnlocked) {
     const input = prompt('개발자 메뉴 비밀번호');
@@ -3416,7 +3437,7 @@ async function openDevMenu() {
       Toast.show('비밀번호가 틀렸다.');
       return;
     }
-    devUnlocked = true;
+    enterDevMode();
     if (titlePick) pickTitleMenu('refresh');
   }
   DevMenu.open(devMenuItems());
@@ -3488,13 +3509,19 @@ function devMenuItems() {
     { id: 'fastText', label: `대사 빠르게: ${onOff(dev.fastText)}` },
     { id: 'fastMove', label: `빠르게 걷기: ${onOff(dev.fastMove)}` },
     { id: 'info', label: `FPS·좌표·플래그 보기: ${onOff(dev.info)}` },
+    { id: 'exitDev', label: '개발자 모드 종료 · 타이틀로' },
     { id: 'close', label: '닫기' },
   ];
 }
 
 function pickDev(id) {
   const main = (at, msg = '') => DevMenu.show(devMenuItems(), msg, at);
-  if (id === 'spots') {
+  if (id === 'exitDev') {
+    DevMenu.show([{id:'back',label:'취소'}, {id:'exitDevYes',label:'종료하고 타이틀로'}],
+      '저장하지 않은 시연 진행은 사라져요. 일반 기록은 그대로 유지돼요.');
+  } else if (id === 'exitDevYes') {
+    exitDevMode();
+  } else if (id === 'spots') {
     DevMenu.show([...DEV_SPOTS.map((s, i) => ({ id: `go:${i}`, label: s[0] })), { id: 'back', label: '◀ 뒤로' }]);
   } else if (id === 'stages') {
     DevMenu.show([...DEV_STAGES.map(([label, key]) => ({ id: `stage:${key}`, label })), { id: 'back', label: '◀ 뒤로' }],
@@ -3543,7 +3570,7 @@ function pickDev(id) {
 //         둘 다 &pw=비밀번호 가 붙어야 동작한다 (배포판에서 아무나 건너뛰지 못하게)
 (async () => {
   const devParams = new URLSearchParams(location.search);
-  if (devParams.has('pw') && await matchesDevCode(devParams.get('pw'))) devUnlocked = true;
+  if (devParams.has('pw') && await matchesDevCode(devParams.get('pw'))) enterDevMode();
   const devAt = devUnlocked && devParams.get('at');
   if (devUnlocked && devParams.get('stage')) {
     devStage(devParams.get('stage'));

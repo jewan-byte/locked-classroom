@@ -100,6 +100,7 @@ const Save = (() => {
       clues: CLUES.filter(c => c.found).map(c => c.name),
       floor: floor.map.n,
       x: player.x, y: player.y, dir: player.dir,
+      trail: companion.following ? trail.slice(1, -1) : [],
       companion: {
         visible: companion.visible, following: companion.following, floor: companion.floor,
         x: companion.x, y: companion.y, dir: companion.dir,
@@ -109,11 +110,23 @@ const Save = (() => {
 
   const note = document.getElementById('save-note');
   let noteTimer;
+  // 실제 저장 칸은 건드리지 않고 쓰기 가능 여부를 확인한다.
+  function canWrite() {
+    const probe = KEY + '.probe';
+    try {
+      localStorage.setItem(probe, '1');
+      localStorage.removeItem(probe);
+      return true;
+    } catch { return false; }
+  }
+  let saveFailed = !canWrite();
+  if (saveFailed) document.getElementById('storage-warning').hidden = false;
+
   function notify(message, failed = false) {
     note.classList.toggle("failure", failed);
     note.textContent = message;
     clearTimeout(noteTimer);
-    noteTimer = setTimeout(() => { note.textContent = ''; }, 1250);
+    noteTimer = setTimeout(() => { note.textContent = ''; }, failed ? 4000 : 1250);
   }
 
   function tick(force = false, silent = false) {
@@ -124,10 +137,12 @@ const Save = (() => {
     try {
       localStorage.setItem(slot(), JSON.stringify(s));
       last = key;
+      saveFailed = false;
       if (force && !silent) notify(devUnlocked ? '✓ 저장 완료 (개발자 저장)' : '✓ 저장 완료');
       return true;
     } catch (e) {
-      notify('저장 실패 · 저장 공간과 권한을 확인해 주세요.', true);
+      if (!saveFailed || (force && !silent)) notify('저장 실패 · 저장 공간과 권한을 확인해 주세요.', true);
+      saveFailed = true;
       return false;
     }
   }
@@ -169,8 +184,12 @@ const Save = (() => {
     const moved = relocateIfBlocked() || fromOld;
     // 상욱이는 저장 당시 자리 그대로, 따라오는 길(trail)만 그 자리에서 다시 시작
     Object.assign(companion, s.companion);
-    if (companion.following && (moved || blocked(companion.x, companion.y))) placeCompanionBehind();
-    trail = [{ x: companion.x, y: companion.y }, { x: player.x, y: player.y }];
+    const bends = Array.isArray(s.trail) && s.trail.length <= 512 ? s.trail : [];
+    trail = [{ x: companion.x, y: companion.y }, ...bends, { x: player.x, y: player.y }];
+    if (companion.following && (moved || blocked(companion.x, companion.y) ||
+        trail.some((pt,i) => !pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y) ||
+          pt.x < 0 || pt.x > floor.map.w*TILE || pt.y < 0 || pt.y > floor.map.h*TILE ||
+          (i && !pathClear(trail[i-1], pt))))) placeCompanionBehind();
     // 화요일 점심: 교실에 남아 있던 학생들
     if (flags.ch2 && !flags.tueEvening) {
       addActor('student1', 92.8, 8.6, 'up', 2);
@@ -191,6 +210,7 @@ const Save = (() => {
   // 컷신 도중의 재시작 지점: 지금 상태를 정해 둔 자리(복도 등)에 선 것으로 저장한다
   function checkpoint(at) {
     const s = snapshot();
+    s.trail = [];
     Object.assign(s, { floor: at.floor, x: at.x * TILE, y: at.y * TILE, dir: at.dir || 'up' });
     Object.assign(s.companion, { floor: at.floor, x: at.x * TILE, y: (at.y + 1) * TILE, dir: s.dir });
     try {
@@ -202,7 +222,11 @@ const Save = (() => {
     }
   }
 
-  return { load, clear, restore, checkpoint, flush: () => tick(true) };
+  return {
+    load, clear, restore, checkpoint, flush: () => tick(true),
+    saveStart: () => tick(true, true),
+    warn: message => notify(message, true),
+  };
 })();
 
 // ─────────────────────────────────────────────
@@ -239,7 +263,7 @@ const Progress = (() => {
       lastClue: lastClue?.found ? lastClue.name : null,
       clues: CLUES.filter(c => c.found).map(c => c.name),
     };
-    write();
+    if (!write()) Save.warn(n + '장 진입 기록을 저장하지 못했습니다. 이 기록은 창을 닫으면 사라질 수 있어요.');
   }
 
   function ending(n, epilogue) {

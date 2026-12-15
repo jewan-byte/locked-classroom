@@ -818,3 +818,12 @@ body {
 .mobile #experiment[data-mode="mini"][data-game="rebut"] .ex-help {
   font: 600 clamp(12px,calc(var(--s)*8px),20px)/1.1 system-ui,sans-serif;
 }
+
+#dev-indicator, #storage-warning, #touch-restore {
+  position: absolute; z-index: 520; font: 600 clamp(11px,1.8vmin,16px)/1.35 system-ui,sans-serif;
+  padding: 5px 9px; background: #141420; color: #ffe19a; border: 1px solid #e6b151;
+}
+#dev-indicator { left: 50%; top: 0; transform: translateX(-50%); cursor: pointer; }
+#storage-warning { bottom: 3%; left: 8%; right: 8%; text-align: center; color: #ffdbd1; }
+#touch-restore { right: 6px; top: 14%; cursor: pointer; }
+#dialog-choices:not(.locked) span.picked { box-shadow: 0 2px #ffe19a; }
