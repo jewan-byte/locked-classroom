@@ -578,7 +578,7 @@ function buildHome() {
 
   // 현관 (아래로 나가면 등교)
   b.carve(19, 16, 2, 2, 'wood');
-  b.room('현관', 17, 18, 6, 3, 'hall');
+  b.room('현관', 17, 18, 6, 3, 'wood');   // 집 바닥은 전부 같은 갈색 마루
   b.obj('shoelocker', 17, 18, 2, 1);
   b.dec('mat', 18, 19, 4, 2);
   b.carve(19, 21, 2, 1, 'door');
