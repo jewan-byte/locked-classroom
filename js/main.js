@@ -82,7 +82,7 @@ function fit() {
   const touch = stage.classList.contains('mobile');
   const wide = !stage.classList.contains('duel') && (!touch || innerHeight >= 540);
   const ratio = innerWidth / Math.max(innerHeight, 1);
-  VIEW_W = wide ? Math.round(Math.max(320, Math.min(touch ? 432 : 672, ratio * VIEW_H))) : 320;
+  VIEW_W = wide ? 2 * Math.round(Math.max(320, Math.min(touch ? 432 : 672, ratio * VIEW_H)) / 2) : 320;   // 짝수 너비
   if (canvas.width !== VIEW_W) {
     canvas.width = VIEW_W;
     g.imageSmoothingEnabled = false;
@@ -866,7 +866,8 @@ let camFocus = null;   // 컷신에서 화면을 한 자리에 고정할 때 (�
 // 맵이 화면보다 작으면 가운데, 크면 캐릭터를 따라가되 맵 밖은 안 보이게
 function follow(center, mapSize, view) {
   if (mapSize <= view) return Math.round((mapSize - view) / 2);
-  return Math.max(0, Math.min(mapSize - view, center - view / 2));
+  // 정수로 맞춘다: 화면 너비가 홀수면 반 픽셀 카메라가 되어 1픽셀 테두리가 빠져 보인다 (소파·인물 가장자리가 잘린 듯)
+  return Math.round(Math.max(0, Math.min(mapSize - view, center - view / 2)));
 }
 
 function draw() {
