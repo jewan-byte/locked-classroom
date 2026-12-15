@@ -96,6 +96,16 @@ function drawMinimap(g, floor, player, time) {
   g.drawImage(floor.mini, ox, oy, floor.mini.width * MINI.scale, floor.mini.height * MINI.scale);
   hideDarkRooms(g, floor, ox, oy, MINI.scale);
   const occupied = [];
+  const goal = typeof mapMarker === 'function' ? mapMarker() : null;
+  if (goal && goal.floor === floor.map.n) {
+    const x = Math.round(ox + (goal.x + .5) * MINI.scale);
+    const y = Math.round(oy + (goal.y + .5) * MINI.scale);
+    if (x >= x0 && x < x0+MINI.w && y >= y0 && y < y0+MINI.h) {
+      occupied.push({x,y,w:7});
+      rect(g,x-3,y-3,7,7,'#111');
+      rect(g,x-2,y-2,5,5,'#ffd84a');
+    }
+  }
   const rooms = floor.map.regions.map(r => ({
     name: r.name, x: Math.round(ox + (r.x+r.w/2)*MINI.scale),
     y: Math.round(oy + (r.y+r.h/2)*MINI.scale)

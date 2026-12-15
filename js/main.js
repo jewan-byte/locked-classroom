@@ -133,6 +133,19 @@ addEventListener('pointerdown', function autoFull(e) {
   }
 });
 
+// 자동 회전을 지원하지 않는 기기에서도 안내를 제공한다.
+const portraitTouch = matchMedia('(orientation: portrait) and (pointer: coarse)');
+function rotationHelp() {
+  const hint = document.querySelector('#rotate small');
+  hint.textContent = '가로 화면에서 플레이하는 게임이에요';
+  clearTimeout(rotationHelp.timer);
+  if (portraitTouch.matches) rotationHelp.timer = setTimeout(() => {
+    hint.textContent = '자동 회전을 켜고 기기를 옆으로 돌려 주세요. 전체 화면은 메뉴에서도 켤 수 있어요.';
+  }, 3000);
+}
+portraitTouch.addEventListener('change', rotationHelp);
+rotationHelp();
+
 // ── 입력 ──
 const keys = new Set();     // 누르고 있는 키
 const tapped = new Set();   // 이번 프레임에 새로 누른 키
@@ -571,7 +584,9 @@ function examine() {
   if (r.script) return runScript(r.script, r);   // 사람에게 말 걸기, 상황마다 달라지는 조사 (story.js)
   // 이야기 조건이 맞으면 평소 대사 대신 이벤트 (예: 1장 마무리 서랍)
   if (r.event && flags[r.event.when] && !flags[r.event.done]) return runScript(r.event.script);
-  const closed = openDialog(r.text);
+  const pages = r.name === '옥상 벽의 낙서' && flags.sawReport
+    ? [...r.text.slice(0, -1), '…J. 재민일까, 준호일까.'] : r.text;
+  const closed = openDialog(pages);
   if (r.flag) flags[r.flag] = true;
   const c = target.clue;
   if (c && !c.found) {
@@ -810,7 +825,7 @@ function update(dt) {
   if (tapped.has('talk') && flags.friendJoined) {
     if (companion.following) {
       if (!clearSight(player.x, player.y - HITBOX.h / 2, companion.x, companion.y - HITBOX.h / 2)) {
-        Toast.show('상욱이가 가까이 올 때까지 기다리자.');
+        Toast.show('상욱이가 보이는 곳으로 조금 이동한 뒤 다시 물어보자.');
         return;
       }
       runScript('friend');

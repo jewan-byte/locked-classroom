@@ -288,7 +288,7 @@ function build2F() {
   northRoom(b, '컴퓨터실', 72, 8, 'lab');
   for (const ty of [5, 8, 11]) b.obj('table', 73, ty, 6, 1, ty === 5 ? { ...look('컴퓨터가 줄지어 있다. 화면 보호기에 학교 로고가 떠다닌다.'), script: 'pcEgg', prompt: '조사하기' } : {});
 
-  b.dec('bulletin', 12, 15, 3, 1, look('2학년 게시판. "기말고사 D-23"'));
+  b.dec('bulletin', 12, 15, 3, 1, { script: 'examBoard', prompt: '조사하기' });
   b.obj('trophycase', 72, 16, 3, 1, look('복도 전시장. 체육대회 트로피와 졸업생 기증 기념품들.'));
 
   // 2학년 4반 (지후네 반)
@@ -416,7 +416,7 @@ function build3F() {
     b.obj('studydesk', tx, 27, 2, 2);
   }
   southRoom(b, '문서보관실', 74, 22, 16, 9, 'carpet', 80);
-  for (const by of [22, 25, 28]) b.obj('bookshelf', 74, by, 6, 1, by === 22 ? { ...look('졸업앨범이 연도순으로 꽂혀 있다.', '…2026년 2학년 4반의 학급 앨범만 없다. 창고에 있었으니까.'), script: 'gradAlbumEgg', prompt: '조사하기' } : {});
+  for (const by of [22, 25, 28]) b.obj('bookshelf', 74, by, 6, 1, by === 22 ? { ...look('졸업앨범과 학급 앨범이 연도별로 꽂혀 있다.', '…2026년 2학년 4반의 학급 앨범만 없다. 창고에 있었으니까.'), script: 'gradAlbumEgg', prompt: '조사하기' } : {});
   b.obj('cabinet', 84, 22, 2, 1, clue('기말고사 감독표',
     '철제 서류함. 서랍마다 연도 라벨이 붙어 있다. "2026학년도 — 시험 관련"',
     '맨 위에 표 한 장. "2026학년도 2학기 기말고사 감독 배정 — 2학년 4반"',
@@ -445,7 +445,7 @@ function build3F() {
     '옥상 출입구 옆 벽. 덧칠한 페인트 밑으로 오래된 낙서가 비쳐 보인다.',
     '"너도 전학 가고 싶냐?" 날카로운 걸로 꾹꾹 눌러 긁은 글씨.',
     '그 아래, 훨씬 작고 떨리는 글씨. "미안하다. 아무것도 못 봤다고 했다. — J"',
-    '…J. 재민일까, 준호일까.'));
+    '…J. 누구의 이니셜일까.'));
   b.obj('plant', 14, 22);
   b.obj('plant', 37, 22);
   b.obj('plant', 14, 30);

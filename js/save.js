@@ -53,6 +53,33 @@ function relocateIfBlocked() {
   return true;
 }
 
+// 이어하기와 장 선택을 각각 검증해 한 기록의 손상이 다른 기록으로 번지지 않게 한다.
+function validStoryRecord(s) {
+  const obj = v => v && typeof v === 'object' && !Array.isArray(v);
+  if (!obj(s) || !obj(s.flags) || !obj(s.route) || !obj(s.route.heart)) return false;
+  const f = s.flags, r = s.route;
+  if (!Array.isArray(s.clues) || !s.clues.every(v => typeof v === 'string')) return false;
+  if (![r.evidence, r.rumor, r.heart.dad, r.heart.suah, r.heart.jaemin].every(Number.isFinite)) return false;
+  if (typeof f.talkedDad !== 'boolean' || typeof f.afterSchool !== 'boolean') return false;
+  if (![null, undefined, 'suah', 'gyogam'].includes(f.memory) ||
+      ![null, undefined, 'public', 'private', 'dad'].includes(f.finalChoice) ||
+      ![undefined, 'gone', ...Object.keys(DAD_SPOTS)].includes(f.dadAt)) return false;
+  return [f,r,r.heart].every(part => !Object.hasOwn(part, '__proto__')) &&
+    Object.entries(f).every(([key,v]) => {
+      if (['memory','finalChoice','dadAt'].includes(key)) return true;
+      if (['breakfastSkips','ending','lockPokes','clockLooks'].includes(key)) return Number.isInteger(v);
+      return typeof v === 'boolean';
+    });
+}
+
+function validPosition(p) {
+  if (!p || !['number','string'].includes(typeof p.floor) || !Object.hasOwn(FLOORS, p.floor)) return false;
+  const map = FLOORS[p.floor].map;
+  return p.floor === map.n && ['up','down','left','right'].includes(p.dir) &&
+    Number.isFinite(p.x) && Number.isFinite(p.y) && p.x >= 0 && p.y >= 0 &&
+    p.x < map.w*TILE && p.y <= map.h*TILE;
+}
+
 const Save = (() => {
   const KEY = 'locked-classroom.save.v2';   // v2: 이름·연도가 바뀌어 예전 저장과 단서 이름이 맞지 않는다   // 「혜성이 지나갔던 밤에」 저장과 섞이지 않게
   // 개발자 메뉴를 연 뒤에는 따로 저장한다 (시연·테스트가 학생의 이어하기를 덮거나 지우지 않게)
@@ -82,13 +109,14 @@ const Save = (() => {
 
   const note = document.getElementById('save-note');
   let noteTimer;
-  function notify(message) {
+  function notify(message, failed = false) {
+    note.classList.toggle("failure", failed);
     note.textContent = message;
     clearTimeout(noteTimer);
     noteTimer = setTimeout(() => { note.textContent = ''; }, 1250);
   }
 
-  function tick(force = false) {
+  function tick(force = false, silent = false) {
     if (!calm()) return false;
     const s = snapshot();
     const key = slot() + JSON.stringify({ ...s, savedAt: 0 });   // 시각만 다르면 다시 쓰지 않는다 (개발자 칸으로 바뀌면 새로 쓴다)
@@ -96,19 +124,26 @@ const Save = (() => {
     try {
       localStorage.setItem(slot(), JSON.stringify(s));
       last = key;
-      if (force) notify(devUnlocked ? '✓ 저장 완료 (개발자 저장)' : '✓ 저장 완료');
+      if (force && !silent) notify(devUnlocked ? '✓ 저장 완료 (개발자 저장)' : '✓ 저장 완료');
       return true;
     } catch (e) {
-      notify('저장 실패');
+      notify('저장 실패 · 저장 공간과 권한을 확인해 주세요.', true);
       return false;
     }
   }
   setInterval(tick, 2000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) tick(true, true);
+  });
+  addEventListener('pagehide', () => tick(false, true));
 
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(slot()));
-      return s && s.v === 1 && FLOORS[s.floor] ? s : null;
+      if (s?.v !== 1 || !validStoryRecord(s) || !validPosition(s) || !validPosition(s.companion)) return null;
+      if (typeof s.companion.visible !== 'boolean' || typeof s.companion.following !== 'boolean') return null;
+      if (s.flags.memory && s.floor !== 'p2') return null;
+      return s;
     } catch (e) {
       return null;
     }
@@ -183,9 +218,10 @@ const Progress = (() => {
     const d = JSON.parse(localStorage.getItem(KEY));
     if (d && typeof d === 'object') {
       data = {
-        endings: Array.isArray(d.endings) ? d.endings.filter(n => n >= 1 && n <= 4) : [],
-        epilogue: !!d.epilogue,
-        chapters: d.chapters && typeof d.chapters === 'object' ? d.chapters : {},
+        endings: Array.isArray(d.endings) ? d.endings.filter(n => Number.isInteger(n) && n >= 1 && n <= 4) : [],
+        epilogue: d.epilogue === true,
+        chapters: Object.fromEntries(Object.entries(d.chapters || {}).filter(([n,c]) =>
+          /^[1-4]$/.test(n) && validStoryRecord(c))),
       };
     }
   } catch (e) { /* 기록 없음 */ }
@@ -208,6 +244,7 @@ const Progress = (() => {
 
   function ending(n, epilogue) {
     if (devUnlocked) return;
+    const previous = { endings: [...data.endings], epilogue: data.epilogue };
     const added = [];
     if (!data.endings.includes(n)) {
       data.endings.push(n);
@@ -217,7 +254,9 @@ const Progress = (() => {
       data.epilogue = true;
       added.push('에필로그 「' + EPILOGUE.name + '」');
     }
-    return { added, saved: write() };
+    const saved = write();
+    if (!saved) Object.assign(data, previous);
+    return { added, saved };
   }
 
   // 장 고르기: 그 장에 들어선 순간의 상태로 되돌린다 (위치·화면은 장 시작 스크립트가 맞춘다)

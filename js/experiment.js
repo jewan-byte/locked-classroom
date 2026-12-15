@@ -10,7 +10,9 @@
 
 const EX_ACTIONS = ['관찰', '단서 제시', '추리', '반박'];
 const MAX_MIND = 5;
-const rebutTop = (pick, length) => Math.max(0, Math.min(pick - 3, length - 7));
+const rebutTop = (pick, length) => Controls.mode === 'touch'
+  ? Math.max(0, Math.min(pick - 1, length - 4))
+  : Math.max(0, Math.min(pick - 3, length - 7));
 const WORD_FONT = '10px Galmuri9';
 
 // 화면 배치 (게임 픽셀)
@@ -38,7 +40,7 @@ const MINIGAMES = {
     const W = 282, H = 142;
     const ROUNDS = [
       { say: '"쪽지? 그런 건 처음 본다."', ok: ['쪽지 원본'], why: '뒷면에 "— 허진"이라고 직접 써 놓으셨잖아요.' },
-      { say: '"뒷면 글씨가 내 거라는 증거라도 있나?"', ok: ['기념식 방명록'], why: '그저께 이 체육관 방명록에 쓰신 서명과 같은 손이에요.' },
+      { say: '"뒷면 글씨가 내 거라는 증거라도 있나?"', ok: ['기념식 방명록'], why: '그저께 이 체육관 방명록에 쓰신 서명과 같은 사람이 쓴 글씨예요.' },
       { say: '"정재민은 폭력 학생이었어. 기록에 남아 있다."', ok: ['기말고사 감독표', '모순: 감독석의 담임'], why: '그 시각은 3교시 시험 중이었어요. 정재민 씨는 교실에 있었어요.' },
       { say: '"우리 아버지가 학교 일에 무슨 상관이야?"', ok: ['모순: 그날 저녁의 손님'], why: '그 기록은 운영위원장님, 당신 아버지가 불러 준 대로 쓰인 거예요.' },
     ];
@@ -93,7 +95,7 @@ const MINIGAMES = {
         for (let i = 0; i < ROUNDS.length; i++) rect(g, ox + W - 50 + i * 11, oy + 38, 8, 8, i < m.round ? '#5fdc7a' : '#2a3448');
         // 단서 목록
         const L = list(), top = rebutTop(m.pick, L.length);
-        L.slice(top, top + 7).forEach((c, i) => {
+        if (Controls.mode !== 'touch') L.slice(top, top + 7).forEach((c, i) => {
           const sel = top + i === m.pick, y = oy + 44 + i * 12;
           if (sel) rect(g, ox + 6, y - 6, 200, 12, '#20304c');
           g.fillStyle = sel ? '#ffe066' : '#8fa6c8';
@@ -160,7 +162,7 @@ const MINIGAMES = {
           return {
             dmg: 50, solved: true,
             pages: [
-              '세 글자 모두, 방명록의 서명과 같은 손이다.',
+              '세 부분 모두, 방명록에 서명한 사람의 글씨다.',
               { who: ME, text: '쪽지 앞면의 답은 선생님 글씨. 뒷면의 "안 하면 알지?"는 허진 글씨예요.' },
               { who: ME, text: '선생님이 먼저 보여 준 거라면, 허진이 왜 뒷면에 협박을 써야 했어요?' },
               '주장의 신뢰도가 크게 무너졌다!',
@@ -963,6 +965,20 @@ const Experiment = (() => {
 
   let st = null, resolve = null, portrait = null;
 
+  const touchRows = document.createElement('div');
+  touchRows.className = 'ex-rebut-list';
+  el.append(touchRows);
+  function drawTouchRows(container, list, selected, top, used) {
+    container.replaceChildren();
+    for (let i = top; i < Math.min(top + 4, list.length); i++) {
+      const row = document.createElement('div');
+      row.textContent = (i === selected ? '▸ ' : '') + list[i].name;
+      row.dataset.clue = i;
+      row.classList.toggle('sel', i === selected);
+      if (used?.has(list[i].name)) row.classList.add('used');
+      container.append(row);
+    }
+  }
   const roundLabel = el.querySelector('.ex-round');
   const confirmButton = el.querySelector('.ex-pad [data-duel="interact"]');
   // 일반 수첩과 달리 대결에서는 선택과 제출을 분리한다.
@@ -974,13 +990,22 @@ const Experiment = (() => {
       tapped.add(button.dataset.duel);
       return;
     }
+    if (st.mode === 'text' && Controls.mode === 'touch') {
+      e.preventDefault();
+      tapped.add('interact');
+      return;
+    }
     const action = e.target.closest('.ex-actions li');
     if (action && st.mode === 'menu') {
       st.menu = actionItems.indexOf(action);
-      tapped.add('interact');
+      if (Controls.mode !== 'touch' && e.pointerType !== 'touch') tapped.add('interact');
     } else if (st.mode === 'clues' && e.target.dataset.clue !== undefined) {
       st.clueIndex = Number(e.target.dataset.clue);
     } else if (st.mode === 'mini' && st.data.mini === 'rebut') {
+      if (Controls.mode === 'touch') {
+        if (e.target.dataset.clue !== undefined) st.mini.pick = Number(e.target.dataset.clue);
+        return;
+      }
       // 캔버스의 단서 7줄. 그리기와 같은 스크롤 기준을 쓴다.
       const r = el.getBoundingClientRect();
       const x = (e.clientX - r.left) * 320 / r.width;
@@ -1205,7 +1230,7 @@ const Experiment = (() => {
   function render() {
     // 선택이 같으면 단서 DOM을 그대로 두어 터치 도중 행이 사라지지 않게 한다.
     const key = [st.mode, st.menu, st.clueIndex, st.page, Math.floor(st.shown),
-      st.mini?.round, st.cred, st.mind, Controls.mode].join(':');
+      st.mini?.round, st.mini?.pick, st.cred, st.mind, Controls.mode].join(':');
     if (st.renderKey === key && st.renderPages === st.pages) return;
     st.renderKey = key;
     st.renderPages = st.pages;
@@ -1216,6 +1241,13 @@ const Experiment = (() => {
       li.classList.toggle('ready', i === 3 && st.cred <= 0);
     });
 
+    const touch = Controls.mode === 'touch';
+    const rebut = st.mode === 'mini' && st.data.mini === 'rebut';
+    touchRows.replaceChildren();
+    if (touch && rebut) {
+      const list = foundClues();
+      drawTouchRows(touchRows, list, st.mini.pick, rebutTop(st.mini.pick, list.length));
+    }
     if (st.mode === 'text') {
       const p = st.pages[st.page];
       const who = typeof p === 'string' ? '' : p.who;
@@ -1224,24 +1256,28 @@ const Experiment = (() => {
       textEl.append(pageText(p).slice(0, Math.floor(st.shown)));
     } else if (st.mode === 'clues') {
       const list = foundClues();
-      const top = Math.max(0, Math.min(st.clueIndex - 2, list.length - 6));
-      textEl.innerHTML = '';
-      textEl.append(Object.assign(document.createElement('b'), { textContent: '어떤 단서를 제시할까?' }));
-      list.slice(top, top + 6).forEach((c, i) => {
-        const sel = top + i === st.clueIndex;
-        const line = Object.assign(document.createElement('div'), { textContent: (sel ? '▸ ' : '  ') + c.name });
-        line.dataset.clue = top + i;
-        if (sel) line.className = 'sel';
-        if (st.used.has(c.name)) line.classList.add('used');
-        textEl.append(line);
-      });
+      if (touch) {
+        const top = Math.max(0, Math.min(st.clueIndex - 1, list.length - 4));
+        drawTouchRows(textEl, list, st.clueIndex, top, st.used);
+      } else {
+        const top = Math.max(0, Math.min(st.clueIndex - 2, list.length - 6));
+        textEl.innerHTML = '';
+        textEl.append(Object.assign(document.createElement('b'), { textContent: '어떤 단서를 제시할까?' }));
+        list.slice(top, top + 6).forEach((c, i) => {
+          const sel = top + i === st.clueIndex;
+          const line = Object.assign(document.createElement('div'), { textContent: (sel ? '▸ ' : '  ') + c.name });
+          line.dataset.clue = top + i;
+          if (sel) line.className = 'sel';
+          if (st.used.has(c.name)) line.classList.add('used');
+          textEl.append(line);
+        });
+      }
     } else if (st.mode === 'menu') {
       setText(textEl, ['주장을 자세히 살펴본다.', '수첩의 단서를 들이민다.', '단서를 맞춰 직접 풀어 본다.', '주장을 정면으로 무너뜨린다.'][st.menu]);
     } else {
       setText(textEl, '');
     }
 
-    const touch = Controls.mode === 'touch';
     el.dataset.mode = st.mode;
     if (st.mode === 'over') {
       el.querySelectorAll('.ex-over button').forEach((b,i) => b.classList.toggle('selected', i === st.menu));
@@ -1258,9 +1294,14 @@ const Experiment = (() => {
       ? ({ rebut: '단서 선택 후 확인', handwriting: '←→ 견본 변경 후 확인',
           timetable: '방향키로 선택 후 확인', acrostic: '←→ 읽는 법 · ↑↓ 순서' })[st.data.mini]
       : st.data.miniHelp;
+    if (touch && (rebut || st.mode === 'clues')) {
+      const clues = foundClues(), index = rebut ? st.mini.pick : st.clueIndex;
+      setText(help, `${index+1}/${clues.length} · ${clues[index]?.name || ''} · ${rebut ? '확인' : '제시'}`);
+      return;
+    }
     setText(help, {
       text: touch ? '다음으로 넘기기' : 'F : 넘기기',
-      menu: st.mind <= 2 ? `[관찰]은 정신력이 줄지 않는다 — 힌트가 나온다` : touch ? '행동을 직접 누르거나 ↑↓로 선택' : 'W/S : 고르기  ·  F : 선택',
+      menu: touch ? '행동을 고른 뒤 선택 버튼을 누르세요' : st.mind <= 2 ? `[관찰]은 정신력이 줄지 않는다 — 힌트가 나온다` : 'W/S : 고르기  ·  F : 선택',
       clues: touch ? '단서를 누른 뒤 제시' : 'W/S : 고르기  ·  F : 제시  ·  Esc : 뒤로',
       mini: `${st.data.title} — ${miniHelp}`,
     }[st.mode]);
