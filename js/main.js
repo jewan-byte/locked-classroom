@@ -893,7 +893,8 @@ function draw() {
   g.fillStyle = '#000';
   g.fillRect(0, 0, VIEW_W, VIEW_H);
   // 버스 창밖 풍경 (맵 그림의 창문이 뚫려 있어서 뒤에 깔린다)
-  if (floor.map.scenery !== null) drawScenery(g, -camX, floor.map.scenery * TILE - camY, mapW, 2 * TILE, time);
+  // 버스 몸체(양 끝 두 칸 벽 안쪽)에서만: 넓은 화면에서 풍경이 버스 밖으로 삐져나오지 않게
+  if (floor.map.scenery !== null) drawScenery(g, 2 * TILE - camX, floor.map.scenery * TILE - camY, mapW - 4 * TILE, 2 * TILE, time);
   if (floor.map.night && floor.map.night.sky) drawStars(camX, camY);
   g.drawImage(floor.canvas, -camX, -camY);
 
@@ -941,6 +942,8 @@ function draw() {
   const walkAnim = player.scriptAnim || (player.moving ? player.anim : 0);
   const frame = walkAnim ? Math.floor(walkAnim / FRAME_TIME) % 4 : 0;
   if (exam && flags.memory === 'suah') drawables.push({base: py, draw: () => seated(playerFrames.up[0], px, py)});
+  // 버스 창가 자리(BUS_SEAT 13.5, 4.95 = 216, 79px)에서는 다른 승객처럼 좌석에 앉아 오른쪽(진행 방향)을 본다. 윗몸 19줄만, 좌석이 허리를 가린다
+  else if (floor.map.n === 'bus' && !player.moving && px === 216 && py === 79) drawables.push({base: py, draw: () => g.drawImage(playerFrames.right[0], 0, 0, 16, 19, px - 8 - camX, py - 27 - camY, 16, 19)});
   else drawables.push({ base: py, draw: () => g.drawImage(playerFrames[player.dir][frame], px - 8 - camX, py - 22 - camY) });
   for (const a of actors) {
     if (a.floor !== floor.map.n) continue;

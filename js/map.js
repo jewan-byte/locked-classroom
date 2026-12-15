@@ -596,7 +596,7 @@ function buildBus() {
 
   // 승객은 좌석보다 먼저 넣어야 좌석이 하반신을 가려서 앉은 것처럼 보인다
   const seat = (x, y, who) => {
-    if (who) b.obj('npc', x, y, 1, 1, { who, dir: 'right' });
+    if (who) b.obj('npc', x, y, 1, 1, { who, dir: 'right', seated: true });
     b.obj('busseat', x, y);
   };
   for (const [x, who] of [[3], [5, 'student2'], [7], [9, 'student1'], [11], [13], [15], [17, 'student3'], [19], [21], [23]]) seat(x, 4, who);

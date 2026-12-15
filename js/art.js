@@ -1423,12 +1423,18 @@ Object.assign(DECO_ART, {
 
 Object.assign(OBJ_ART, {
   // NPC (o.who = PEOPLE 이름, o.dir = 보는 방향)
+  // o.seated: 앉은 승객. 다리 없이 윗몸 18줄만, 조금 낮춰 좌석 쿠션 위에 엉덩이가 오게
   npc: {
-    up: 8,
+    up: 12,
     draw(g, w, h, o) {
       const who = PEOPLE[o.who];
       g.save();
-      g.translate(0, -7);
+      if (o.seated) {
+        g.beginPath();
+        g.rect(0, -12, 16, 18);
+        g.clip();
+        g.translate(0, -12);
+      } else g.translate(0, -7);
       if (o.dir === 'right') {
         g.translate(16, 0);
         g.scale(-1, 1);
