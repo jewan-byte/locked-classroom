@@ -543,7 +543,7 @@ function buildHome() {
   b.obj('wardrobe', 10, 4, 2, 1);
   b.obj('bookshelf', 2, 10, 3, 1, look('만화책 사이에 낡은 비디오 게임 케이스가 하나 끼어 있다.', '"CLASS X". 아빠가 중학생 때 하던 추리 게임이다.', '케이스 안쪽에 볼펜 글씨. "준호에게 — 생일 축하한다. J"', '뒷면 구석에는 제작자 사인이 새겨져 있다. "CJW"'));
   b.obj('plant', 11, 11);
-  b.carve(12, 9, 2, 2, 'door');
+  b.carve(12, 9, 2, 2, 'wood');   // 방과 방 사이 통로는 같은 마루로 (문턱 무늬가 따로 놀지 않게)
 
   // 거실 + 부엌
   b.room('거실', 14, 4, 16, 12, 'wood');
@@ -570,14 +570,14 @@ function buildHome() {
 
   // 안방 (아빠 방): 거실 오른쪽 문으로 이어진다
   b.room('안방', 32, 7, 6, 7, 'wood');
-  b.carve(30, 10, 2, 2, 'door');
+  b.carve(30, 10, 2, 2, 'wood');
   b.obj('bed', 36, 7, 2, 3);
   b.obj('wardrobe', 32, 7, 2, 1, look('아빠 옷장. 맨 안쪽에 오래된 양복이 한 벌 걸려 있다.'));
   b.dec('window', 34, 5, 2, 2);
   b.obj('plant', 32, 13);
 
   // 현관 (아래로 나가면 등교)
-  b.carve(19, 16, 2, 2, 'door');
+  b.carve(19, 16, 2, 2, 'wood');
   b.room('현관', 17, 18, 6, 3, 'hall');
   b.obj('shoelocker', 17, 18, 2, 1);
   b.dec('mat', 18, 19, 4, 2);

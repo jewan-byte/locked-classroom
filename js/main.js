@@ -82,17 +82,31 @@ function fit() {
   const touch = stage.classList.contains('mobile');
   const wide = !stage.classList.contains('duel') && (!touch || innerHeight >= 540);
   const ratio = innerWidth / Math.max(innerHeight, 1);
-  VIEW_W = wide ? 2 * Math.round(Math.max(320, Math.min(touch ? 432 : 672, ratio * VIEW_H)) / 2) : 320;   // 짝수 너비
+  // PC: 게임 한 픽셀이 화면의 정수 개 픽셀이 되도록 배율을 맞춘다 (배율이 5.4배처럼 끊기지 않으면
+  // 어떤 줄은 5칸, 어떤 줄은 6칸이 되어 테두리 두께가 들쭉날쭉하고 잘린 듯 보인다). 남는 가장자리는 검은 여백.
+  const dpr = window.devicePixelRatio || 1;
+  const sDev = Math.floor(Math.min((innerHeight - dock) * dpr / VIEW_H, innerWidth * dpr / 320));
+  const crisp = !touch && sDev >= 2;
+  let s;
+  if (crisp) {
+    s = sDev / dpr;
+    VIEW_W = wide ? 2 * Math.floor(Math.max(320, Math.min(672, innerWidth / s)) / 2) : 320;   // 짝수 너비
+  } else {
+    VIEW_W = wide ? 2 * Math.round(Math.max(320, Math.min(touch ? 432 : 672, ratio * VIEW_H)) / 2) : 320;
+    s = Math.max(0.5, Math.min(innerWidth / VIEW_W, (innerHeight - dock) / VIEW_H));
+  }
   if (canvas.width !== VIEW_W) {
     canvas.width = VIEW_W;
     g.imageSmoothingEnabled = false;
     nightLayer.width = VIEW_W;
     if (FullMap.isOpen) FullMap.open(floor);
   }
-  const s = Math.max(0.5, Math.min(innerWidth / VIEW_W, (innerHeight - dock) / VIEW_H));
-  const fill = wide && !touch && ratio >= 320 / VIEW_H && ratio <= 672 / VIEW_H;
-  stage.style.width = (fill ? innerWidth : Math.floor(VIEW_W * s)) + 'px';
-  stage.style.height = (fill ? innerHeight : Math.floor(VIEW_H * s)) + 'px';
+  stage.style.width = (crisp ? VIEW_W * s : Math.floor(VIEW_W * s)) + 'px';
+  stage.style.height = (crisp ? VIEW_H * s : Math.floor(VIEW_H * s)) + 'px';
+  // 가운데 정렬이 반 픽셀에 걸리지 않게 화면 픽셀 단위로 맞춘다
+  const snap = (free) => crisp ? (Math.floor(free / 2 * dpr) / dpr - free / 2) + 'px' : '';
+  stage.style.left = snap(innerWidth - VIEW_W * s);
+  stage.style.top = stage.classList.contains('mobile') ? '' : snap(innerHeight - dock - VIEW_H * s);
   stage.style.setProperty('--s', s);
 }
 addEventListener('resize', fit);
@@ -912,7 +926,7 @@ function draw() {
     rect(g, X-11, Y-16, 22, 9, '#815532');
     rect(g, X-11, Y-16, 22, 7, '#c99660');
     rect(g, X+3, Y-15, 6, 5, '#f8eed2');
-    g.drawImage(frame, 0, 0, 16, 18, X-8, Y-15, 16, 15);
+    g.drawImage(frame, 0, 0, 16, 15, X-8, Y-15, 16, 15);   // 줄이지 않고 윗몸 15줄만 (18줄을 15줄로 줄이면 줄이 빠져 얼굴이 깨진다)
     rect(g, X-5, Y-3, 10, 3, '#566273');
     rect(g, X-5, Y-3, 10, 1, '#94a1ab');
   }
