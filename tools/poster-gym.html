@@ -313,20 +313,41 @@ function brows(o, facing) {
 brows(L, 'right');
 brows(Rr, 'left');
 
-// 눈빛 번개: 눈 앞에서 위로 솟아 뾰족한 꼭짓점을 찍고 상대 쪽으로 내려오는 산 모양 세 줄 (안쪽이 작고 바깥이 크다)
+// 눈빛 번개: 양쪽 눈높이에서 가로로 뻗어 가운데로 모이는 지그재그 세 줄, 가운데서 부딪혀 스파크
+// 매끄러운 선 대신 인물처럼 픽셀(B칸) 단위 계단으로 찍는다
 const MX = W / 2, MY = L.y + 7.5 * S;
-function bolt(x0, y0, w, h, col, dir) {
-  // 꺾인 오르막 → 뾰족한 꼭짓점 → 꺾인 내리막 (dir: 1 = 오른쪽으로, -1 = 왼쪽으로)
-  const P = [[0, 0], [0.5, -1], [1, 0]];   // 꺾임 없이 일정한 ⋀ 한 번
-  g.strokeStyle = col; g.lineWidth = 5; g.lineJoin = 'miter'; g.miterLimit = 10;
-  g.beginPath();
-  P.forEach(([u, v], i) => { const x = x0 + dir * u * w, y = y0 + v * h; i ? g.lineTo(x, y) : g.moveTo(x, y); });
-  g.stroke();
+const B = 6;
+const cell = (x, y, c) => R(Math.round(x / B) * B, Math.round(y / B) * B, B, B, c);
+function seg(x0, y0, x1, y1, c) {
+  const n = Math.max(1, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / B));
+  for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; cell(x, y, c); cell(x, y + B, c); }   // 2칸 두께
 }
-for (let k = 0; k < 3; k++) {                    // 같은 모양 세 줄을 아래로 겹쳐 쌓는다
-  bolt(L.x + L.w - S * 2 + 8, MY - 14 + k * 16, 104, 50, '#ffd84a', 1);
-  bolt(Rr.x + S * 2 - 8, MY - 14 + k * 16, 104, 50, '#ff5a46', -1);
+function bolt(xs, ys, xe, ye, col) {
+  const N = Math.max(2, Math.round(Math.abs(xe - xs) / (B * 3.5)));   // 이빨 간격 일정, 뾰족하게
+  let px = xs, py = ys;
+  for (let i = 1; i <= N; i++) {
+    const t = i / N;
+    const x = xs + (xe - xs) * t;
+    const y = ys + (ye - ys) * t + (i === N ? 0 : (i % 2 ? -2 : 2) * B);
+    seg(px, py, x, y, col);
+    px = x; py = y;
+  }
 }
+const EX1 = L.x + L.w - S * 2 + 8, EX2 = Rr.x + S * 2 - 8;   // 눈 바로 앞
+for (const k of [-1, 0, 1]) {                                 // 눈 쪽은 벌어지고 가운데로 모인다
+  bolt(EX1, MY + k * 6 * B, MX - 5 * B, MY + k * 4 * B, '#ffd84a');
+  bolt(EX2, MY + k * 6 * B, MX + 5 * B, MY + k * 4 * B, '#ff5a46');
+}
+// 가운데 충돌: 픽셀 ✦ + 사방으로 튀는 점
+const cx0 = Math.round(MX / B) * B, cy0 = Math.round(MY / B) * B;
+const at = (i, j, c) => R(cx0 + i * B - B / 2, cy0 + j * B - B / 2, B, B, c);
+for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) at(i, j, Math.abs(i) + Math.abs(j) === 2 ? '#fff3a0' : '#ffffff');
+for (let d = 2; d <= 7; d++) { const c = d > 4 ? '#fff3a0' : '#fff'; at(d, 0, c); at(-d, 0, c); }
+for (let d = 2; d <= 6; d++) { const c = d > 3 ? '#fff3a0' : '#fff'; at(0, d, c); at(0, -d, c); }
+for (let d = 2; d <= 3; d++) for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) at(a * d, b * d, d > 2 ? '#ffe27a' : '#fff3a0');
+[[-7, -4, '#fff'], [6, -5, '#ffe27a'], [-5, 5, '#ff8a5a'], [7, 4, '#fff'], [-9, 1, '#ffe27a'], [9, -2, '#ff8a5a'],
+ [2, -7, '#fff'], [-3, 7, '#ffe27a'], [4, 6, '#fff'], [-6, -7, '#ff8a5a'], [3, -3, '#fff3a0'], [-3, -2, '#fff3a0']]
+  .forEach(([i, j, c]) => at(i, j, c));
 
 // 바닥에 떨어진 쪽지 한 장 (두 사람 사이)
 g.save();
