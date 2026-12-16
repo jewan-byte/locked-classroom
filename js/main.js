@@ -68,7 +68,7 @@ function drawRail({t,back}) {
     box(x-34,42,68,71,'#ffe2ae');
     box(x-30,46,60,65,x===52?'#b58163':'#312d40');
     box(x-40,111,80,6,'#d2b69a');
-    MapText.label(x===52?'공동체실':'잠긴 교실',x+offset,24,75,16,'#fff1cf','#201d2a');
+    MapText.label(x===52?'다목적교실2':'탈의실',x+offset,24,75,16,'#fff1cf','#201d2a');
   }
   box(-offset,157,VIEW_W,83,'#784e43');
   box(-offset,163,VIEW_W,77,'#c58155');
@@ -411,7 +411,7 @@ const KEYWORDS = [
   '앨범 내 얼굴 뒤', '얼굴 파인 사진', '파인 사진', '학급 앨범', '졸업앨범', '명렬표',
   '쪽지', '감독표', '방명록', '생활기록부', '활동 보고서', '사연', '감사패', '익명 게시판',
   '정재민', '허진', '권도윤', '허승원', '운영위원장',
-  '잠긴 교실', '자료실', '방송실', '행정실', '열쇠함', '교무실', '체육관', '공동체실 창문', '창고 창문',
+  '잠긴 교실', '자료실', '방송실', '행정실', '열쇠함', '교무실', '체육관', '다목적교실2 창문', '탈의실 창문',
   '12월 15일', '12월 16일', '12월 18일', '10시 55분', '기념식',
 ].sort((a, b) => b.length - a.length);
 const KEYWORD_RE = new RegExp(KEYWORDS.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
@@ -1017,14 +1017,21 @@ function draw() {
   // 사물과 캐릭터를 발밑(y) 기준으로 정렬해 앞뒤를 맞춘다
   const drawables = [];
   const exam = floor.map.n === 'p2' && actors.some(a => a.seated);
-  function seated(frame, x, y) {
+  // 기억 속 교실은 쉬는 시간과 시험 중 모두 책상을 학생보다 먼저 그린다.
+  function drawExamDesk(x, y) {
     const X = x - camX, Y = y - camY;
     rect(g, X-11, Y-16, 22, 9, '#815532');
     rect(g, X-11, Y-16, 22, 7, '#c99660');
     rect(g, X+3, Y-15, 6, 5, '#f8eed2');
-    g.drawImage(frame, 0, 0, 16, 15, X-8, Y-15, 16, 15);   // 줄이지 않고 윗몸 15줄만 (18줄을 15줄로 줄이면 줄이 빠져 얼굴이 깨진다)
-    rect(g, X-5, Y-3, 10, 3, '#566273');
-    rect(g, X-5, Y-3, 10, 1, '#94a1ab');
+  }
+  function seated(frame, x, y) {
+    drawExamDesk(x, y);
+    drawables.push({ base: y, draw: () => {
+      const X = x - camX, Y = y - camY;
+      g.drawImage(frame, 0, 0, 16, 15, X-8, Y-15, 16, 15);   // 얼굴이 깨지지 않도록 윗몸 15줄만 원본 크기로 그린다.
+      rect(g, X-5, Y-3, 10, 3, '#566273');
+      rect(g, X-5, Y-3, 10, 1, '#94a1ab');
+    } });
   }
   if (flags.clubRoom && floor.map.n === 3) {
     for (const x of [113,116,119,122]) for (const y of [5,7,11]) {
@@ -1038,12 +1045,13 @@ function draw() {
     const sx = p.x * TILE - camX, sy = p.y * TILE - p.up - camY;
     if (sx > VIEW_W || sy > VIEW_H || sx + p.canvas.width < 0 || sy + p.canvas.height < 0) continue;
     const s = lit && lit.prop === p ? lit : null;
-    drawables.push({ base: (p.y + p.h) * TILE, draw: () => (s ? drawLit(s, sx, sy) : g.drawImage(p.canvas, sx, sy)) });
+    const base = floor.map.n === 'p2' && p.type === 'desk' ? -1 : (p.y + p.h) * TILE;
+    drawables.push({ base, draw: () => (s ? drawLit(s, sx, sy) : g.drawImage(p.canvas, sx, sy)) });
   }
   // 컷신에서 걷게 할 땐 scriptAnim (story.js 의 walkActor)
   const walkAnim = player.scriptAnim || (player.moving ? player.anim : 0);
   const frame = walkAnim ? Math.floor(walkAnim / FRAME_TIME) % 4 : 0;
-  if (exam && flags.memory === 'suah') drawables.push({base: py, draw: () => seated(playerFrames.up[0], px, py)});
+  if (exam && flags.memory === 'suah') seated(playerFrames.up[0], px, py);
   // 버스 창가 자리(BUS_SEAT 13.5, 4.95 = 216, 79px)에서는 다른 승객처럼 좌석에 앉아 오른쪽(진행 방향)을 본다. 윗몸 19줄만, 좌석이 허리를 가린다
   else if (floor.map.n === 'bus' && !player.moving && px === 216 && py === 79) drawables.push({base: py, draw: () => g.drawImage(playerFrames.right[0], 0, 0, 16, 19, px - 8 - camX, py - 27 - camY, 16, 19)});
   else drawables.push({ base: py, draw: () => g.drawImage(playerFrames[player.dir][frame], px - 8 - camX, py - 22 - camY) });
@@ -1051,7 +1059,7 @@ function draw() {
     if (a.floor !== floor.map.n) continue;
     const ax = Math.round(a.x), ay = Math.round(a.y);
     const af = a.moving ? Math.floor(a.anim / FRAME_TIME) % 4 : 0;
-    if (a.seated) drawables.push({base: ay, draw: () => seated(a.frames.up[0], ax, ay)});
+    if (a.seated) seated(a.frames.up[0], ax, ay);
     else drawables.push({ base: ay, draw: () => g.drawImage(a.frames[a.dir][af], ax - 8 - camX, ay - 22 - camY) });
   }
   if (companion.visible && companion.floor === floor.map.n) {
@@ -1062,7 +1070,7 @@ function draw() {
   }
   drawables.sort((a, b) => a.base - b.base);
   for (const d of drawables) d.draw();
-  // 어두운 방 (잠긴 창고): 그 방 안에 있지 않으면 까맣게 가린다
+  // 어두운 방 (잠긴 탈의실): 그 방 안에 있지 않으면 까맣게 가린다
   for (const r of floor.map.regions) {
     if (!r.dark || r === currentRegion) continue;
     // 안쪽 벽에 붙은 단서 대신 바깥에서 보이는 빈 벽면을 그린다.

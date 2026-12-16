@@ -149,7 +149,7 @@ const FullMap = (() => {
     const fit = Math.max(1, Math.min((VIEW_W - 24) / map.w, (VIEW_H - 44) / map.h));
     const s = fit >= 2 ? Math.floor(fit) : fit;   // 정수 배율이어야 지도 칸 두께가 고르다
     const w = map.w * s, h = map.h * s;
-    return { s, x0: (VIEW_W - w) >> 1, y0: 24 + ((VIEW_H - 32 - h) >> 1), w, h };
+    return { flip: [2,3,4].includes(map.n), s, x0: (VIEW_W - w) >> 1, y0: 24 + ((VIEW_H - 32 - h) >> 1), w, h };
   }
 
   function open(floor) {
@@ -167,10 +167,10 @@ const FullMap = (() => {
     const splits = {
       '교사 휴게실(여)':['교사휴게실','(여)'], '교사 휴게실(남)':['교사휴게실','(남)'],
       '교직원 휴게실(여)':['교직원','휴게실(여)'], '교직원 휴게실(남)':['교직원','휴게실(남)'],
-      '학부모자치실':['학부모','자치실'], '수학교과교실':['수학교과','교실'],
-      '창의인재교실':['창의인재','교실'], '무한상상실':['무한','상상실'],
+      '학생자치실':['학생','자치실'], '수학교과교실':['수학교과','교실'],
+      '다목적교실1':['다목적','교실1'], '다목적교실2':['다목적','교실2'], '무한상상실':['무한','상상실'],
       '제1연구실(교무실)':['제1연구실','(교무실)'], '진로진학상담실':['진로진학','상담실'],
-      '프레스트 하모니':['프레스트','하모니'], '프레스트 라운지':['프레스트','라운지'],
+      '포레스트 하모니':['포레스트','하모니'], '포레스트 라운지':['포레스트','라운지'],
       '여교사 휴게실':['여교사','휴게실'], 'Wee 클래스':['Wee','클래스'],
       '학습자료실':['학습','자료실'], '여직원 화장실':['여직원','화장실'],
       '남직원 화장실':['남직원','화장실'], '무한상상교실':['무한상상','교실'],
@@ -185,7 +185,8 @@ const FullMap = (() => {
       const span = document.createElement('span');
       const lines = splits[r.name] || [r.name];
       const x = layout.x0 + (r.x + r.w / 2) * layout.s;
-      const cy = layout.y0 + (r.y + r.h / 2) * layout.s;
+      const center = (r.y + r.h / 2) * layout.s;
+      const cy = layout.y0 + (layout.flip ? layout.h - center : center);
       const size = Math.min(5.6, layout.s * 2.1, (r.w+1.6)*layout.s/Math.max(...lines.map(l=>l.length)));
       const w = Math.max(...lines.map(l=>l.length)) * size + 1;
       const h = lines.length * size * 1.1;
@@ -216,6 +217,12 @@ const FullMap = (() => {
     g.fillRect(0, 0, VIEW_W, VIEW_H);
     rect(g, L.x0 - 2, L.y0 - 2, L.w + 4, L.h + 4, '#fff');
     rect(g, L.x0 - 1, L.y0 - 1, L.w + 2, L.h + 2, '#000');
+    // 층별 안내도의 위아래 방향에 맞춰 방과 두 위치 표시를 함께 변환한다.
+    g.save();
+    if (L.flip) {
+      g.translate(0, 2 * L.y0 + L.h);
+      g.scale(1, -1);
+    }
     g.drawImage(floor.mini, L.x0, L.y0, L.w, L.h);
     hideDarkRooms(g, floor, L.x0, L.y0, L.s);
     const goal = typeof mapMarker === 'function' ? mapMarker() : null;
@@ -225,6 +232,7 @@ const FullMap = (() => {
       rect(g, gx - 2, gy - 2, 5, 5, '#ffd84a');
     }
     if (showPlayer) drawPlayerDot(g, Math.round(L.x0 + player.x / TILE * L.s), Math.round(L.y0 + (player.y - 4) / TILE * L.s), time);
+    g.restore();
   }
 
   return { open, close, draw, move, get isOpen() { return layout !== null; } };

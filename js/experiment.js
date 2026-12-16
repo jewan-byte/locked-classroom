@@ -39,10 +39,10 @@ const MINIGAMES = {
   rebut: (() => {
     const W = 282, H = 142;
     const ROUNDS = [
-      { say: '"쪽지? 그런 건 처음 본다."', ok: ['쪽지 원본'], why: '뒷면에 "— 허진"이라고 직접 써 놓으셨잖아요.' },
+      { say: '"그 낙서 한 장으로 날 잡겠다고?"', ok: ['쪽지 원본'], why: '뒷면에 "— 허진"이라고 직접 써 놓으셨잖아요.' },
       { say: '"뒷면 글씨가 내 거라는 증거라도 있나?"', ok: ['기념식 방명록'], why: '그저께 이 체육관 방명록에 쓰신 서명과 같은 사람이 쓴 글씨예요.' },
-      { say: '"정재민은 폭력 학생이었어. 기록에 남아 있다."', ok: ['기말고사 감독표'], why: '감독 일지에는 결시도 중도 퇴실도 없어요. 정재민 씨는 시험 중이었어요.' },
-      { say: '"우리 아버지가 학교 일에 무슨 상관이야?"', ok: ['교감의 자백'], why: '교감 선생님이 인정했어요. 당신 아버지가 거짓 기록을 지시했다고요.' },
+      { say: '"정재민? 폭력으로 찍힌 애 말을 믿어?"', ok: ['기말고사 감독표'], why: '감독 일지에는 결시도 중도 퇴실도 없어요. 정재민 씨는 시험 중이었어요.' },
+      { say: '"감히 우리 아버지까지 물고 늘어져?"', ok: ['교감의 자백'], why: '교감 선생님이 인정했어요. 당신 아버지가 거짓 기록을 지시했다고요.' },
     ];
     const list = () => CLUES.filter(c => c.found);
 
@@ -135,6 +135,26 @@ const MINIGAMES = {
       { key: 'seok', label: '"진" — ㅈ이 X자처럼 엇갈린다' },
       { key: 'dash', label: '"—" — 끝이 갈고리처럼 꺾인다' },
     ];
+    const questions = [
+      {
+        title: '필체가 일치해도 남는 의문은?',
+        context: ['앞면은 수아의 답안, 뒷면은 허진의 지시.', '“다음 시간도 똑같이. 안 하면 알지?”'],
+        options: ['답안을 쓴 사람은 누구인가', '첫 답안도 강요로 썼는가', '다음 시험을 요구한 사람은 누구인가'],
+        answer: 1, hint: '필체로 쓴 사람은 짐작할 수 있어도, 앞면을 쓸 때의 사정까지 알 수 있을까?',
+      },
+      {
+        title: '“처음엔 자발적이었다”를 깨는 근거는?',
+        context: ['2교시 국어 시험에서 답을 넘겼다.', '첫 답안을 쓰기 전의 일을 가려내자.'],
+        options: ['쉬는 시간에 어머니 가게를 들먹인 말', '쪽지 뒷면의 “다음 시간도”라는 문구', '시험 중 창밖만 바라본 감독'],
+        answer: 0, hint: '감독의 태도나 다음 시험 지시보다 앞선 장면이 있다. 사물함 앞에서 허진이 한 말을 떠올리자.',
+      },
+      {
+        title: '두 장면을 잇는 말 “안 하면 알지?”',
+        context: ['시험 전엔 가족을 거론하며 한 위협.', '쪽지에는 그 뒤의 결과가 생략돼 있다.'],
+        options: ['두 번 모두 같은 말을 했으니 필체도 같다', '가게 얘기가 없어서 쪽지는 단순 부탁이다', '앞서 한 위협을 다시 떠올리게 한 것이다'],
+        answer: 2, hint: '같은 말이 같은 필체를 증명하지는 않는다. 수아는 이미 거절하면 어떻게 될지 들었다.',
+      },
+    ];
     const SAMPLES = ['이수아의 비교용 필기', '허진의 서명 (기념식 방명록)'];
     const sample = m => m.pick ^ (m.round % 2);
     const ROUGH = 1;   // 정답: 허진
@@ -148,25 +168,27 @@ const MINIGAMES = {
       update(m, dt) {
         m.t += dt;
         const d = (tapped.has('right') || tapped.has('down') ? 1 : 0) - (tapped.has('left') || tapped.has('up') ? 1 : 0);
+        const q = questions[m.round - ROUNDS.length];
+        const count = q ? q.options.length : 2;
         if (d) {
-          m.pick = (m.pick + d + 2) % 2;
+          m.pick = (m.pick + d + count) % count;
           Sound.sfx('move');
         }
         if (m.t > 0.3 && tapped.has('interact')) {
-          if (sample(m) !== ROUGH) {
-            return { dmg: 0, miss: true, keep: m, pages: ['…획이 다르다. 수아 선생님 글씨는 둥글고 반듯하다.', '쪽지 뒷면 글씨는 그렇지 않다.'] };
+          if (q ? m.pick !== q.answer : sample(m) !== ROUGH) {
+            return { dmg: 0, miss: true, keep: m, pages: [q ? q.hint : '획의 시작과 끝을 다시 대조하자.'] };
           }
           Sound.sfx('good');
           m.round++;
           m.t = 0;
           m.pick = 0;
-          if (m.round < ROUNDS.length) return null;
+          if (m.round < ROUNDS.length + questions.length) return null;
           return {
             dmg: 50, solved: true,
             pages: [
               '세 부분 모두, 방명록에 서명한 사람의 글씨다.',
               { who: ME, text: '쪽지 앞면의 답은 선생님 글씨. 뒷면의 "안 하면 알지?"는 허진 글씨예요.' },
-              { who: ME, text: '선생님이 먼저 보여 준 거라면, 허진이 왜 뒷면에 협박을 써야 했어요?' },
+              { who: ME, text: '첫 시험 전에도 가게 얘기를 하며 “안 하면 알지?”라고 했죠. 뒷면에 같은 말을 써서 또 겁을 준 거예요.' },
               '주장의 신뢰도가 크게 무너졌다!',
             ],
           };
@@ -178,6 +200,21 @@ const MINIGAMES = {
         rect(g, ox, oy, W, H, '#1a1e2a');
         g.font = WORD_FONT;
         g.textBaseline = 'middle';
+        const index = m.round - ROUNDS.length;
+        if (index >= 0) {
+          const q = questions[Math.min(index, questions.length - 1)];
+          g.fillStyle = '#ffe066';
+          g.fillText('추리 ' + (index + 1) + '/3  ' + q.title, ox + 9, oy + 13, W - 18);
+          g.fillStyle = '#d1dcec';
+          q.context.forEach((line, i) => g.fillText(line, ox + 9, oy + 34 + i * 15, W - 18));
+          q.options.forEach((line, i) => {
+            const y = oy + 65 + i * 24;
+            rect(g, ox + 6, y, W - 12, 21, m.pick === i ? '#31547a' : '#101725');
+            g.fillStyle = m.pick === i ? '#fff1ac' : '#ced6e5';
+            g.fillText((m.pick === i ? '▶ ' : '   ') + line, ox + 11, y + 11, W - 22);
+          });
+          return;
+        }
         const R = ROUNDS[Math.min(m.round, ROUNDS.length - 1)];
         g.fillStyle = '#8fa6c8';
         g.fillText(`비교 ${Math.min(m.round + 1, 3)} / 3   ${R.label}`, ox + 8, oy + 10);
@@ -1297,7 +1334,7 @@ const Experiment = (() => {
     setText(confirmButton, { text: '다음', menu: '선택', clues: '제시', mini: '확인' }[st.mode]);
 
     const miniHelp = touch
-      ? ({ rebut: '단서 선택 후 확인', handwriting: '←→ 견본 변경 후 확인',
+      ? ({ rebut: '단서 선택 후 확인', handwriting: '←→ 견본·답 선택 후 확인',
           timetable: '방향키로 선택 후 확인', acrostic: '←→ 읽는 법 · ↑↓ 순서' })[st.data.mini]
       : st.data.miniHelp;
     if (touch && (rebut || st.mode === 'clues')) {

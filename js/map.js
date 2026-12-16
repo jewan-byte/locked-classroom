@@ -122,6 +122,11 @@ function school(n) {
       b.obj('stall',x,7,2,2);
       b.obj('sink',x+5,5,2,1);
     }
+    if (n < 4) {
+      southRoom(b,'화장실',82,22,12,7,'lab',87);
+      b.obj('stall',82,25,2,2);
+      b.obj('sink',91,27,2,1);
+    }
     [12,22,32,42].forEach((x,i)=>northClass(b,(n-1)+'-'+(i+1),x));
     for (const x of [12,22,32,42,52,72,82,92,102]) {
       if(n===2 && x===82) continue;
@@ -139,16 +144,16 @@ function build1F() {
     '게시판. "개교 82주년 기념식 — 11월 17일(금) 오전 10시, 체육관"',
     '그 아래 작은 글씨. "발전 기금 기부자, 동문회장 허진 님(2028년 졸업) 감사패 전달"'));
   b.dec('bulletin', 12, 15, 3, 1, look('동아리 홍보 포스터. 밴드부, 로봇부, 방송부…', '추리 동아리 같은 건 없다.'));
-  southRoom(b, '교사 휴게실(여)', 14, 22, 6, 5, 'lab', 16);
-  southRoom(b, '교사 휴게실(남)', 21, 22, 6, 5, 'lab', 23);
+  southRoom(b,'남교사 화장실',14,22,12,5,'lab',18);
+  southRoom(b,'여교사 화장실',80,22,12,5,'lab',84);
   southRoom(b, '자료실', 28, 22, 4, 5, 'carpet', 29);
   b.obj('bookshelf', 28, 26, 3, 1, { script: 'reportShelf', prompt: '조사하기' });   // 없어진 동아리 보고서 철 (2장: 미스터리 추리동아리)
   b.obj('boxes', 31, 26);
   southRoom(b, '협의회실', 33, 22, 13, 5, 'carpet', 38);
   b.obj('table', 36, 24, 6, 2);
 
-  b.obj('sofa',15,26,4,1);
-  b.obj('sofa',22,26,4,1);
+  b.obj('sink',15,26,2,1);
+  b.obj('sink',81,26,2,1);
   b.carve(10,20,2,9,'hall');
   b.carve(54,20,12,9,'hall');
   b.carve(102,20,8,9,'hall');
@@ -195,8 +200,12 @@ function build1F() {
   b.obj('cabinet',89,42,2,1,clue('인쇄 작업 대장','2026년 12월 15일. 국어 시험지 36부.','재인쇄와 추가 출력 기록은 없다. 답은 어디서 샜을까?'));
   southRoom(b,'교직원 휴게실(여)',95,35,8,9,'carpet',98);
   b.obj('sofa',96,40,4,1);
-  southRoom(b,'학부모자치실',105,35,7,9,'carpet',107);
+  southRoom(b,'학생자치실',105,35,7,9,'carpet',107);
   b.obj('table',106,39,4,1,clue('운영위원회 회보','2026년 신관 공사 착공식. 학교운영위원장이 공사 관계자들과 나란히 서 있다.','사진 한쪽 귀퉁이에 작은 글씨로 “진이 아버지”라고 적혀 있다.'));
+  southRoom(b,'화장실',117,35,5,9,'lab',118);
+  b.obj('sink',117,41,2,1);
+  b.room('연결통로',123,33,2,11,'hall');
+  b.room('복도',125,33,29,2,'hall');
   southRoom(b,'체육실',126,35,12,9,'gym',131);
   b.obj('vault',128,40,2,1);
   b.obj('gymmat',135,38,2,1);
@@ -274,22 +283,27 @@ function build2F() {
   northRoom(b,'소회의실',82,4,'carpet');
   b.obj('table',83,7,2,2);
   northRoom(b,'자료실',88,4,'carpet');
-  b.obj('bookshelf',88,4,4,1,clue('옛 교실 배치도','2026년 2층의 2학년 4반. 층수 변경 뒤 지금의 3층 동쪽 끝이다.','탈의실로 바꿀 예정이라는 표시 옆에 “사용 보류” 도장이 찍혔다.'));
-  northRoom(b,'회의실',94,6,'carpet');
+  b.obj('bookshelf',88,4,4,1,clue('옛 교실 배치도','2026년 2층의 2학년 4반. 층수 변경 뒤 지금의 3층 동쪽 끝이다.','“탈의실”이라고 고쳐 쓴 글자 옆에 “출입 금지” 도장이 찍혔다.'));
+  northRoom(b,'다목적교실1',94,6,'carpet');
   b.obj('table',95,8,4,2);
-  northRoom(b,'창의인재교실',102);
+  northRoom(b,'비전룸',102);
   b.obj('table',103,8,5,2);
   northRoom(b,'음악실',112,12);
   b.dec('staffboard',114,3,6,1);
   b.obj('piano', 114, 7, 3, 2, { ...look('업라이트 피아노. 건반 몇 개가 누렇게 바랬다.'), script: 'myth', myth: 6, prompt: '조사하기' });
 
-  northRoom(b,'프레스트 라운지',136,6,'carpet');
+  northRoom(b,'포레스트 라운지',136,6,'carpet');
   b.obj('sofa',137,6,4,1);
   northRoom(b,'도서관',144,10);
   for(const y of [5,8,11]) b.obj('bookshelf',144,y,5,1,y===5?clue('추리소설 대출 카드','같은 추리소설을 J와 J가 번갈아 빌렸다.','마지막 반납일은 2026년 12월 18일. 그 뒤로는 한 사람의 이니셜만 남았다.'): {});
-  b.obj('counter', 136, 22, 4, 1, { ...look('매점 계산대. 빵 진열대가 텅 비었다. 오늘 빵은 벌써 다 팔렸나 보다.'), script: 'myth', myth: 5, prompt: '조사하기' });
+  b.obj('counter', 136, 4, 4, 1, { ...look('매점 계산대. 빵 진열대가 텅 비었다. 오늘 빵은 벌써 다 팔렸나 보다.'), script: 'myth', myth: 5, prompt: '조사하기' });
 
-  southRoom(b,'매점',136,22,8,6,'lab',141);
+  southRoom(b,'전산실',32,22,8,8,'lab',35);
+  b.obj('cabinet',32,22,2,1,look('전산실 장비 대장.'));
+  b.obj('table',34,25,4,2);
+  southRoom(b,'영어전용교실',42,22,18,8,'wood',50);
+  b.dec('blackboard',43,21,6,1);
+  for (const x of [44,47,54,57]) for(const y of [24,27]) b.obj('desk',x,y,1,2);
   return finishFloor(b);
 }
 
@@ -309,14 +323,14 @@ function build3F() {
   Object.assign(b.objects.find(o => o.type === 'desk' && o.x === fourth + 5 && o.y === 11), look('상욱이 자리. 책상 위에 "잠긴 교실 7대 미신"이라고 낙서돼 있다.', '…7개나 되나?'));
 
   northClass(b,'2-5',92);
-  northRoom(b,'공동체실',102);
-  b.obj('table',104,8,4,2,look('공동체실 탁자. 운동장 쪽 창문에서 바람이 들어온다.'));
+  northRoom(b,'다목적교실2',102);
+  b.obj('table',104,8,4,2,look('다목적교실2 탁자. 운동장 쪽 창문에서 바람이 들어온다.'));
   b.obj('plant',102,5);
   b.dec('window',108,2,2,2,{script:'communityWindow',prompt:'운동장 쪽 창문 보기'});
-  b.room('잠긴 교실',112,4,12,10,'wood');
+  b.room('탈의실',112,4,12,10,'wood');
   b.carve(122,14,2,2,'door');
   b.obj('padlock',122,14,2,2,{script:'lockedDoor',prompt:'자물쇠 살펴보기'});
-  b.regions.find(r=>r.name==='잠긴 교실').dark=[[112,4,12,10],[122,14,2,2,'fade']];
+  b.regions.find(r=>r.name==='탈의실').dark=[[112,4,12,10],[122,14,2,2,'fade']];
   b.dec('window',112,2,2,2,{script:'roomWindow',prompt:'난간을 따라 돌아가기'});
   b.dec('blackboard', 114, 3, 6, 1, clue('칠판 구석의 글씨',
     '칠판은 거의 다 지워져 있다.',
@@ -343,44 +357,10 @@ function build3F() {
   b.obj('boxes', 112, 12);
   b.obj('oldlocker', 115, 12, 6, 1, { script: 'album', prompt: '사물함 열기' });
 
-  northRoom(b,'프레스트 하모니',136,6,'carpet');
+  northRoom(b,'포레스트 하모니',136,6,'carpet');
   b.obj('sofa',137,8,4,1);
-  northRoom(b,'여드림홀',144,10);
+  northRoom(b,'아트리움',144,10);
   b.obj('stage',145,5,8,2);
-  southRoom(b,'전산실',32,22,8,8,'lab',35);
-  b.obj('cabinet',32,22,2,1,look('전산실 장비 대장.'));
-  b.obj('table',34,25,4,2);
-  southRoom(b,'영어교과교실',42,22,18,8,'wood',50);
-  b.dec('blackboard',43,21,6,1);
-  for (const x of [44,47,54,57]) for(const y of [24,27]) b.obj('desk',x,y,1,2);
-  return finishFloor(b);
-}
-
-function build4F() {
-  const b=school(4);
-  northRoom(b,'미술실',52);
-  b.obj('easel',54,6,2,1,look('그리다 만 정물화. 사과가 하나 빠져 있다.'));
-  northRoom(b,'제3연구실',72);
-  b.obj('cabinet', 77, 4, 2, 1, clue('기말고사 감독표',
-    '철제 서류함. 서랍마다 연도 라벨이 붙어 있다. "2026학년도 — 시험 관련"',
-    '맨 위에 표 한 장. "2026학년도 2학기 기말고사 감독 배정 — 2학년 4반"',
-    '12월 14일부터 17일까지. 감독 칸 대부분에 같은 이름이 적혀 있다. "담임 권도윤"',
-    '첨부된 15일 3교시 감독 일지. 권도윤 서명, 응시 36명, 결시·중도 퇴실 없음.',
-    '…권도윤? 어디서 들어 본 이름인데.'));
-
-  b.obj('tdesk',74,8,2,2);
-  northRoom(b,'무한상상실',82);
-  b.obj('table',83,8,4,2,look('3D 프린터와 로봇 부품이 흩어져 있다.'));
-  northClass(b,'3-5',92);
-  northClass(b,'3-6',102);
-  northRoom(b,'복지실',112,12,'carpet');
-  b.obj('sofa',114,9,4,1);
-  b.obj('shelf', 119, 5, 3, 1, clue('2026년 학교신문',
-    '잡지꽂이 맨 아래에 누렇게 바랜 학교신문 묶음. "동산신문 2026년 12월호"',
-    '방송부 소식. "12월 16일 점심 방송에서는 전학을 앞둔 2학년 4반 J 학생의 사연이 소개되었다."',
-    '그 아래 작은 기사. "미스터리 추리동아리, 기말고사 뒤 활동 중단"',
-    '…시험이 끝나자마자 동아리도, J도 사라졌다.'));
-
   southRoom(b,'사색의 공간',14,22,46,9,'wood',24);
   b.carve(47,20,2,2,'door');
   for (const bx of [17, 23, 29]) {
@@ -396,8 +376,35 @@ function build4F() {
   b.obj('plant', 37, 22);
   b.obj('plant', 14, 30);
   b.obj('plant', 37, 30);
-  for (const by of [22, 25, 28]) b.obj('bookshelf', 52, by, 6, 1, by === 22 ? { ...look('졸업앨범과 학급 앨범이 연도별로 꽂혀 있다.', '…2026년 2학년 4반의 학급 앨범만 없다. 창고에 있었으니까.'), script: 'gradAlbumEgg', prompt: '조사하기' } : {});
+  for (const by of [22, 25, 28]) b.obj('bookshelf', 52, by, 6, 1, by === 22 ? { ...look('졸업앨범과 학급 앨범이 연도별로 꽂혀 있다.', '…2026년 2학년 4반의 학급 앨범만 없다. 탈의실에 있었으니까.'), script: 'gradAlbumEgg', prompt: '조사하기' } : {});
 
+  return finishFloor(b);
+}
+
+function build4F() {
+  const b=school(4);
+  northRoom(b,'미술실',52);
+  b.obj('easel',54,6,2,1,clue('축제 포스터 초안','도화지를 뒤집자 두 학생이 그린 돋보기 그림이 나왔다. 손잡이 끝에는 J & J.','“동아리 전시 취소 — 12월 16일”이라는 붉은 도장이 그림을 가로지른다.'));
+  northRoom(b,'제3연구실',72);
+  b.obj('cabinet', 77, 4, 2, 1, clue('기말고사 감독표',
+    '철제 서류함. 서랍마다 연도 라벨이 붙어 있다. "2026학년도 — 시험 관련"',
+    '맨 위에 표 한 장. "2026학년도 2학기 기말고사 감독 배정 — 2학년 4반"',
+    '12월 14일부터 17일까지. 감독 칸 대부분에 같은 이름이 적혀 있다. "담임 권도윤"',
+    '첨부된 15일 3교시 감독 일지. 권도윤 서명, 응시 36명, 결시·중도 퇴실 없음.',
+    '…권도윤? 어디서 들어 본 이름인데.'));
+
+  b.obj('tdesk',74,8,2,2);
+  northRoom(b,'무한상상실',82);
+  b.obj('table',83,8,4,2,clue('옛 전자종 설정표','로봇 부품 밑에 2026년 기말고사 타종표가 깔려 있다.','2교시 종료 10시 40분. 3교시 시작 10시 50분. 종료 11시 40분.','15일 비고란에 “정상 작동”이라고 적혀 있다.'));
+  northClass(b,'3-5',92);
+  northClass(b,'3-6',102);
+  northRoom(b,'복지실',112,12,'carpet');
+  b.obj('sofa',114,9,4,1);
+  b.obj('shelf', 119, 5, 3, 1, clue('2026년 학교신문',
+    '잡지꽂이 맨 아래에 누렇게 바랜 학교신문 묶음. "동산신문 2026년 12월호"',
+    '방송부 소식. "12월 16일 점심 방송에서는 전학을 앞둔 2학년 4반 J 학생의 사연이 소개되었다."',
+    '그 아래 작은 기사. "미스터리 추리동아리, 기말고사 뒤 활동 중단"',
+    '…시험이 끝나자마자 동아리도, J도 사라졌다.'));
 
   return finishFloor(b);
 }

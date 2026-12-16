@@ -157,6 +157,7 @@ const Sound = (() => {
 
   let track = TRACKS.original, trackName = 'original', wantTrack = 'original', switchAt = 0;
   let step = 0, nextTime = 0, musicBus = null, leadBus = null, noiseBuf = null;
+  let chimeGate = null, chimeEnd = 0;
 
   // 북소리: 킥(내려가는 사인), 스네어·하이햇(잡음)
   function drum(kind, t) {
@@ -267,7 +268,9 @@ const Sound = (() => {
     master.gain.value = VOLUME;
     master.connect(ctx.destination);
     musicBus = ctx.createGain();
-    musicBus.connect(master);
+    // 곡 전환 페이드와 독립적으로 종이 울리는 동안 모든 악기를 잠시 끈다.
+    chimeGate = ctx.createGain();
+    musicBus.connect(chimeGate).connect(master);
     // 네모파 멜로디는 살짝 둥글게
     leadBus = ctx.createBiquadFilter();
     leadBus.type = 'lowpass';
@@ -322,7 +325,20 @@ const Sound = (() => {
   };
   function sfx(kind) {
     if (!ctx || muted) return;
-    const t = ctx.currentTime;
+    const now = ctx.currentTime;
+    let t = now;
+    if (kind === 'chime') {
+      if (now < chimeEnd) return;
+      const gain = chimeGate.gain;
+      const level = gain.value;
+      gain.cancelScheduledValues(now);
+      gain.setValueAtTime(level, now);
+      t += 0.08;
+      gain.linearRampToValueAtTime(0, t);
+      chimeEnd = t + Math.max(...SFX.chime.map(([, , at, dur]) => at + dur)) + 0.12;
+      gain.setValueAtTime(0, chimeEnd);
+      gain.linearRampToValueAtTime(1, chimeEnd + 0.65);
+    }
     for (const [type, midi, at, dur, vol] of SFX[kind]) note(type, midi, t + at, dur, vol);
   }
 
