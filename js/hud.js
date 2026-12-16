@@ -106,20 +106,38 @@ function drawMinimap(g, floor, player, time) {
       rect(g,x-2,y-2,5,5,'#ffd84a');
     }
   }
-  const rooms = floor.map.regions.map(r => ({
-    name: r.name, x: Math.round(ox + (r.x+r.w/2)*MINI.scale),
-    y: Math.round(oy + (r.y+r.h/2)*MINI.scale)
-  }));
-  if (typeof floor.map.n === 'number') rooms.unshift({ name: '승강기', x: ox+122, y: oy+30 });
-  for (const r of rooms) {
-    if (r.name.includes('복도') || r.x<x0 || r.x>x0+MINI.w || r.y<y0 || r.y>y0+MINI.h) continue;
-    const w = Math.min(MINI.w, r.name.length * 7 + 3);
-    const x = Math.max(x0+w/2,Math.min(x0+MINI.w-w/2,r.x));
-    const y = Math.max(y0+5,Math.min(y0+MINI.h-5,r.y));
-    if (Math.abs(x-x0-MINI.w/2)<w/2+3 && Math.abs(y-y0-MINI.h/2)<8) continue;
-    if (occupied.some(p=>Math.abs(x-p.x)<(w+p.w)/2 && Math.abs(y-p.y)<11)) continue;
-    occupied.push({x,y,w});
-    MapText.label(r.name,x,y,w,10,'#f4e7ca','#141926');
+  // 방 중심이 잘린 경우에도 시선 앞에 보이는 부분으로 이름을 옮긴다.
+  const [dx,dy] = {up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[player.dir] || [0,-1];
+  const mx = x0 + MINI.w/2, my = y0 + MINI.h/2;
+  const rooms = [];
+  function addRoom({name,x,y,w,h}) {
+    if (name.includes('복도')) return;
+    const ahead = dx ? (cy>=y && cy<y+h && (dx>0 ? x>=cx : x+w<=cx))
+                     : (cx>=x && cx<x+w && (dy>0 ? y>=cy : y+h<=cy));
+    const left = Math.max(x0,ox+x*MINI.scale), right = Math.min(x0+MINI.w,ox+(x+w)*MINI.scale);
+    const top = Math.max(y0,oy+y*MINI.scale), bottom = Math.min(y0+MINI.h,oy+(y+h)*MINI.scale);
+    if (right<=left || bottom<=top) return;
+    const px = Math.round(ox+(x+w/2)*MINI.scale), py = Math.round(oy+(y+h/2)*MINI.scale);
+    if (!ahead && (px<x0 || px>x0+MINI.w || py<y0 || py>y0+MINI.h)) return;
+    rooms.push({name,ahead,aligned:cx>=x && cx<x+w,px:ahead?Math.round((left+right)/2):px,py:ahead?Math.round((top+bottom)/2):py});
+  }
+  for (const room of floor.map.regions) addRoom(room);
+  if (SCHOOL_FLOORS.includes(floor.map.n)) addRoom({name:'승강기',x:60,y:14,w:2,h:2});
+  rooms.sort((a,b)=>b.ahead-a.ahead || b.aligned-a.aligned || Math.hypot(a.px-mx,a.py-my)-Math.hypot(b.px-mx,b.py-my));
+  occupied.push({x:mx,y:my,w:7});
+  for (const {name,ahead,aligned,px,py} of rooms) {
+    const w = Math.min(MINI.w,name.length*7+3);
+    const x = Math.max(x0+w/2,Math.min(x0+MINI.w-w/2,px));
+    // 정면의 긴 이름과 양옆 이름은 서로 다른 줄에 표시한다.
+    const side = py<my ? -1 : 1;
+    const offsets = ahead || aligned ? [side*6,0,-side*6,side*11,-side*11] : [0,-side*6,side*6,-side*11,side*11];
+    for (const offset of offsets) {
+      const y = Math.max(y0+5,Math.min(y0+MINI.h-5,py+offset));
+      if ((y-my)*side<0 || occupied.some(p=>Math.abs(x-p.x)<(w+p.w)/2+1 && Math.abs(y-p.y)<11)) continue;
+      occupied.push({x,y,w});
+      MapText.label(name,x,y,w,10,'#f4e7ca','#141926');
+      break;
+    }
   }
   g.restore();
 
