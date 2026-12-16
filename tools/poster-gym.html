@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>CLASS X 포스터 (체육관 대립)</title>
+<!-- A4 인쇄용 포스터. 1240×1754 로 그리고 배율 2로 찍으면 2480×3508 (A4 300dpi).
+     게임의 인물 그림(js/art.js, js/artlc.js)을 그대로 키워 쓴다.
+     찍는 법: chrome --headless=new --window-size=1240,1754 --force-device-scale-factor=2 --screenshot=... tools/poster-gym.html -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css">
+<style>
+  html, body { margin: 0; background: #000; }
+  #poster {
+    position: relative; width: 1240px; height: 1754px; overflow: hidden;
+    font-family: 'Galmuri11', 'Galmuri9', monospace; color: #fff; background: #0a0710;
+  }
+  canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+  .t { position: absolute; left: 0; right: 0; text-align: center; }
+  .school { top: 58px; font-size: 22px; letter-spacing: 0.32em; color: #c8a7a0; }
+  .lab { top: 94px; font-size: 26px; letter-spacing: 0.22em; color: #f4ece8; }
+  .title { top: 150px; font-size: 190px; letter-spacing: 0.1em; line-height: 1; text-indent: 0.1em;
+           text-shadow: 0 9px 0 #3a1420, 0 0 70px rgba(255,90,70,0.35); }
+  .title b { color: #ff5a46; font-weight: normal; }
+  .sub { top: 366px; font-size: 56px; letter-spacing: 0.5em; text-indent: 0.5em; color: #ffd84a; }
+  .name { position: absolute; font-size: 24px; letter-spacing: 0.08em; text-align: center; width: 340px;
+          text-shadow: 0 3px 0 #000; }
+  .name small { display: block; font-size: 18px; color: #c8b8b0; margin-top: 6px; letter-spacing: 0.05em; }
+  .hook { top: 1296px; font-size: 44px; letter-spacing: 0.04em; }
+  .hook em { font-style: normal; color: #ffd84a; }
+  .story { position: absolute; left: 100px; width: 760px; top: 1388px; font-size: 21px; line-height: 1.75; color: #ece4e0; }
+  .story em { font-style: normal; color: #ffd84a; }
+  .genre { position: absolute; left: 110px; top: 1632px; font-size: 19px; letter-spacing: 0.18em; color: #c8a7a0; }
+  .qr { position: absolute; right: 110px; top: 1396px; width: 224px; text-align: center; }
+  .qr img { width: 196px; height: 196px; display: block; margin: 0 auto; padding: 14px; background: #fff; image-rendering: pixelated; }
+  .qr div { margin-top: 14px; font-size: 20px; color: #ffd84a; letter-spacing: 0.06em; }
+  .date { position: absolute; left: 110px; top: 1680px; font-size: 26px; letter-spacing: 0.14em; color: #fff; }
+</style>
+</head>
+<body>
+<div id="poster">
+  <canvas id="c" width="1240" height="1754"></canvas>
+  <div class="t school">DAEJEON DONGSAN MIDDLE SCHOOL</div>
+  <div class="t lab">DS GAME DEV LAB</div>
+  <div class="t title">CLASS <b>X</b></div>
+  <div class="t sub">사라진 교실</div>
+
+  <div class="name" id="n1">서지후<small>대전동산중 2학년 4반</small></div>
+  <div class="name" id="n2">허진<small>동문회장 · 오늘의 수상자</small></div>
+
+  <div class="t hook">30년 전의 진실, <em>오늘 무대 위에서</em> 밝힌다.</div>
+  <div class="story">
+    2056년, 대전동산중 2학년 서지후는 친구들과의 내기로<br>
+    <em>30년 동안 잠겨 있던 교실</em>에 몰래 들어간다.<br>
+    그곳에서 찾은 건 <em>얼굴이 파인 사진</em> 한 장과 아빠의 이름.<br>
+    단서를 모으고 사람들의 기억 속으로 들어가, 추리 대결로 거짓을 깨뜨려라.<br>
+    금요일 개교기념식, 감사패를 받으러 온 그 사람 앞에서.
+  </div>
+  <div class="genre">학교 역사 미스터리 · 추리 어드벤처 · 약 1시간</div>
+  <div class="date">2026. 12. 23 &nbsp;품평회</div>
+  <div class="qr"><img src="../docs/qr.png" alt="QR"><div>찍으면 바로 플레이</div></div>
+</div>
+<script src="../js/art.js"></script>
+<script src="../js/artlc.js"></script>
+<script>
+'use strict';
+(() => {
+const c = document.getElementById('c');
+const g = c.getContext('2d');
+g.imageSmoothingEnabled = false;
+const W = 1240, H = 1754, P = 8;
+const R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+
+// ── 배경 ──
+R(0, 0, W, H, '#0a0710');
+const WALL_T = 440, FLOOR_Y = 1130;
+
+// 체육관 뒷벽: 나무 벽판과 높은 창
+R(0, WALL_T, W, FLOOR_Y - WALL_T, '#2a1c1c');
+for (let x = 0; x < W; x += P * 10) R(x, WALL_T, P, FLOOR_Y - WALL_T, '#231717');
+for (const wx of [40, 1060]) {           // 양옆 높은 창 (밤이라 어둡다)
+  R(wx, WALL_T + 40, 140, 220, '#3a2a2a');
+  R(wx + P, WALL_T + 48, 140 - P * 2, 204, '#141a2c');
+  R(wx + 70 - P / 2, WALL_T + 48, P, 204, '#3a2a2a');
+  R(wx + P, WALL_T + 150, 140 - P * 2, P, '#3a2a2a');
+}
+// 벽 아래 걸레받이
+R(0, FLOOR_Y - P * 10, W, P * 10, '#3a2620');
+R(0, FLOOR_Y - P * 10, W, P, '#56382a');
+
+// 무대: 가운데 뒤쪽, 붉은 막과 현수막
+const SX = 250, SW = W - 500, ST = WALL_T + 30, SB = FLOOR_Y - P * 10;
+R(SX - P * 2, ST - P * 2, SW + P * 4, SB - ST + P * 2, '#4a2a1c');
+R(SX, ST, SW, SB - ST - 70, '#1a0c10');
+// 막 (양옆에 주름진 붉은 막)
+for (let i = 0; i < 6; i++) {
+  const col = i % 2 ? '#8a1e2a' : '#a82634';
+  R(SX + i * P * 3, ST, P * 3, SB - ST - 70, col);
+  R(SX + SW - (i + 1) * P * 3, ST, P * 3, SB - ST - 70, col);
+}
+R(SX, ST, SW, P * 4, '#a82634');
+for (let x = SX; x < SX + SW; x += P * 4) R(x, ST + P * 4, P * 2, P, '#d9a43a');   // 술 장식
+// 현수막
+const BX = SX + 90, BW = SW - 180, BY = ST + 70;
+R(BX, BY, BW, 78, '#f2ead8');
+R(BX, BY, BW, P, '#c8323f');
+R(BX, BY + 78 - P, BW, P, '#c8323f');
+g.fillStyle = '#7a1420';
+g.font = '30px Galmuri11, monospace';
+g.textAlign = 'center';
+g.textBaseline = 'middle';
+g.fillText('대전동산중학교 개교 82주년 기념식', W / 2, BY + 41);
+// 무대 단상 앞면
+R(SX, SB - 70, SW, 70, '#6a4428');
+R(SX, SB - 70, SW, P, '#8a5a34');
+for (let x = SX; x < SX + SW; x += P * 12) R(x, SB - 62, P, 62, '#5a3a22');
+
+// 스포트라이트: 두 사람 위로 비스듬한 빛
+function beam(x0, x1, col) {
+  const gr = g.createLinearGradient(0, WALL_T - 200, 0, FLOOR_Y + 120);
+  gr.addColorStop(0, col.replace('A', '0.0'));
+  gr.addColorStop(0.4, col.replace('A', '0.10'));
+  gr.addColorStop(1, col.replace('A', '0.22'));
+  g.fillStyle = gr;
+  g.beginPath();
+  g.moveTo(x0 - 30, 0); g.lineTo(x0 + 30, 0);
+  g.lineTo(x1 + 200, FLOOR_Y + 120); g.lineTo(x1 - 200, FLOOR_Y + 120);
+  g.closePath(); g.fill();
+}
+beam(120, 350, 'rgba(255,216,120,A)');
+beam(1120, 890, 'rgba(255,110,90,A)');
+
+// 바닥: 체육관 마루 (원근감 있는 판자)
+const fl = g.createLinearGradient(0, FLOOR_Y, 0, H);
+fl.addColorStop(0, '#8a5a30');
+fl.addColorStop(0.35, '#5a3a20');
+fl.addColorStop(1, '#140c0a');
+g.fillStyle = fl;
+g.fillRect(0, FLOOR_Y, W, H - FLOOR_Y);
+for (let i = 0, y = FLOOR_Y; y < H; i++) {       // 가로 줄 (멀수록 촘촘)
+  R(0, y, W, 2, 'rgba(40,20,10,0.55)');
+  y += 10 + i * 6;
+}
+g.strokeStyle = 'rgba(40,20,10,0.45)';
+g.lineWidth = 2;
+for (let k = -12; k <= 12; k++) {               // 소실점으로 모이는 세로 줄
+  g.beginPath();
+  g.moveTo(W / 2 + k * 60, FLOOR_Y);
+  g.lineTo(W / 2 + k * 260, H);
+  g.stroke();
+}
+
+// ── 인물: 왼쪽 지후(오른쪽을 본다) vs 오른쪽 허진(왼쪽을 본다) ──
+const S = 17;                                    // 16×24 → 320×480
+const jihu = makePlayerFrames().right[0];
+const heo = makePersonFrames(PEOPLE.hyungseok.pal, PEOPLE.hyungseok).left[0];
+function person(src, cx, feetY, tint) {
+  const w = 16 * S, h = 24 * S, x = Math.round(cx - w / 2), y = feetY - h;
+  g.fillStyle = 'rgba(0,0,0,0.55)';
+  g.beginPath();
+  g.ellipse(cx, feetY - S, w * 0.34, S * 1.8, 0, 0, Math.PI * 2);
+  g.fill();
+  const t = document.createElement('canvas');
+  t.width = 16; t.height = 24;
+  const tg = t.getContext('2d');
+  tg.drawImage(src, 0, 0);
+  // 화난 눈썹: 눈(가장 어두운 얼굴 픽셀) 바로 위 줄에 비스듬한 눈썹 한 칸씩
+  const d = tg.getImageData(0, 0, 16, 24).data;
+  tg.globalCompositeOperation = 'source-atop';
+  tg.fillStyle = tint;
+  tg.fillRect(0, 0, 16, 24);
+  g.drawImage(t, x, y, w, h);
+  return { x, y, w, h, d };
+}
+const FEET = 1196;
+const L = person(jihu, 350, FEET, 'rgba(255,200,120,0.06)');
+const Rr = person(heo, 890, FEET, 'rgba(120,20,30,0.14)');
+document.getElementById('n1').style.cssText += `left:${350 - 170}px; top:${FEET + 8}px;`;
+document.getElementById('n2').style.cssText += `left:${890 - 170}px; top:${FEET + 8}px;`;
+
+// 눈썹 얹기: 스프라이트 데이터에서 눈 위치를 찾아 그 위 줄에 기울어진 눈썹
+function brows(o, facing) {
+  // 얼굴 영역(위쪽 14줄)에서 거의 검은 픽셀 = 눈
+  const eyes = [];
+  for (let yy = 4; yy < 14; yy++) for (let xx = 0; xx < 16; xx++) {
+    const i = (yy * 16 + xx) * 4;
+    if (o.d[i + 3] > 200 && o.d[i] + o.d[i + 1] + o.d[i + 2] < 120) {
+      // 테두리(외곽선)는 빼기: 왼쪽·오른쪽 이웃이 둘 다 불투명해야 얼굴 안쪽
+      const l = ((yy * 16 + xx - 1) * 4) + 3, r = ((yy * 16 + xx + 1) * 4) + 3;
+      if (o.d[l] > 200 && o.d[r] > 200) eyes.push([xx, yy]);
+    }
+  }
+  if (!eyes.length) return;
+  const ey = Math.min(...eyes.map(e => e[1]));
+  for (const [xx, yy] of eyes.filter(e => e[1] === ey)) {
+    const bx = o.x + xx * S, by = o.y + (yy - 1) * S;
+    // 바깥쪽이 올라가고 코 쪽이 내려간 눈썹 (상대를 향해 찌푸림)
+    const inward = facing === 'right' ? 1 : -1;
+    R(bx - inward * S * 0.5, by - S * 0.35, S, S * 0.45, '#1a1010');
+    R(bx + inward * S * 0.5, by + S * 0.05, S, S * 0.45, '#1a1010');
+  }
+}
+brows(L, 'right');
+brows(Rr, 'left');
+
+// 두 사람 사이: 시선이 부딪히는 불꽃
+const MX = W / 2, MY = L.y + 7.5 * S;
+function spark(cx, cy, s, col) {
+  const pts = [[-6, -1], [-2, -2], [-1, -6], [1, -2], [6, -1], [2, 0], [4, 5], [0, 2], [-4, 5], [-2, 0]];
+  g.fillStyle = col;
+  g.beginPath();
+  pts.forEach(([px, py], i) => (i ? g.lineTo : g.moveTo).call(g, cx + px * s, cy + py * s));
+  g.closePath(); g.fill();
+}
+const halo = g.createRadialGradient(MX, MY, 4, MX, MY, 170);
+halo.addColorStop(0, 'rgba(255,230,140,0.55)');
+halo.addColorStop(1, 'rgba(255,120,80,0)');
+g.fillStyle = halo;
+g.fillRect(MX - 180, MY - 180, 360, 360);
+spark(MX, MY, 13, '#ff5a46');
+spark(MX, MY, 8, '#ffd84a');
+spark(MX, MY, 3.5, '#fff6d6');
+// 지그재그 시선 (각자 눈높이에서 가운데로)
+function zig(x0, x1, y, col) {
+  g.strokeStyle = col; g.lineWidth = 6; g.lineJoin = 'miter';
+  g.beginPath(); g.moveTo(x0, y);
+  const n = 6;
+  for (let i = 1; i <= n; i++) g.lineTo(x0 + (x1 - x0) * i / n, y + (i % 2 ? -14 : 14) * (i < n ? 1 : 0));
+  g.stroke();
+}
+zig(L.x + L.w - S * 2, MX - 70, MY, '#ffd84a');
+zig(Rr.x + S * 2, MX + 70, MY, '#ff5a46');
+
+// 바닥에 떨어진 쪽지 한 장 (두 사람 사이)
+g.save();
+g.translate(MX + 10, FEET - 40);
+g.rotate(-0.18);
+R(-50, -34, 100, 68, '#efe6cc');
+R(-50, -34, 100, 6, '#d8cca8');
+for (let i = 0; i < 4; i++) R(-36, -16 + i * 12, 60 - (i === 3 ? 26 : 0), 4, '#8a7a60');
+R(14, 8, 26, 4, '#b8323f');
+g.restore();
+
+// 위·아래를 어둡게 눌러 글자가 잘 보이게
+const top = g.createLinearGradient(0, 0, 0, 520);
+top.addColorStop(0, 'rgba(8,5,10,0.96)');
+top.addColorStop(1, 'rgba(8,5,10,0)');
+g.fillStyle = top; g.fillRect(0, 0, W, 520);
+const bot = g.createLinearGradient(0, 1240, 0, H);
+bot.addColorStop(0, 'rgba(8,5,10,0)');
+bot.addColorStop(0.22, 'rgba(8,5,10,0.93)');
+bot.addColorStop(1, 'rgba(8,5,10,1)');
+g.fillStyle = bot; g.fillRect(0, 1240, W, H - 1240);
+})();
+</script>
+</body>
+</html>
