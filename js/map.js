@@ -552,7 +552,10 @@ function buildBus() {
   for (const [x, who] of [[4], [6], [8, 'student1'], [10], [16], [18], [20, 'student2'], [22]]) seat(x, 8, who);
   b.obj('buspole', 12, 6);
   b.obj('buspole', 24, 6);
-  b.obj('npc', 28, 6, 1, 1, { who: 'driver', dir: 'right' });
+  // 기사: 운전석에 앉아 운전대를 잡고 있다 (기사 → 좌석 → 운전대 순서로 겹친다)
+  b.obj('npc', 28, 6, 1, 1, { who: 'driver', dir: 'right', seated: true });
+  b.obj('busseat', 28, 6);
+  b.obj('buswheel', 28, 6, 2, 1);
 
   return finishFloor(b);
 }
