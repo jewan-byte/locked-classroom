@@ -69,6 +69,12 @@ const HIDE = new Set((Q.get('hide') || '').split(',').filter(Boolean));
 const GAME = Q.get('bg') === 'game';
 for (const [k, sel] of [['date', '.date'], ['qr', '.qr'], ['hook', '.hook'], ['names', '.name']])
   if (HIDE.has(k)) document.querySelectorAll(sel).forEach(e => (e.style.display = 'none'));
+// QR을 빼면 오른쪽이 비니까 줄거리·장르·날짜를 가운데 정렬로 넓게 편다
+if (HIDE.has('qr')) for (const sel of ['.story', '.genre', '.date']) {
+  const e = document.querySelector(sel);
+  Object.assign(e.style, { left: '0', right: '0', width: 'auto', textAlign: 'center' });
+}
+if (HIDE.has('qr')) document.querySelector('.story').style.top = '1400px';
 if (GAME) document.querySelectorAll('.name').forEach(e => { e.style.color = '#2a2430'; e.style.textShadow = 'none'; e.querySelector('small').style.color = '#4a4048'; });
 const c = document.getElementById('c');
 const g = c.getContext('2d');
