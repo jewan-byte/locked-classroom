@@ -34,6 +34,16 @@ const EX_COLORS = {
 // ── 실험 미니게임 ──
 // init() → 상태, update(m, dt) → 끝나면 { dmg, pages, solved?, once?, miss? }, draw(g, m, ox, oy, t)
 //   miss: 실패한 시도 (정신력이 깎인다)
+// 대결에서 힌트로 짚어 준 단서 이름 (최종 반박 목록에 ★ 표시). 대결 상태 st 는 아래 닫힌 범위 안에 있다
+let duelSuggest = null;
+
+// 받침에 따라 조사 고르기 (을/를, 이/가 …)
+function josa(word, withFinal, without) {
+  const ch = word.replace(/[^가-힣]/g, '').slice(-1);
+  if (!ch) return without;
+  return (ch.charCodeAt(0) - 0xac00) % 28 ? withFinal : without;
+}
+
 const MINIGAMES = {
   // 최종 반박: 허진의 변명 네 마디에, 수첩에서 그걸 무너뜨릴 단서를 하나씩 맞춰 낸다
   rebut: (() => {
@@ -48,6 +58,8 @@ const MINIGAMES = {
 
     return {
       init: saved => (saved ? { ...saved, t: 0 } : { round: 0, pick: 0, t: 0, flash: 0 }),
+      step: m => m.round,
+      answer: m => ({ clue: ROUNDS[m.round].ok[0], text: `「${ROUNDS[m.round].ok[0]}」${josa(ROUNDS[m.round].ok[0], '을', '를')} 들이밀자.` }),
 
       update(m, dt) {
         m.t += dt;
@@ -100,7 +112,7 @@ const MINIGAMES = {
           const sel = top + i === m.pick, y = oy + 44 + i * 12;
           if (sel) rect(g, ox + 6, y - 6, 200, 12, '#20304c');
           g.fillStyle = sel ? '#ffe066' : '#8fa6c8';
-          g.fillText((sel ? '▸ ' : '  ') + c.name, ox + 10, y);
+          g.fillText((sel ? '▸ ' : '  ') + (duelSuggest === c.name ? '★ ' : '') + c.name, ox + 10, y);
         });
         if (m.last) {
           rect(g, ox + 6, oy + H - 20, W - 12, 16, '#203a2c');
@@ -164,6 +176,11 @@ const MINIGAMES = {
 
     return {
       init: saved => (saved ? { ...saved, t: 0 } : { round: 0, pick: 0, t: 0 }),
+      step: m => m.round,
+      answer: m => {
+        const q = questions[m.round - ROUNDS.length];
+        return { text: q ? `답은 "${q.options[q.answer]}" 쪽이다.` : '오른쪽 견본을 「허진의 서명 (기념식 방명록)」으로 바꿔 놓고 확인하자.' };
+      },
 
       update(m, dt) {
         m.t += dt;
@@ -258,6 +275,10 @@ const MINIGAMES = {
 
     return {
       init: saved => saved || { day: 0, period: 0, phase: 'grid', pick: 0, t: 0 },
+      step: m => m.phase,
+      answer: m => ({ text: m.phase === 'grid'
+        ? '12.15 (화) 줄에서 3교시(10:50~11:40) 칸이다. 그 칸의 과목은 수학.'
+        : '답은 "2학년 4반 시험장"이다. 3교시 수학 시험 중이었으니까.' }),
 
       update(m, dt) {
         m.t += dt;
@@ -371,6 +392,8 @@ const MINIGAMES = {
 
     return {
       init: () => ({ rule: 1, order: 1, t: 0 }),
+      step: () => 0,
+      answer: () => ({ text: '읽는 법은 「문장 첫 글자」, 순서는 「위에서 아래로」로 맞춰 보자.' }),
 
       update(m, dt) {
         m.t += dt;
@@ -1011,7 +1034,7 @@ const Experiment = (() => {
     container.replaceChildren();
     for (let i = top; i < Math.min(top + 4, list.length); i++) {
       const row = document.createElement('div');
-      row.textContent = (i === selected ? '▸ ' : '') + list[i].name;
+      row.textContent = (i === selected ? '▸ ' : '') + (st?.suggest === list[i].name ? '★ ' : '') + list[i].name;
       row.dataset.clue = i;
       row.classList.toggle('sel', i === selected);
       if (used?.has(list[i].name)) row.classList.add('used');
@@ -1064,11 +1087,13 @@ const Experiment = (() => {
       knowsTarget: false, solved: false, used: new Set(), once: new Set(),
       pages: [], page: 0, shown: 0, after: null,
       shake: 0, flash: 0, hurt: 0, mini: null, miniSaved: null,
+      missStep: null, missRun: 0, suggest: null,   // 같은 곳에서 연달아 틀린 횟수 → 2번째부터 답을 알려 준다
     };
   }
 
   function start(data) {
     st = fresh(data);
+    duelSuggest = null;
     document.fonts.load(WORD_FONT, '일치율 0123456789%');   // 캔버스 글자용 픽셀 폰트를 미리 불러온다
     portrait = makePersonFrames(PEOPLE[data.portrait].pal, PEOPLE[data.portrait]).down[0];
     el.classList.add('open');
@@ -1121,6 +1146,32 @@ const Experiment = (() => {
     say(pages, () => (st.cred <= 0 ? say(st.data.broken, toMenu) : toMenu()));
   }
 
+  // 같은 곳에서 연달아 틀리면 점점 구체적인 힌트: 2번째부터는 무엇을 고르면 되는지 직접 알려 준다
+  function nudge(step, answer, pages) {
+    st.missRun = st.missStep === step ? st.missRun + 1 : 1;
+    st.missStep = step;
+    if (st.missRun < 2 || !answer) return pages;
+    if (answer.clue) st.suggest = duelSuggest = answer.clue;
+    return [...[].concat(pages), '힌트 — ' + answer.text];
+  }
+  const progressed = () => { st.missStep = null; st.missRun = 0; st.suggest = duelSuggest = null; };
+
+  // 지금 단서 제시 단계에서 무엇을 하면 되는지 (2번째 실수부터 알려 준다)
+  function clueAnswer() {
+    const d = st.data, found = new Set(foundClues().map(c => c.name));
+    const usable = name => found.has(name) && !st.used.has(name);
+    const entries = Object.entries(d.clues);
+    if (st.cred <= 0) return { text: '주장은 이미 무너졌다. [반박]을 고르자.' };
+    if (!st.knowsTarget) {
+      const k = entries.find(([n, r]) => r.unlock && usable(n));
+      if (k) return { clue: k[0], text: `「${k[0]}」${josa(k[0], '을', '를')} 제시해 보자. 그러면 [추리]가 열린다.` };
+    }
+    if (st.knowsTarget && !st.solved) return { text: '[추리]를 골라 직접 풀어 보자.' };
+    const k = entries.find(([n, r]) => r.dmg > 0 && !r.hint && usable(n));
+    if (k) return { clue: k[0], text: `「${k[0]}」${josa(k[0], '을', '를')} 제시해 보자.` };
+    return { text: '[관찰]로 주장을 다시 살펴보자.' };
+  }
+
   // 틀렸다: 정신력이 깎인다 → 0이면 처음부터 다시
   function miss(pages) {
     st.mind = Math.max(0, st.mind - 1);
@@ -1141,6 +1192,7 @@ const Experiment = (() => {
     if (tapped.has('continue') || (confirm && st.menu === 0)) {
       // 기존 스토리 Promise를 유지하고 대결 상태만 초기화한다.
       st = fresh(st.data);
+      duelSuggest = null;
       toMenu();
     } else if (tapped.has('returnTitle') || (confirm && st.menu === 1)) {
       finish(false);
@@ -1172,7 +1224,7 @@ const Experiment = (() => {
         st.mini.tableTried = st.once.has('table');
       }
     } else if (st.cred > 0) {                          // 반박 — 아직 이르다
-      miss(d.notYet);
+      miss(nudge('clue', clueAnswer(), d.notYet));
     } else {
       say(d.win, () => finish(true));
     }
@@ -1184,13 +1236,14 @@ const Experiment = (() => {
     const d = st.data, r = d.clues[c.name];
     if (st.used.has(c.name)) return say(['이미 제시한 단서다.'], toMenu);
     st.used.add(c.name);
-    if (!r) return miss(d.wrongClue(c.name));
+    if (!r) return miss(nudge('clue', clueAnswer(), d.wrongClue(c.name)));
     if (r.hint) return say(r.text, toMenu);
     if (r.unlock) st.knowsTarget = true;
+    if (r.dmg > 0 || r.unlock) progressed();
     if (r.dmg > 0) return hit(r.dmg, r.text);
     // 상관없거나 오히려 주장을 거드는 단서
     st.cred = Math.min(100, st.cred - r.dmg);
-    miss(r.text);
+    miss(nudge('clue', clueAnswer(), r.text));
   }
 
   // ── 업데이트 ──
@@ -1248,8 +1301,11 @@ const Experiment = (() => {
         st.mini = MINIGAMES[st.data.mini].init();
         return render();
       }
-      const res = MINIGAMES[st.data.mini].update(st.mini, dt);
+      const G = MINIGAMES[st.data.mini], before = G.step(st.mini);
+      const res = G.update(st.mini, dt);
+      if (!res && G.step(st.mini) !== before) progressed();   // 미니게임 한 단계를 넘겼다
       if (res) {
+        const cur = st.mini;
         if (res.once) {
           if (st.once.has(res.once)) res.dmg = 0;
           st.once.add(res.once);
@@ -1257,10 +1313,10 @@ const Experiment = (() => {
         if (res.solved && st.data.mini === 'acrostic' && st.cred > res.dmg) {
           res.pages.push('해독은 끝났다. [단서 제시]에서 전학을 확인해 줄 동창들의 답장이나 지워진 이름을 찾아보자.');
         }
-        if (res.solved) st.solved = true;
+        if (res.solved) { st.solved = true; progressed(); }
         if (res.keep) st.miniSaved = res.keep;
         st.mini = null;
-        if (res.miss) miss(res.pages);
+        if (res.miss) miss(nudge('mini:' + G.step(cur), G.answer(cur), res.pages));
         else hit(res.dmg, res.pages);
       }
     }
@@ -1273,7 +1329,7 @@ const Experiment = (() => {
   function render() {
     // 선택이 같으면 단서 DOM을 그대로 두어 터치 도중 행이 사라지지 않게 한다.
     const key = [st.mode, st.menu, st.clueIndex, st.page, Math.floor(st.shown),
-      st.mini?.round, st.mini?.pick, st.cred, st.mind, Controls.mode].join(':');
+      st.mini?.round, st.mini?.pick, st.cred, st.mind, st.suggest, Controls.mode].join(':');
     if (st.renderKey === key && st.renderPages === st.pages) return;
     st.renderKey = key;
     st.renderPages = st.pages;
@@ -1308,7 +1364,7 @@ const Experiment = (() => {
         textEl.append(Object.assign(document.createElement('b'), { textContent: '어떤 단서를 제시할까?' }));
         list.slice(top, top + 6).forEach((c, i) => {
           const sel = top + i === st.clueIndex;
-          const line = Object.assign(document.createElement('div'), { textContent: (sel ? '▸ ' : '  ') + c.name });
+          const line = Object.assign(document.createElement('div'), { textContent: (sel ? '▸ ' : '  ') + (st.suggest === c.name ? '★ ' : '') + c.name });
           line.dataset.clue = top + i;
           if (sel) line.className = 'sel';
           if (st.used.has(c.name)) line.classList.add('used');
