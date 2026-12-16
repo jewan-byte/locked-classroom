@@ -313,24 +313,19 @@ function brows(o, facing) {
 brows(L, 'right');
 brows(Rr, 'left');
 
-// 두 사람 사이: 눈에서 나온 번개가 가운데서 맞부딪힌다 (양쪽 세 줄씩, 끝이 거의 닿게)
+// 눈빛 번개: 눈 앞에서 위로 솟아 뾰족한 꼭짓점을 찍고 상대 쪽으로 내려오는 산 모양 세 줄 (안쪽이 작고 바깥이 크다)
 const MX = W / 2, MY = L.y + 7.5 * S;
-const halo = g.createRadialGradient(MX, MY, 4, MX, MY, 150);
-halo.addColorStop(0, 'rgba(255,230,140,0.45)');
-halo.addColorStop(1, 'rgba(255,120,80,0)');
-g.fillStyle = halo;
-g.fillRect(MX - 160, MY - 160, 320, 320);
-function zig(x0, x1, y, col, phase) {
-  g.strokeStyle = col; g.lineWidth = 5; g.lineJoin = 'miter';
-  g.beginPath(); g.moveTo(x0, y);
-  const n = 6;
-  for (let i = 1; i <= n; i++) g.lineTo(x0 + (x1 - x0) * i / n, y + ((i + phase) % 2 ? -9 : 9) * (i < n ? 1 : 0));
+function bolt(x0, y0, w, h, col, dir) {
+  // 꺾인 오르막 → 뾰족한 꼭짓점 → 꺾인 내리막 (dir: 1 = 오른쪽으로, -1 = 왼쪽으로)
+  const P = [[0, 0], [0.18, -0.5], [0.27, -0.36], [0.45, -1], [0.63, -0.36], [0.72, -0.5], [1, 0]];
+  g.strokeStyle = col; g.lineWidth = 5; g.lineJoin = 'miter'; g.miterLimit = 10;
+  g.beginPath();
+  P.forEach(([u, v], i) => { const x = x0 + dir * u * w, y = y0 + v * h; i ? g.lineTo(x, y) : g.moveTo(x, y); });
   g.stroke();
 }
-const GAP = 6;                                   // 가운데서 두 번개 끝 사이 간격
-for (const dy of [-30, 0, 30]) {
-  zig(L.x + L.w - S * 2, MX - GAP, MY + dy, '#ffd84a', 0);
-  zig(Rr.x + S * 2, MX + GAP, MY + dy, '#ff5a46', 0);
+for (let k = 0; k < 3; k++) {                    // 같은 모양 세 줄을 아래로 겹쳐 쌓는다
+  bolt(L.x + L.w - S * 2 + 8, MY - 14 + k * 16, 104, 50, '#ffd84a', 1);
+  bolt(Rr.x + S * 2 - 8, MY - 14 + k * 16, 104, 50, '#ff5a46', -1);
 }
 
 // 바닥에 떨어진 쪽지 한 장 (두 사람 사이)
