@@ -501,22 +501,24 @@ function updateDialog(dt) {
 }
 
 // ── 엘리베이터 ──
-let elevatorUses = 0;   // 이스터에그: 일곱 번째로 타면 없는 4층 버튼이 보인다
+
 function useElevator() {
   const here = floor.map.n;
-  const ghost = ++elevatorUses === 7;
+  const ghost = (flags.elevatorUses || 0) % 7 === 6 && !flags.ghostTried;
   const options = [...SCHOOL_FLOORS.map(n => `${n}층`), ...(ghost ? ['4층'] : []), '취소'];
   openDialog([ghost ? '엘리베이터다. …버튼이 하나 더 있다?' : '엘리베이터다. 몇 층으로 갈까?'], {
     options,
     index: SCHOOL_FLOORS.indexOf(here),
     onPick(i) {
-      if (ghost && i === SCHOOL_FLOORS.length) return runScript('elevatorEgg');
+      if (ghost && i === SCHOOL_FLOORS.length) { flags.ghostTried = true; return runScript('elevatorEgg'); }
       const n = SCHOOL_FLOORS[i];
       if (n === undefined) return;
       if (n === here) {
         openDialog([`여기가 ${n}층이다.`]);
         return;
       }
+      flags.elevatorUses = (flags.elevatorUses || 0) + 1;
+      flags.ghostTried = false;
       fadeTo(() => setFloor(n, ELEVATOR_ARRIVE));
     },
   });
@@ -531,7 +533,7 @@ function clearSight(x, y, endX, endY, ref = null) {
   const dx = endX - x, dy = endY - y;
   const sx = Math.sign(dx), sy = Math.sign(dy);
   const open = (a, b) => floor.map.isFloor(a, b) &&
-    (floor.map.kinds[b][a] !== 'door' || !floor.map.isSolid(a, b) || ref?.type === 'padlock');
+    (floor.map.kinds[b][a] !== 'door' || !floor.map.isSolid(a, b) || (ref?.type === 'padlock' || ref?.type === 'chain') && a >= ref.x && a < ref.x + ref.w && b >= ref.y && b < ref.y + ref.h);
   if (!open(tx, ty)) return false;
   while (tx !== ex || ty !== ey) {
     const nextX = tx === ex ? Infinity : ((tx + (sx > 0)) * TILE - x) / dx;
@@ -599,8 +601,11 @@ function examine() {
   if (r.script) return runScript(r.script, r);   // 사람에게 말 걸기, 상황마다 달라지는 조사 (story.js)
   // 이야기 조건이 맞으면 평소 대사 대신 이벤트 (예: 1장 마무리 서랍)
   if (r.event && flags[r.event.when] && !flags[r.event.done]) return runScript(r.event.script);
-  const pages = r.name === '옥상 벽의 낙서' && flags.sawReport
+  let pages = r.name === '옥상 벽의 낙서' && flags.sawReport
     ? [...r.text.slice(0, -1), '…J. 재민일까, 준호일까.'] : r.text;
+  if (flags.memory === 'suah' && flags.shHall && r.type === 'lockers') pages = ['진이가 방금 발로 찬 자리다. 철판이 움푹 들어갔다.'];
+  if (r.gameCase && flags.sawReport) pages = [...pages, '…J. 재민 씨가 아빠한테 준 건가?'];
+  if (r.name === '기말고사 감독표' && flags.foundAlbum) pages = [...pages.slice(0,-1), '권도윤. 지금 우리 학교 교감 선생님이다.'];
   const closed = openDialog(pages);
   if (r.flag) flags[r.flag] = true;
   const c = target.clue;
@@ -791,6 +796,12 @@ function update(dt) {
     target = null;
     return;
   }
+  if (cutscene && Notebook.isOpen) {
+    if (tapped.has('menu') || tapped.has('notebook') || tapped.has('interact')) Notebook.close();
+    else if (tapped.has('up')) Notebook.move(-1);
+    else if (tapped.has('down')) Notebook.move(1);
+    return;
+  }
   if (cutscene) {
     player.anim = 0;
     target = null;
@@ -813,6 +824,8 @@ function update(dt) {
       if (Notebook.isOpen) handleEscape();
       else openNotebook();
     }
+    if (FullMap.isOpen && tapped.has('left')) FullMap.move(-1);
+    if (FullMap.isOpen && tapped.has('right')) FullMap.move(1);
     if (tapped.has('map') && !Notebook.isOpen) {
       if (FullMap.isOpen) FullMap.close();
       else FullMap.open(floor);
@@ -935,10 +948,20 @@ function draw() {
       if (sx < -21 || sx > VIEW_W+21 || sy < -14 || sy > VIEW_H) return;
       MapText.label(label, sx, sy+7, 42, 14, '#ffe393', '#15253b');
     }
-    sign(64, n < 3 ? '▲ ' + (n+1) + '층' : '옥상 잠김');
+    sign(64, n < 3 ? '▲ ' + (n+1) + '층' : '상층 잠김');
     if (n > 1) sign(68, '▼ ' + (n-1) + '층');
   }
 
+  if (floor.map.n === 1 && flags.leftRoom && !flags.ch2 && !flags.mondayEvening) {
+    for (let i=0; i<8; i++) rect(g,60*TILE-camX-8+i,46*TILE-camY+i,16-2*i,1,'#ffe4a1');
+  }
+  if (floor.map.n === 2 && flags.foundAlbum && !flags.ending) {
+    for (let i = 0; i < 6; i++) {
+      const x = Math.round((84 + i * .47) * TILE) - camX, y = 29 * TILE - camY + i % 2 * 4;
+      rect(g,x,y,4,2,'#513423'); rect(g,x+5,y,2,2,'#513423');
+      if (flags.inRoom2) rect(g,x+1,y-3,5,2,'#39271e');
+    }
+  }
   // 조사 가능한 것 근처면 1픽셀 노란 테두리
   const lit = target && !dialog.pages ? target : null;
   const drawLit = (s, sx, sy) => {
@@ -959,7 +982,14 @@ function draw() {
     rect(g, X-5, Y-3, 10, 3, '#566273');
     rect(g, X-5, Y-3, 10, 1, '#94a1ab');
   }
+  if (flags.clubRoom && floor.map.n === 2) {
+    for (const x of [79,82,85,88]) for (const y of [23,25,29]) {
+      const desk = floor.props.find(p=>p.type==='desk');
+      if (desk) g.drawImage(desk.canvas,x*TILE-camX,y*TILE-camY-desk.up);
+    }
+  }
   for (const p of floor.props) {
+    if (flags.clubRoom && p.x>=78 && p.x<90 && p.y>=22 && p.y<=30) continue;
     if (exam && p.type === 'desk' && p.y >= 23) continue;
     const sx = p.x * TILE - camX, sy = p.y * TILE - p.up - camY;
     if (sx > VIEW_W || sy > VIEW_H || sx + p.canvas.width < 0 || sy + p.canvas.height < 0) continue;

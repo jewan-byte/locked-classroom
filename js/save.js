@@ -67,7 +67,7 @@ function validStoryRecord(s) {
   return [f,r,r.heart].every(part => !Object.hasOwn(part, '__proto__')) &&
     Object.entries(f).every(([key,v]) => {
       if (['memory','finalChoice','dadAt'].includes(key)) return true;
-      if (['breakfastSkips','ending','lockPokes','clockLooks'].includes(key)) return Number.isInteger(v);
+      if (['breakfastSkips','ending','lockPokes','clockLooks','elevatorUses','bread','hoop'].includes(key)) return Number.isInteger(v);
       return typeof v === 'boolean';
     });
 }

@@ -26,11 +26,14 @@ const addHeart = (who, n) => { route.heart[who] += n; };
 
 // 이야기 진행 상태 (조사·대화로 바뀐다)
 const flags = {};
+const nag = { sig: '', n: 0 };
 function resetFlags() {
   lastClue = null;
+  Object.assign(nag, {n:0,sig:''});
   Object.assign(route, { evidence: 0, rumor: 0, heart: { dad: 0, suah: 0, jaemin: 0 } });
   for (const k of Object.keys(flags)) delete flags[k];
   Object.assign(flags, {
+    bread: 0, hoop: 0, elevatorUses: 0,
     // 프롤로그 (월요일 아침)
     talkedDad: false,    // 아침 먹으며 아빠와 얘기함
     calledBack: false,   // 밥 안 먹고 나가려다 아빠한테 불려옴
@@ -120,6 +123,7 @@ var PADLOCK = null;
 function showPadlock(on) {
   const ps = FLOORS[2].props;
   PADLOCK = PADLOCK || ps.find(p => p.script === 'lockedDoor');
+  for (let y=20;y<=21;y++) for (let x=88;x<=89;x++) FLOORS[2].map.setSolid(x,y,on);
   const i = ps.indexOf(PADLOCK);
   if (on && i < 0) ps.push(PADLOCK);
   if (!on && i >= 0) ps.splice(i, 1);
@@ -193,28 +197,28 @@ const DUST = ['rgba(255,150,70,0.16)', 'rgba(30,20,12,0.38)'];   // 해 질 녘,
 
 // 2장 단서
 const REPORT_CLUE = storyClue('추리동아리 활동 보고서', '1층 · 자료실',
-  '「미스터리 추리동아리」 2026년 보고서. 부장 정재민, 기록 서준호. 둘뿐이다.',
+  '「미스터리 추리동아리」 2026년 보고서. 부장 정재민, 기록 서준호. 규칙은 부장이 직접 썼다.',
   '규칙 하나, 답은 언제나 맨 앞에 있다. 둘, 증거 없이는 말하지 않는다. 셋, 친구를 버리지 않는다.',
-  '12월 활동: "2학년 4반 기말고사 건 — 조사 중". 마지막 줄: "12월 18일. 부장 전학. 활동 중지."');
+  '12월 활동: "2학년 4반 기말고사 건 — 조사 중. 증거 확보.". 마지막 줄: "12월 18일. 부장 전학. 활동 중지."');
 const BAND_CLUE = storyClue('동창들의 답장', '집 · 내 방',
   '대전동산중 졸업생 밴드. 정재민의 연락처를 아는 사람은 아무도 없었다.',
-  '"그때 학교에서 무슨 일 있었잖아. 시험 때. 그 뒤로 걔 얘기 하면 안 되는 분위기였어."');
+  '이동욱의 답장에 따르면 시험 때 무슨 일이 있었고, 이후 재민의 이야기는 금기였다.');
 const TAPE_CLUE = storyClue('사연 녹음', '1층 · 방송실',
   '"26.12.16 점심 — 사연". 2학년 4반 J의 작별 사연.',
   '앨리스처럼 이상한 나라에 떨어진 기분이야. / 범인 찾기가 내 취미였던 거, 다들 알지? / 내가 이 학교를 떠나는 날은 금요일이야.',
   '얼마 안 됐지만 정말 즐거웠어. / 굴러다니던 추리소설은 동아리방에 두고 갈게. / 뒤돌아보지 말라는데, 자꾸 돌아보게 되네.',
   '"그리고 J에게. 우리 첫 번째 규칙, 잊지 마."');
-const NOTE_CLUE = storyClue('쪽지 원본', '2층 · 창고',
+const NOTE_CLUE = storyClue('쪽지 원본', '학급 앨범 · 파인 사진 뒤',
   '파인 사진 뒤, 앨범 대지 틈에 숨겨져 있던 작은 쪽지. 국어 기말고사 답이 깔끔한 글씨로 적혀 있다.',
   '뒷면엔 거친 글씨. "다음 시간도 똑같이. 안 하면 알지? — 허진"');
-const MEMO_CLUE = storyClue('재민의 메모', '2층 · 창고',
+const MEMO_CLUE = storyClue('재민의 메모', '학급 앨범 · 파인 사진 뒤',
   '"2026.12.15 2교시 국어. 허진 책상 밑에서 주움. 답 글씨는 이수아. 수아는 협박당하고 있다."',
   '"담임 선생님께 말씀드렸지만 덮였다."',
-  '"준호야, 이걸 찾았다면— 미안하다. 그리고 부탁한다. — J"');
+  '"준호야, 이걸 찾았다면— 미안하다. 너까지 휘말리게 해서. 그리고 부탁한다. — J"');
 
 // 3장 단서
 const CONTRA_SH_THREAT = storyClue('모순: 친절한 부탁', '3장 · 이수아의 기억',
-  '수아 선생님의 기억 속 진이는 "좀 도와주라"고 웃으며 부탁했다.',
+  '수아 선생님의 기억 속 진이에게 수아가 먼저 답을 보여 주겠다고 했다.',
   '…하지만 기억이 뒤집혔을 때, 진이는 사물함을 차며 "안 하면 알지?"라고 했다.');
 const CONTRA_SH_WINDOW = storyClue('모순: 창밖을 보던 감독', '3장 · 이수아의 기억',
   '2교시 국어 시험 내내, 감독 권도윤 선생님은 창밖만 보고 있었다.',
@@ -228,8 +232,10 @@ const CONTRA_GG_SEAT = storyClue('모순: 감독석의 담임', '3장 · 권도�
 const CONTRA_GG_GUEST = storyClue('모순: 그날 저녁의 손님', '3장 · 권도윤의 기억',
   '그날 저녁, 빈 교실에 학교운영위원장 허승원(허진의 아버지)이 찾아왔다.',
   '"기록은 이렇게 쓰시죠, 선생님."');
-const DAD_CLUE = storyClue('아빠의 고백', '집 · 거실',
-  '2026년 12월, 아빠는 담임 앞에서 "아무것도 못 봤어요"라고 했다.',
+const CONFESSION = storyClue('교감의 자백', '1층 · 교무실',
+  '권도윤 교감은 허진의 아버지 허승원의 지시로 폭행 기록을 거짓으로 썼다고 인정했다.');
+const DAD_CLUE = storyClue('아빠의 고백', '집 · 아빠와의 대화',
+  '12월 16일 옥상 계단에서 허진 패거리가 "너도 전학 가고 싶냐"고 협박했다.', '17일, 아빠는 담임 앞에서 "아무것도 못 봤어요"라고 했다.',
   '사연의 첫 글자를 알아챘지만, 앨범을 열지 않았다. 재민의 전화도 받지 않았다.');
 const NEWS_CLUE = storyClue('정재민 경위 기사', '집 · 내 방',
   '"해원중 출신 정재민 경위, 10년 추적 끝에 보이스피싱 조직 검거" (2054년 지역 신문)',
@@ -248,7 +254,7 @@ const EXPERIMENTS = {
     claim: '"30년 전 애들 장난이야. 나는 아무도 협박한 적 없어."',
     source: '— 동문회장 허진 (2028년 졸업)',
     intro: [
-      '허진이 감사패를 든 채 웃고 있다. 30년 동안 한 번도 흔들린 적 없는 웃음.',
+      '허진이 여유롭게 웃고 있다. 30년 동안 한 번도 흔들린 적 없는 웃음.',
       '이제, 모든 단서를 꺼낼 차례다.',
     ],
     observe: [
@@ -273,9 +279,9 @@ const EXPERIMENTS = {
         dmg: 10,
         text: [{ who: ME, text: '"너도 전학 가고 싶냐." 옥상 계단에서 당신 패거리가 우리 아빠한테 한 말이에요.' }, { who: ME, text: '그 패거리가 누구 말을 듣고 움직였는지, 다들 알아요.' }, '허진이 처음으로 웃음을 멈췄다.'],
       },
-      '모순: 친절한 부탁': {
+      '교감의 자백': {
         dmg: 10,
-        text: [{ who: ME, text: '수아 선생님은 30년 동안 사물함 차는 소리를 기억하고 계셨어요.' }],
+        text: [{ who: ME, text: '교감 선생님이 직접 인정하셨어요. 거짓 기록을 쓰라고 지시한 사람이 누구인지요.' }],
       },
       '사연 녹음': {
         dmg: 5,
@@ -302,9 +308,9 @@ const EXPERIMENTS = {
     taunts: ['학생, 명예훼손이 뭔지 알아?', '30년 전 종이 쪼가리로 뭘 하겠다는 거지?', '우리 변호사들이 이 장면을 아주 좋아하겠군.'],
     tauntsWeak: ['…그건, 그냥.', '아버지가… 아버지가 알아서 한 일이야.'],
     win: [
-      { who: ME, text: '협박은 당신이 했고, 기록은 당신 아버지가 바꿨고, 침묵은 모두가 강요당했어요.' },
+      { who: ME, text: '협박은 당신이 했고, 당신 아버지의 지시로 담임이 기록을 바꿨고, 침묵은 모두가 강요당했어요.' },
       { who: ME, text: '30년 전 그 교실에서 쫓겨나야 했던 건 정재민 씨가 아니었어요.' },
-      '허진의 손에서 감사패가 미끄러졌다.',
+      '허진이 주먹을 쥐었다. 손등에 핏줄이 솟았다.',
       '「애들 장난이었다」를 반박했다!',
     ],
   },
@@ -324,7 +330,7 @@ const EXPERIMENTS = {
       '30년 동안, 이 아이는 모든 게 자기 탓이라고 말해 왔다.',
     ],
     observe: [
-      ['주장을 다시 듣는다.', '"내가 먼저 보여 줬어. 진이는 부탁만 했어."'],
+      ['주장을 다시 듣는다.', '"내가 먼저 보여 줬어. 진이는 걱정만 했어."'],
       ['쪽지는 두 면이다. 앞면엔 답, 뒷면엔 "다음 시간도 똑같이. 안 하면 알지?"', '앞면은 수아의 글씨다. 그럼 뒷면은?'],
       ['뒷면 글씨가 누구 것인지 증명하려면… 허진의 글씨 견본이 필요하다. ([단서 제시])'],
     ],
@@ -359,7 +365,7 @@ const EXPERIMENTS = {
     expDone: ['이미 확인했다. 뒷면은 허진의 글씨다.'],
     notYet: ['아직 근거가 부족하다.', '성급했다. 수아는 아직 자기 탓이라고 믿고 있다.'],
     broken: ['"내가 먼저"의 신뢰도가 바닥났다.', '지금이라면… [반박]할 수 있다!'],
-    taunts: ['내가 쓴 거야. 내 글씨잖아.', '진이는 부탁만 했어. 거절 못 한 건 나야.', '다 내 잘못이야. 그러니까 이제 그만해.'],
+    taunts: ['내가 쓴 거야. 내 글씨잖아.', '진이는 걱정만 했어. 내가 먼저 도와준 거야.', '다 내 잘못이야. 그러니까 이제 그만해.'],
     tauntsWeak: ['…그 애 발소리가 아직도 들려.', '무서웠어. …무서웠다고 말하면, 뭐가 달라져?'],
     win: [
       { who: ME, text: '선생님은 먼저 보여 준 게 아니에요. 협박당한 거예요. 쪽지 뒷면이 그 증거예요.' },
@@ -399,7 +405,7 @@ const EXPERIMENTS = {
       },
       '모순: 감독석의 담임': {
         dmg: 15,
-        text: [{ who: ME, text: '선생님 기억 속에서도, 그 시각 선생님은 감독석에 앉아 계셨어요.' }, '젊은 권도윤이 눈을 피했다.'],
+        text: [{ who: ME, text: '선생님 기억 속에서도, 그 시각 선생님은 감독석에 계셨어요.' }, '젊은 권도윤이 눈을 피했다.'],
       },
       '모순: 그날 저녁의 손님': {
         dmg: 15,
@@ -466,7 +472,7 @@ const EXPERIMENTS = {
       '동창들의 답장': {
         dmg: 15,
         text: [
-          { who: ME, text: '"그때 학교에서 무슨 일 있었잖아. 시험 때." 동창이 그랬어요.' },
+          { who: ME, text: '"그때 학교에서 무슨 일 있었잖아요. 시험 때." 동창이 그랬어요.' },
           { who: ME, text: '평범한 전학이 아니었어요. 그 뒤로 이름도 꺼내면 안 되는 분위기였대요.' },
           'DJ가 메모리 카드를 쥔 손을 멈칫했다.',
         ],
@@ -502,14 +508,14 @@ const EXPERIMENTS = {
         text: [{ who: ME, text: '"J & J — 추리동아리 영원히." 이 사연은 두 사람만 아는 말로 쓰였어요.' }],
       },
       '사연 녹음': {
-        dmg: -5,
-        text: ['녹음을 다시 들려줬다.', '…이건 주장 그 자체다. 겉으로 들으면 정말 평범한 인사일 뿐이다.'],
+        dmg: 0, hint: true,
+        text: ['녹음을 다시 들려줬다.', '이건 분석할 대상이야. 규칙이 적힌 다른 기록을 찾아보자.'],
       },
     },
     wrongClue: name => [`내민 단서: 「${name}」`, '…이 사연과는 관계가 없다.'],
     noTarget: ['어떻게 읽어야 할지 모르겠다.', '"첫 번째 규칙"이 뭔지 먼저 알아내자. ([단서 제시])'],
     expDone: ['이미 풀었다. "앨범 내 얼굴 뒤."'],
-    notYet: ['아직 근거가 부족하다.', '성급했다. 사연이 평범하지 않다는 걸 더 보여 줘야 한다.'],
+    notYet: ['아직 근거가 부족하다.', '보고서 말고도 전학이나 사라진 이름을 뒷받침할 단서를 더 제시하자.'],
     broken: ['"평범한 작별 인사"의 신뢰도가 바닥났다.', '지금이라면… [반박]할 수 있다!'],
     taunts: ['전학 가는 애들 사연, 일주일에 세 통은 왔어.', '그냥 감성 터진 중딩 편지야.', '숨은 뜻? 추리소설을 너무 많이 봤네.'],
     tauntsWeak: ['…그러고 보니 그 애, 사연 낼 때 표정이 이상했어.', '읽는 내내 누군가한테 말하는 것 같긴 했어…'],
@@ -545,7 +551,9 @@ function seatExamClass(asSuah) {
   camFocus = { x: 47 * TILE, y: 27.6 * TILE };
   const special = { 20: 'suah98', 26: 'hyungseok98', 29: 'junho98', 35: 'jaemin98' };
   for (let i = 0; i < 36; i++) {
-    const x = 41.5 + (i % 6) * 2, y = 24.1 + Math.floor(i / 6) * 1.12;
+    const row = Math.floor(i / 6);
+    const x = EXAM_COLUMNS[i % 6] + .5;
+    const y = EXAM_ROWS[Math.floor(row / 2)] + 1 + row % 2;
     if (asSuah && i === 20) {
       Object.assign(player, { x: x * TILE, y: y * TILE, dir: 'up' });
     } else {
@@ -559,12 +567,12 @@ function seatExamClass(asSuah) {
 function addMemoryActors() {
   if (flags.memory !== 'suah') return;
   for (const [x, y] of [[42, 24.2], [44, 26.2], [48, 24.2], [50, 28.2], [42, 28.2]]) addActor('student98', x, y, 'up', 'p2');
-  addActor('junho98', 51.5, 26.2, 'left', 'p2');
-  addActor('jaemin98', 51.5, 28.2, 'left', 'p2');
+  addActor('junho98', 51.6, 28.2, 'left', 'p2');
+  addActor('jaemin98', 51.6, 29.5, 'left', 'p2');
   if (!flags.shHall) {
-    addActor('hyungseok98', 47.5, 17.4, 'down', 'p2');
-    addActor('gang98', 46.2, 17.9, 'right', 'p2');
-    addActor('gang98', 48.8, 17.9, 'left', 'p2');
+    addActor('hyungseok98', 41.5, 17.4, 'down', 'p2');
+    addActor('gang98', 40.2, 17.9, 'right', 'p2');
+    addActor('gang98', 42.8, 17.9, 'left', 'p2');
   } else {
     addActor('hyungseok98', 44, 28.2, 'up', 'p2');
   }
@@ -713,6 +721,7 @@ function statusLines() {
     return [{ text: '이수아의 기억 — 2026년 12월 15일' }, { text: flags.shHall ? '2교시 시작 — 내 자리로' : '쉬는 시간 — 잠깐 복도로 나가자' }];
   }
   if (flags.memory) return [{ text: '2026년 — 기억 속' }];
+  if (flags.ending) return [];
   if (flags.ch4) doing = '11월 17일 금요일 — 개교기념식';
   else if (flags.ch3Done) doing = '…내일은 기념식';
   else if (flags.ch3) doing = ch3Doing();
@@ -723,9 +732,9 @@ function statusLines() {
   else if (flags.foundAlbum) doing = '창고 오른쪽 창문으로 빠져나가기';
   else if (flags.inRoom) doing = '창고 안 둘러보기 — 인증샷 찍을 만한 것';
   else if (flags.checkedKeys) doing = '2층 화장실 왼쪽 창문 → 맞은편 창고 창문';
-  else if (flags.triedDoor) doing = '창고 열쇠 구하기 (1층 행정실 열쇠함?)';
+  else if (flags.triedDoor) doing = '1층 행정실에서 창고 열쇠 확인하기';
   else if (flags.afterSchool) doing = '내기 벌칙 — 2층 잠긴 교실(창고)에 들어가기';
-  else if (here === 'home') doing = flags.talkedDad ? '현관으로 나가는 중' : '부엌 식탁의 아빠에게 아침 인사';
+  else if (here === 'home') doing = flags.talkedDad ? '현관으로 나가서 등교하기' : '거실 식탁에서 아빠에게 아침 인사';
   else if (here === 'bus') doing = '학교 가는 중';
   if (doing) lines.push({ text: doing });
   if (companion.following) lines.push({ text: '상욱이와 동행 중', key: 'Q', kind: 'friend' });
@@ -735,6 +744,7 @@ function statusLines() {
 // 전체 지도(M)에 노란 점으로 찍을 "지금 가야 할 곳" — { floor, x, y } (타일), 없으면 null
 function mapMarker() {
   const at = (floor, x, y) => ({ floor, x, y });
+  if (flags.memory === 'suah' && flags.shHall) return at('p2', EXAM_COLUMNS[2], EXAM_ROWS[1]);
   if (flags.memory || flags.ch4 || !flags.afterSchool) return null;
   if ((flags.inRoom && !flags.leftRoom && flags.foundAlbum) ||
       (flags.inRoom2 && !flags.leftRoom2 && flags.foundNote)) return at(2, 89, 26);
@@ -748,8 +758,8 @@ function mapMarker() {
   }
   if (flags.ch2) {
     if (flags.roomAgain && !flags.inRoom2) return at(2, 92, 26);       // 화장실 창문
-    if (flags.toBroadcast && !flags.heardTape) return at(1, 72, 39);   // 방송실
-    if (!flags.sawReport) return at(1, 30, 24);                        // 자료실
+    if (flags.toBroadcast && !flags.heardTape) return at(1, 73, 42);   // 방송실
+    if (!flags.sawReport) return at(1, 29, 26);                        // 자료실
     return null;
   }
   if (flags.mondayEvening) return null;
@@ -764,7 +774,7 @@ function mapMarker() {
 function ch3Doing() {
   if (flags.calledJaemin) return '…내일은 기념식';
   if (flags.dadConfessed) return '내 방 책상 — 해원중 정재민 찾아보기';
-  if (flags.dadRefused && !flags.readDiary) return '아빠는 방으로 들어갔다… 거실 구석의 검은 가방';
+  if (flags.dadRefused && !flags.readDiary) return '안방에서 메모 보여 주기 또는 거실 가방 확인';
   if (flags.thuEvening) return '저녁 — 아빠와 이야기하기';
   if (flags.gyogamSeen && !flags.gyogamWon) return '1층 교무실 — 교감 선생님과 감독표 대조';
   if (flags.gotGuestbook && !flags.suahWon) return '1층 교무실 — 수아 선생님께 필체 대조';
@@ -775,18 +785,18 @@ function ch3Doing() {
 
 // 2장에서 지금 할 일
 function ch2Doing() {
-  if (flags.foundNote && !flags.leftRoom2) return '창고 오른쪽 창문으로 나가기';
+  if (flags.foundNote && flags.inRoom2 && !flags.leftRoom2) return '창고 오른쪽 창문으로 나가기';
   if (flags.foundNote) return '상욱이와 이야기하기';
   if (flags.inRoom2) return '창고 사물함 — 앨범 속 파인 사진 뒤';
   if (flags.roomAgain) return '앨범은 창고에 — 2층 화장실 왼쪽 창문으로 다시';
   if (flags.decoded) return '앨범 내 얼굴 뒤';
-  if (flags.toBroadcast) return '1층 방송실로 (가은이가 기다린다)';
+  if (flags.toBroadcast) return '1층 방송실 — 자료 캐비닛 조사하기';
   if (flags.wed) return '수요일 점심시간';
   if (flags.bandDone) return '…자자';
   if (flags.askedJaemin) return '내 방 책상 — 아빠의 중학교 동창 찾아보기';
   if (flags.tueEvening) return '저녁 — 아빠에게 정재민에 대해 묻기';
   if (flags.sawReport) return '오후 수업';
-  return '1층 자료실에서 2026년 기록 찾기';
+  return '1층 1-3반 맞은편 자료실 — 2026년 기록';
 }
 
 // 지금 장면에 맞는 배경음악 (main.js 가 매 프레임 묻는다 — audio.js 가 바뀔 때만 넘어간다)
@@ -824,9 +834,14 @@ function waitAnyKey() {
   });
 }
 
-// 이스터에그 횟수 (저장하지 않는다)
-const eggCount = { bread: 0, hoop: 0 };
-const eggSeen = { stuck: false, mic: false, pc: false };
+
+function saveScene() {
+  if (!Save.checkpoint({floor:floor.map.n,x:player.x/TILE,y:player.y/TILE,dir:player.dir}))
+    Save.warn('재시작 지점을 저장하지 못했습니다.');
+}
+function missingRoomClues() {
+  return CLUES.filter(c => c.place === '2층 · 창고' && !c.story && !c.found);
+}
 
 // 이스터에그: 엔딩 다섯(숨은 에필로그 포함)을 모두 보면 타이틀이 바뀐다
 // (첫 타이틀은 save.js 가 읽히기 전에 뜨므로, 문서를 다 읽은 뒤에 한 번 더 확인한다)
@@ -868,7 +883,7 @@ const SCRIPTS = {
     await say(
       '삐비빅— 삐비빅—',
       '…알람 소리에 눈을 떴다.',
-      '월요일이다. 부엌에서 달그락거리는 소리가 들린다.',
+      '씻고 나오니 벌써 12분이 지났다. 부엌에서 달그락거리는 소리가 들린다.',
     );
   },
 
@@ -925,7 +940,7 @@ const SCRIPTS = {
       { who: '아빠', text: '……사진 찍는 거 싫어했어, 아빠가.' },
     );
     // 선택 (집 ②): 캐물을지, 넘어갈지 — 아빠의 마음
-    const patient = await choose(['거짓말이다. 아빠는 가족사진 찍을 때마다 제일 신나 한다.'],
+    const patient = await choose(['…이상하다. 지금은 가족사진 찍을 때마다 제일 신나 하는데.'],
       ['"…그렇구나."', '"에이, 아빠 사진 찍는 거 좋아하잖아."']) === 0;
     flags.pushedDad = !patient;
     if (patient) {
@@ -986,17 +1001,19 @@ const SCRIPTS = {
       // 다섯 번째: 아빠가 진다. 아침을 거르고 나간다 (아빠와의 아침 대화는 놓친다)
       await say(
         { who: '아빠', text: '…알아서 해라.' },
-        '아빠가 한숨을 쉬더니, 식빵 한 장을 들고 와서 내 입에 물려 줬다.',
+        '아빠가 한숨을 쉬더니, 식빵 한 장을 던져 줬다. 얼른 받아 입에 물었다.',
         { who: '아빠', text: '고집은 누굴 닮아서.' },
       );
       flags.talkedDad = true;
     }
+    if (flags.talkedDad && flags.sawAlbum && !flags.askedAlbum &&
+        await choose(['졸업앨범 얘기를 아빠한테 물어볼까?'], ['물어본다', '그냥 나간다']) === 0) await SCRIPTS.askAlbum();
     await say({ who: ME, text: flags.breakfastSkips >= 5 ? '다녀오겠스읍니다! (식빵을 문 채로)' : '다녀오겠습니다!' }, flags.dadAt === 'sink' ? '아빠는 돌아보지 않고 손만 들어 보였다.' : { who: '아빠', text: '그래. 차 조심하고.' });
     await fadeAsync(() => setFloor('bus', BUS_SEAT));
     await wait(1.2);
     await say('버스 창밖으로 익숙한 동네가 흘러간다.');
     if (flags.askedAlbum) {
-      await say('…혼자만 찍힌 졸업앨범.', flags.pushedDad ? '"지후야." 아빠 목소리가 이상하게 낮았다.' : '사진 찍는 걸 싫어했다니. 그럴 리가 없는데.');
+      await say('…혼자만 찍힌 졸업앨범.', flags.pushedDad ? '"지후야." 아빠 목소리가 이상하게 낮았다.' : '그땐 정말 사진이 싫었던 걸까.');
     } else if (flags.dadStory) {
       await say('"친구랑 맨날 추리소설 돌려 읽고."', '아빠한테 그런 친구가 있었다니. 지금은 왜 한 번도 안 만나는 걸까.');
     } else {
@@ -1031,7 +1048,7 @@ const SCRIPTS = {
       { who: FRIEND, text: '넷, 문을 건드리면 교감 선생님이 나타난다.' },
       { who: ME, text: '…넷은 미신이 아니라 그냥 교감쌤이 부지런한 거잖아.' },
       { who: FRIEND, text: '다섯부터는 아직 못 정했어.' },
-      { who: '가은', text: '방송부 선배 말로는, 옛날에 무슨 일이 있고 삼십 년째 잠겨 있대.' },
+      { who: '가은', text: '방송부 선배 말로는, 옛날에 무슨 일이 있고 그 문은 삼십 년째 잠겨 있대.' },
       { who: FRIEND, text: '…지후야. 우리 내기할래? 가위바위보. 진 사람이 방과 후에 들어가서 인증샷 찍어 오기.' },
     );
     const pick = await choose(['상욱이가 주먹을 내민다.'], ['가위', '바위', '보']);
@@ -1069,6 +1086,7 @@ const SCRIPTS = {
       { who: ME, text: '내기 하자고 한 사람이 누군데.' },
       { who: FRIEND, text: '그, 그렇지. 잠긴 교실은 바로 우리 반 앞, 화장실 옆이야. 지금은 "창고"라고 붙어 있어.' },
     );
+    saveScene();
   },
 
   // ───────── 1장: 잠긴 교실 ─────────
@@ -1084,8 +1102,8 @@ const SCRIPTS = {
       return;
     }
     if (flags.leftRoom) {
-      await say('자물쇠는 아까 그대로 채워져 있다.', '…안에서 본 걸 생각하면 이 문이 다르게 보인다.');
-      return;
+      await say('자물쇠는 여전히 채워져 있다.', '…안에서 본 걸 생각하면 이 문이 다르게 보인다.');
+      return SCRIPTS.lockEgg();
     }
     if (flags.inRoom) {
       await say('안쪽에서 보니 문틈으로 쇠사슬이 보인다. 이쪽으로는 못 나간다.', '…나갈 때도 창문이다.');
@@ -1093,7 +1111,6 @@ const SCRIPTS = {
     }
     const first = !flags.triedDoor;
     flags.triedDoor = true;
-    flags.lockPokes++;
     Sound.sfx('lock');
     await say(
       '쇠사슬이 문고리를 두 바퀴 감고, 커다란 자물쇠가 채워져 있다.',
@@ -1103,15 +1120,20 @@ const SCRIPTS = {
     if (first && !flags.checkedKeys) {
       await say(
         { who: FRIEND, text: '거 봐, 미신 넷. 문 건드렸으니까 이제 교감쌤 나타난다?' },
-        { who: ME, text: '…열쇠가 어딘가 있겠지. 행정실 열쇠함에 학교 열쇠 다 있지 않아?' },
+        { who: ME, text: '행정실 열쇠함에 혹시 예비 열쇠가 있지 않을까?' },
         { who: FRIEND, text: '1층 행정실. 지금 직원분들 퇴근 준비하실 시간이야.' },
       );
     }
+    await SCRIPTS.lockEgg();
+  },
+
+  async lockEgg() {
+    flags.lockPokes++;
     if (flags.lockPokes === 5) {
       await say({ who: FRIEND, text: '그만 건드려! 미신 넷 까먹었어? 다섯 번째야, 다섯 번째!' });
     } else if (flags.lockPokes === 10) {
       await say(
-        '자물쇠 아래쪽에 숫자 다이얼 네 개가 달려 있다.',
+        '옆에 예전에 쓰던 번호 자물쇠도 덜렁 매달려 있다.',
         { who: ME, text: '…설마 이 번호는 아니겠지.' },
         '돌려 봤다. 꿈쩍도 안 한다.',
         { who: FRIEND, text: '그 번호는 또 어디서 났어?' },
@@ -1123,13 +1145,14 @@ const SCRIPTS = {
   // 1층 행정실 열쇠함
   async keyBox() {
     if (!flags.afterSchool || flags.leftRoom) {
-      await say('벽에 붙은 열쇠함. 교실마다 열쇠가 걸려 있다.');
+      await say('벽에 붙은 열쇠함. 창고 열쇠 자리는 비어 있다.');
       return;
     }
     if (flags.checkedKeys) {
       await say('"2층 창고" 고리만 비어 있다. "교감 보관 — 무단 출입 시 징계"');
       return;
     }
+    if (!flags.triedDoor) await say({ who: FRIEND, text: '문도 안 보고 열쇠부터 찾게? 아까 지나가며 봤는데 쇠사슬까지 걸려 있더라.' });
     flags.checkedKeys = true;
     await say(
       '행정실 직원분들은 벌써 퇴근했다. 열쇠함 문이 살짝 열려 있다.',
@@ -1171,7 +1194,7 @@ const SCRIPTS = {
     });
     await say(
       '먼지 냄새. 오래된 나무 냄새. 해 질 녘 빛이 먼지 사이로 기울어 들어온다.',
-      '창고라더니… 칠판도, 사물함도, 책상도 그대로다. 그냥 교실이다.',
+      '뒤에서 상욱이도 간신히 창틀을 넘어왔다. 창고라더니… 칠판도, 사물함도, 책상도 그대로다. 그냥 교실이다.',
       { who: FRIEND, text: '으아아… 나 진짜 들어왔어. 지후야, 사진만 빨리 찍고 나가자.' },
       { who: ME, text: '…잠깐만. 좀 둘러보고.' },
     );
@@ -1203,6 +1226,7 @@ const SCRIPTS = {
       { who: ME, text: '오른쪽. 우리 아빠야. 이름도… "서준호". 아빠 이름이야.' },
       { who: FRIEND, text: '너네 아빠가 이 반이었다고? 이 교실에?' },
     );
+    if (flags.sawAlbum) await say('집에 있던 졸업앨범은 3학년 때였지. 이건 그 전해 사진이구나.');
     giveClue(ALBUM_CLUE);
     await say(
       '앨범 맨 뒤에 반 명렬표가 있다. 서른여섯 명.',
@@ -1263,11 +1287,11 @@ const SCRIPTS = {
     await say(
       '철컥. 자물쇠 채우는 소리.',
       { who: FRIEND, text: '……나, 나 숨 쉬어도 돼?' },
-      { who: ME, text: '…"아직 그대로군." 그게 무슨 뜻이지.' },
+      { who: ME, text: '앨범은 내가 들고 있었잖아. 뭘 보고 그대로라고 한 거지?' },
       { who: FRIEND, text: '몰라! 그리고 "회장님"은 또 누구야. 지후야, 나가자, 제발.' },
     );
     // 선택 (1장 끝): 앨범을 가져갈지 — 증거
-    const take = await choose(['손에 든 앨범이 무겁다.'], ['앨범을 통째로 가져간다', '파인 사진만 휴대폰으로 찍어 둔다']) === 0;
+    const take = await choose(['찰칵. 상욱이가 파인 사진과 명렬표를 찍었다. 나한테도 보내 줬다.'], ['앨범을 통째로 가져간다', '사진과 명렬표만 남기고 앨범은 돌려놓는다']) === 0;
     flags.tookAlbum = take;
     if (take) {
       addEvidence(1);
@@ -1278,7 +1302,7 @@ const SCRIPTS = {
       );
     } else {
       await say(
-        '찰칵. 파인 사진과 명렬표를 휴대폰으로 찍고, 앨범은 제자리에 꽂아 두었다.',
+        '앨범은 제자리에 꽂아 두었다.',
         { who: FRIEND, text: '잘했어. 없어진 거 알면 큰일 나.' },
       );
     }
@@ -1296,6 +1320,7 @@ const SCRIPTS = {
       await say({ who: FRIEND, text: '벌써? 인증샷은 찍어야지. 그게 내기잖아.' }, { who: FRIEND, text: '…아까 사물함 하나 문이 덜 닫혀 있던데.' });
       return;
     }
+    if (missingRoomClues().length && await choose(['아직 안 살펴본 물건이 있다. 나갈까?'], ['나간다', '더 둘러본다'])) return;
     flags.leftRoom = true;
     await say('다시 창틀을 넘어 화장실로. 이번엔 하나도 떨리지 않았다.', '머릿속이 사진으로 꽉 차 있어서.');
     await fadeAsync(() => {
@@ -1326,7 +1351,7 @@ const SCRIPTS = {
         { who: FRIEND, text: '대신 뭔지 알게 되면 나한테 제일 먼저 말해 줘야 돼.' },
       );
     }
-    await say({ who: FRIEND, text: '1층 현관에서 ‘집에 가기’를 고르자.' });
+    await say({ who: FRIEND, text: '1층 현관 화살표 앞에서 조사 버튼으로 ‘집에 가기’를 고르자.' });
   },
 
   // 1층 현관을 나서면
@@ -1351,7 +1376,7 @@ const SCRIPTS = {
       await say('아빠는 노트북을 덮은 채 가만히 앉아 있다.');
       return;
     }
-    await say({ who: '아빠', text: '왔어? 밥은?' }, { who: ME, text: '먹었어. …아빠.' });
+    await say('상욱이랑 저녁까지 먹고 오니 벌써 아홉 시가 넘었다.', { who: '아빠', text: '왔어? 밥은?' }, { who: ME, text: '먹었어. …아빠.' });
     const show = await choose(['물어볼까. 2026년 2학년 4반.'], ['사진을 보여 준다', '"…아니야, 아무것도."']) === 0;
     if (!show) {
       await say(
@@ -1389,6 +1414,7 @@ const SCRIPTS = {
       await say('아빠는 방으로 들어갔다. 문틈으로 오래도록 불빛이 새어 나왔다.');
     } else {
       flags.pushedDad = true;
+      flags.pressedMonday = true;
       await say(
         { who: ME, text: '이름이 뭔데? 왜 연락이 끊겼어? 명렬표에서도 지워져 있었다고.' },
         { who: '아빠', text: '지후야. 그만.' },
@@ -1403,7 +1429,7 @@ const SCRIPTS = {
   async endDay1() {
     await say(
       '…방에 누워 천장을 봤다.',
-      '얼굴이 파인 사진. 지워진 이름. "아직 그대로군." 그리고 아빠의 얼굴.',
+      '얼굴이 파인 사진. 지워진 이름. "아직 그대로군."', flags.toldDad ? '그리고 하얗게 질린 아빠의 얼굴.' : '그리고 끝내 물어보지 못한 아빠.',
       '미신 셋. 얼굴 파인 사진을 본 사람은 전학 간다.',
       '…그 사람은, 어디로 간 걸까.',
     );
@@ -1417,6 +1443,7 @@ const SCRIPTS = {
 
   // 1층 방송실 캐비닛 (방송부 자료)
   async broadcastCabinet() {
+    if (flags.toBroadcast && !flags.heardTape) return SCRIPTS.broadcastRoom();
     if (flags.heardTape) await say('2020년대 녹음 칸. "26.12 점심 — 사연" 자리만 비어 있다. 녹음기에 꽂혀 있으니까.');
     else await say('철제 캐비닛. 문에 "방송부 자료 — 2020년대"라고 적혀 있다.', '잠겨 있다. 방송부 열쇠가 있어야 한다.');
   },
@@ -1433,8 +1460,9 @@ const SCRIPTS = {
     await fadeInAsync();
     if (flags.rumorOk) {
       await say(
-        { who: FRIEND, text: '지후야, 이거 봐. 익명 게시판 글 조회수 3천 넘었어!' },
+        { who: FRIEND, text: '지후야, 이거 봐. 다른 학교 애들한테까지 퍼졌어. 조회수 3천 넘었어!' },
         '"[잠긴 교실 진짜 들어가 봄] 얼굴 파인 사진 실존함 (사진 있음)"',
+        '얼굴과 이름은 가렸지만 파인 자국과 앨범 표지는 그대로였다.',
         '댓글: "합성 아님?" "미신 셋 실화냐" "나 그 옆 화장실 쓰는데 이제 못 감"',
         '그때, 교실 스피커가 지직거렸다.',
         { who: '교내 방송', text: '교감입니다. 어제 방과 후 2층 창고에 무단으로 들어간 학생은, 오늘 중으로 교무실로 오기 바랍니다.' },
@@ -1455,10 +1483,11 @@ const SCRIPTS = {
         : { who: ME, text: '…못 물어봤어. 아빠 얼굴 보니까 말이 안 나오더라.' },
       { who: FRIEND, text: '흠. 그럼 이름부터 알아내야겠네. 얼굴 파인 사람.' },
       { who: FRIEND, text: '2026년이면… 아! 동아리 활동 보고서. 1층 자료실에 없어진 동아리 서류가 다 쌓여 있대.' },
-      hasClue('칠판 구석의 글씨')
+      hasClue('2026년 학교신문') ? { who: FRIEND, text: '학교신문에 나온 그 동아리부터 찾아보자.' } : hasClue('칠판 구석의 글씨')
         ? { who: FRIEND, text: '칠판의 "미스터리 추리동아리"가 동아리 이름이면, 거기 있을 거야.' }
         : { who: FRIEND, text: '그 교실 쓰던 사람들이 무슨 동아리였는지 알면, 거기 이름이 있을 거야.' },
     );
+    saveScene();
   },
 
   // 1층 자료실 — 추리동아리 활동 보고서
@@ -1489,6 +1518,7 @@ const SCRIPTS = {
       '그리고 마지막 줄. 아빠 글씨다. 꾹꾹 눌러 쓴, 흔들린 글씨.',
       '"12월 18일. 부장 전학. 활동 중지."',
     );
+    await say('규칙 아래 작은 서명. 부장 정재민이 직접 쓴 글이다.');
     giveClue(REPORT_CLUE);
     addEvidence(1);
     await say(
@@ -1525,9 +1555,10 @@ const SCRIPTS = {
     if (flags.askedJaemin) {
       await say(flags.dadAt === 'room'
         ? '아빠는 침대 앞에 등을 돌리고 서 있다. …지금은 말을 걸 수 없다.'
-        : '아빠는 노트북 화면만 보고 있다. 한 글자도 안 치면서.');
+        : '아빠는 닫힌 노트북 위에 손을 얹은 채 가만히 있다.');
       return;
     }
+    if (!flags.toldDad) await say('어제 꺼내지 못한 사진을 아빠에게 보여 줬다.', { who: ME, text: '학교 창고에서 찾은 학급 앨범이야.' });
     flags.askedJaemin = true;
     await say(
       { who: ME, text: '아빠. 정재민이 누구야?' },
@@ -1592,10 +1623,10 @@ const SCRIPTS = {
       '…있다. 공개 밴드. "대전동산중 52회 졸업생 모임 — 멤버 84명"',
       '"정재민" 검색. 결과 없음. 대신 아빠 이름이 있다. 서준호 — 가입만 하고 글은 하나도 없다.',
       '최근에 글을 쓴 세 사람에게 메시지를 보냈다.',
-      '"안녕하세요, 갑자기 죄송합니다. 혹시 정재민 씨 연락처를 아시나요? 저희 아버지의 옛 친구분이셔서요."',
+      '"안녕하세요, 서준호 씨 아들 서지후입니다. 혹시 정재민 씨 연락처를 아시나요? 저희 아버지의 옛 친구분이셔서요."',
       '……',
       '띠링. 김태호.',
-      '"정재민? 아, 2학년 때 갑자기 전학 간 애. 그 뒤로는 몰라요. 근데 누구네 애예요? ㅎㅎ"',
+      '"정재민? 아, 2학년 때 갑자기 전학 간 애. 그 뒤로는 몰라요. 반 앨범 정리할 때 이름까지 지웠다니까요."',
       '띠링. 박선영.',
       '"재민이… 오랜만에 듣는 이름이네요. 동창회에 한 번도 안 나왔어요. 번호 아는 사람 없을 거예요. 준호는 잘 지내요?"',
       '…한참 뒤, 밤 11시 52분. 이동욱.',
@@ -1607,7 +1638,7 @@ const SCRIPTS = {
     addEvidence(1);
     await say(
       '…적어도 연락이 닿은 사람들은 몰랐다.',
-      '30년 사이에 다들 잊어버린 걸까.',
+      '…다들 잊고 지낸 걸까.',
       '"그 뒤로 걔 얘기 하면 안 되는 분위기였어요."',
       '…누가, 그런 분위기를 만든 걸까.',
     );
@@ -1634,24 +1665,24 @@ const SCRIPTS = {
     if ((flags.myth5 || flags.myth6 || flags.myth7) && !flags.mythCaught) {
       flags.mythCaught = true;
       await say(
-        { who: '가은', text: '그리고 변상욱. 「7대 미신」에 새로 추가한 거, 방금 지어낸 거지?' },
+        { who: '가은', text: '아까 보여 준 「7대 미신」 메모 말이야. 새로 추가한 거, 네가 지어낸 거지?' },
           { who: '가은', text: '출처가 전부 "내가 봄"이잖아.' },
       );
     }
     const tell = await choose(['가은이는 방송부다. 그리고 미신 얘기만 나오면 팩트 체크를 한다.'],
-      ['"…사실은." (다 털어놓는다)', '"미신 하나 물어보려고. 밤에 들리는 말소리."']) === 0;
+      ['사건을 설명하고 도움을 부탁한다', '방송 자료만 부탁한다']) === 0;
     flags.toldEunbi = tell;
     if (tell) {
       await say(
         '창고, 앨범, 파인 사진, 미스터리 추리동아리, 정재민. 가은이는 끝까지 한마디도 끼어들지 않았다.',
-        { who: '가은', text: '…알았어. 아무한테도 말 안 할게.' },
+        { who: '가은', text: '…알았어. 아무한테도 말 안 할게. 필요하면 방송부가 도와줄게.' },
         { who: '가은', text: '근데 그거 알아? 미신 하나. 밤에 그 교실에서 말소리 들린다는 거.' },
       );
     } else {
       await say({ who: ME, text: '미신 하나. 밤에 그 교실에서 말소리 들린다는 거, 너 뭐 알아?' }, { who: '가은', text: '…그거 왜?' });
     }
     await say(
-      { who: '가은', text: '그거 방송부 전설이야. 방송실에 진짜 오래된 방송 녹음기가 있거든.' },
+      { who: '가은', text: '그거 방송부 전설이야. 지금 쓰는 장비 옆에 철거 안 한 옛 녹음기가 있거든.' },
       { who: '가은', text: '고장 나서 가끔 혼자 켜져. 근데 배선이 옛날 그대로라, 그 소리가 창고 교실 스피커로만 나간대.' },
       { who: FRIEND, text: '뭐가 나오는데?' },
       { who: '가은', text: '선배들 말로는… 옛날 점심 방송. 사연 읽어 주는 거.' },
@@ -1664,9 +1695,10 @@ const SCRIPTS = {
     removeActor(eunbi);
     flags.toBroadcast = true;
     addActor('eunbi', 71.5, 39.8, 'down', 1);
+    saveScene();
   },
 
-  // 1층 방송실에 들어서면: 2026년 사연 녹음 → 사연 해독
+  // 1층 방송실 캐비닛을 조사하면: 2026년 사연 녹음 → 사연 해독
   async broadcastRoom() {
     if (!flags.toBroadcast || flags.heardTape) return;
     flags.heardTape = true;
@@ -1691,6 +1723,7 @@ const SCRIPTS = {
       { who: ME, text: '…아니. 말투가 이상해. 문장이 딱딱 끊겨. 그리고 작별 인사에 규칙 얘기는 왜 해?' },
     );
     giveClue(TAPE_CLUE);
+    await say('녹음 속 DJ가 카드를 들고 사연을 읽는 모습을 떠올렸다. 먼저 보고서의 규칙부터 짚어 보자.');
     await wait(0.3);
     if (!await Experiment.start(EXPERIMENTS.acrostic)) return;
     flags.decoded = true;
@@ -1699,6 +1732,7 @@ const SCRIPTS = {
       { who: '가은', text: '…앨범 내 얼굴 뒤. 소름 돋았어.' },
       { who: FRIEND, text: '얼굴 판 게 본인이었던 거야? 증거를 숨기려고?' },
     );
+    await say({ who: '가은', text: '금요일 기념식 생중계는 방송부가 맡아. 혹시 모르니까 기억해 둬.' });
     if (flags.tookAlbum) {
       await say({ who: ME, text: '앨범… 내 가방에 있어.' });
       await SCRIPTS.findNote();
@@ -1722,6 +1756,7 @@ const SCRIPTS = {
 
   // 방과 후, 두 번째 창문 넘기
   async backToRoom() {
+    if (await choose(['창고로 다시 넘어갈까?'], ['넘어간다', '좀 더 둘러본다'])) return;
     await say(
       '다시 창틀에 올라섰다.',
       { who: FRIEND, text: '안 낀다. 안 낀다. …나 스스로한테 하는 말이야.' },
@@ -1735,15 +1770,15 @@ const SCRIPTS = {
     await say(
       '창고 안. 그제와 똑같은 먼지 냄새.',
       '…아니. 바닥이 다르다.',
-      '우리 발자국 옆에, 큰 구두 발자국이 새로 찍혀 있다. 사물함 앞까지 갔다가 돌아 나갔다.',
-      { who: FRIEND, text: '교감쌤… 또 왔다 갔어.' },
+      '그제 교감 선생님이 남긴 구두 자국 위에 새 발자국이 겹쳐 있다. 사물함 앞까지 갔다가 돌아 나갔다.',
+      { who: FRIEND, text: '교감쌤… 또 왔다 갔나?' },
       { who: ME, text: '…앨범이 아직 있어야 할 텐데.' },
     );
   },
 
   // 파인 사진 뒤 — 쪽지 원본과 재민의 메모
   async findNote() {
-    if (flags.inRoom2) await say('사물함 맨 끝 칸. …앨범은 그대로 있다.', '교감 선생님은 "아직 그대로인지"만 확인하고 간 거다. 사진 뒤까지는 모르고.');
+    if (flags.inRoom2) await say('사물함 맨 끝 칸. …앨범은 그대로 있다.', '사진 뒤에 뭐가 있는지는 모르는 모양이다.');
     await say(
       '앨범을 펼쳐 파인 사진을 찾았다.',
       '네모나게 파인 자리. 손끝으로 가장자리를 만져 봤다.',
@@ -1771,7 +1806,7 @@ const SCRIPTS = {
       { who: ME, text: '…시험 부정. 허진이 이수아를 협박해서, 시험 중에 쪽지로 답을 받았어.' },
       { who: ME, text: '재민 씨가 그걸 알아내서 담임한테 말했는데… 덮였어. 그리고 재민 씨만 전학 갔어.' },
       hasClue('개교기념식 안내')
-        ? { who: FRIEND, text: '잠깐. 허진… 1층 게시판! 금요일 기념식에서 감사패 받는 동문회장 이름이 허진이야!' }
+        ? { who: FRIEND, text: '아까 본 기념식 안내 기억나? 허진… 학교에 기부까지 한 사람이잖아! 금요일 기념식에서 감사패 받는 동문회장 이름이 허진이야!' }
         : { who: FRIEND, text: '잠깐. 허진… 어디서 봤는데. 아! 1층 게시판. 금요일 기념식에서 감사패 받는 동문회장!' },
       { who: ME, text: '그리고 이수아는…' },
       { who: ME, text: '…우리 국어 선생님 이름이잖아.' },
@@ -1779,7 +1814,7 @@ const SCRIPTS = {
       hasClue('기말고사 감독표')
         ? { who: ME, text: '담임은 감독표에 있던 권도윤. …지금 교감.' }
         : { who: ME, text: '그리고 그때 담임은… 누구였을까. 그 사람도 아직 이 학교에 있을까?' },
-      { who: FRIEND, text: '다들 아직 이 학교와 연결돼 있어. 30년 동안, 다.' },
+      { who: FRIEND, text: '…이상하다. 30년 전 사람들이 아직도 이 학교랑 연결돼 있어.' },
     );
     if (flags.inRoom2) {
       await say({ who: FRIEND, text: '나가자. 교감쌤 또 오기 전에. 창문!' });
@@ -1795,7 +1830,7 @@ const SCRIPTS = {
       return;
     }
     flags.leftRoom2 = true;
-    if (!eggSeen.stuck) await SCRIPTS.friendStuck();
+    if (!flags.stuckEgg) await SCRIPTS.friendStuck();
     await fadeAsync(() => {
       ambient = DUSK;
       setFloor(2, TOILET_BACK);
@@ -1810,8 +1845,9 @@ const SCRIPTS = {
       { who: FRIEND, text: '금요일이 기념식이잖아. 그 전에 익명 게시판에 올리면, 허진은 감사패 못 받아. 교감도 끝이고.' },
       { who: FRIEND, text: '올리자. 이건 올려야 돼.' },
     );
+    if (!flags.inRoom2) await say({ who: '가은', text: '잠깐. 사람 이름이 걸린 문제잖아. 확인부터 해야지.' });
     const post = await choose(['상욱 말이 틀린 건 아니다. 하지만…'],
-      ['"아직이야. 증거 없이는 말하지 않는다."', '"…그래. 올리자."']) === 1;
+      ['"아직이야. 증거를 더 확인해야 해."', '"…그래. 올리자."']) === 1;
     flags.rumorNote = post;
     if (post) {
       addRumor(2);
@@ -1832,15 +1868,9 @@ const SCRIPTS = {
   },
 
   async ch2End() {
-    if (!flags.inRoom2) {
-      await say(
-        { who: '가은', text: '…하나만 말해 줄게. 금요일 기념식 생중계, 방송부가 맡아.' },
-        { who: '가은', text: '그냥… 알고 있으라고.' },
-      );
-    }
     await say(
       '…미신 셋. 얼굴 파인 사진을 본 사람은 전학 간다.',
-      '사진을 판 건 재민 씨 자신이었다. 떠나야 한다는 걸 알고, 마지막으로 숨길 자리를 만든 거다.',
+      '혹시 재민 씨가 직접 사진을 판 걸까? 떠나기 전에 증거를 숨기려고?',
       '그리고 30년 동안, 이 쪽지는 사진 뒤에서 아빠를 기다렸다.',
     );
     flags.ch2Done = true;
@@ -1870,10 +1900,10 @@ const SCRIPTS = {
         ? '교실이 수군거린다. 어젯밤 익명 게시판에 올라간 쪽지 사진 때문이다. 이름은 가렸지만… 선생님 얼굴이 하얗다.'
         : '평소와 똑같은 목소리. 평소와 똑같은 미소.',
       { who: '이수아 선생님', text: '자, 기말 대비 문제. 답 번호만 칠판에 적을게.' },
-      '선생님이 칠판에 번호를 적는다. "1.③ 2.① 3.④"',
-      '…③의 꼬리가 동그랗게 말려 올라간다.',
+      '선생님이 칠판에 번호를 적는다. "1.② 2.③ 3.①"',
+      '…③의 동그라미를 닫는 곳에 작은 고리가 남는다.',
       '가방 속 쪽지를 책상 밑에서 펼쳤다. "국어 — 1.③ 2.①…"',
-      '똑같다. 꼬리를 마는 버릇까지.',
+      '쪽지의 ③에도 같은 자리에 고리가 있다.',
       { who: FRIEND, text: '(…지후야.)' },
       { who: ME, text: '(…응. 선생님 글씨야.)' },
     );
@@ -1889,16 +1919,21 @@ const SCRIPTS = {
     const chart = CLUES.find(c => c.name === '기말고사 감독표');
     if (!chart.found) {
       await say(
-        { who: FRIEND, text: '아 맞다. 창고 벽에 다 바랜 표 있었잖아. 그거 원본 3층 문서보관실에 있더라.' },
+        { who: FRIEND, text: '나 그때 창고 벽에서 다 바랜 표 하나 봤거든. 그거 원본 3층 문서보관실에 있더라.' },
         { who: FRIEND, text: '기말고사 감독표. 어제 지나가다 사진 찍어 놨어. 보내 줄게.' },
       );
       giveClue(chart);
     }
+    saveScene();
     await say({ who: FRIEND, text: '…교무실 가자. 1층 계단 바로 왼쪽.' });
   },
 
   // 1층 교무실에 들어서면 (3장)
   async office3() {
+    if (flags.ch2 && !flags.tueEvening && flags.rumorOk && !flags.officeVisit) {
+      flags.officeVisit = true;
+      return say('교감 선생님 자리에 외근 팻말이 놓여 있다.', { who: FRIEND, text: '…쪽지 남겨 놓자. 글은 지웠다고.' });
+    }
     if (!flags.ch3 || flags.memory || flags.thuEvening) return;
     if (flags.suahClass && !flags.suahMet) return SCRIPTS.suahScene();
     if (flags.gotGuestbook && flags.suahMemDone && !flags.suahWon) return SCRIPTS.suahFight();
@@ -1918,6 +1953,8 @@ const SCRIPTS = {
       { who: ME, text: '2층 창고. 2026년 2학년 4반 앨범 속, 정재민 씨 사진 뒤에서요.' },
       { who: '이수아 선생님', text: '재민이가… 그걸, 거기에.' },
       '선생님은 한참 쪽지를 내려다봤다.',
+      '누군가의 이야기에 귀를 기울이면 그 사람의 눈으로 장면이 그려진다. 상욱이는 내 상상력이 지나치다고 한다.',
+      '하지만 기억은 바뀌기도 한다. 눈앞에 보이는 것과 실제 기록을 따로 살펴야 한다.',
       { who: '이수아 선생님', text: '…맞아. 내 글씨야. 내가 진이한테 답을 보여 줬어.' },
       { who: '이수아 선생님', text: '내가 먼저. 내가 약해서.' },
       { who: FRIEND, text: '협박당하신 거 아니에요? 메모에는—' },
@@ -1941,12 +1978,15 @@ const SCRIPTS = {
   async suahHall() {
     if (flags.memory !== 'suah' || flags.shHall) return;
     flags.shHall = true;
+    await walkActor(player, 50.5, 18.8, .22);
+    await walkActor(player, 41.5, 18.8, .85);
+    player.dir = 'up';
     await say('복도에 나서자마자, 사물함 앞에 진이 패거리가 있었다.', { who: '허진', text: '어, 수아야. 마침 잘 왔다.' });
     await say(
-      '진이가 웃으면서 다가왔다.',
-      { who: '허진', text: '이번 국어 말이야. 나 진짜 망하면 아빠한테 죽거든. 좀 도와주라. 응?' },
-      { who: '이수아', text: '…응. 알았어. 답, 보여 줄게.' },
-      '…그래. 그렇게 된 거였다. 진이는 부탁했고, 나는 그러겠다고 했다. 내가 먼저—',
+      '진이가 웃으며 나를 내려다봤다.',
+      { who: '허진', text: '이번 국어 말이야. 나 진짜 망하면 아빠한테 죽거든.' },
+      { who: '이수아', text: '…진아, 내가 답 보여 줄까?' },
+      '…그래. 그렇게 된 거였다. 진이는 걱정만 했고, 내가 도와주겠다고 했다. 내가 먼저—',
     );
     startGlitch(1.0);
     await wait(0.3);
@@ -1966,15 +2006,21 @@ const SCRIPTS = {
     await say('딩동댕동— 2교시 시작종.', '…자리로 돌아가야 한다.');
   },
 
+  // 기억 속에서 말을 걸 수 있는 뒷줄 친구들
+  async pastFriend(r) {
+    await say(r.y === 25 ? {who:'서준호', text:'수아야, 괜찮아? 안색이 좀 안 좋은데.'}
+      : {who:'정재민', text:'무슨 일 있으면 나한테 알려 줘. 그냥 넘기지 말고.'});
+  },
+
   // 기억 속: 내 자리 — 2교시 국어
   async suahDesk() {
     if (flags.memory !== 'suah' || flags.shExam) return;
     if (!flags.shHall) {
-      await say('내 자리. 국어 문제집이 펼쳐져 있다.', '…시험 전에 물 한 잔만 마시고 오자.');
+      await say('내 자리. 국어 문제집이 펼쳐져 있다.', '…시험 전에 복도에서 바람 좀 쐬자.');
       return;
     }
     flags.shExam = true;
-    seatExamClass(true);
+    await fadeAsync(() => seatExamClass(true));
     await say(
       '2교시, 국어. 감독은 담임 권도윤 선생님.',
       { who: '권도윤 선생님', text: '시작.' },
@@ -1982,10 +2028,12 @@ const SCRIPTS = {
       '답을 다 쓰고, 작은 쪽지에 번호만 한 번 더 옮겨 적었다.',
       '뒤에서 의자를 툭. 진이의 발이다.',
       '쪽지를… 책상 밑으로 떨어뜨렸다.',
+      '진이가 쪽지를 뒤집어 뭔가 휘갈겼다. 내 쪽으로 밀어 보인 종이가 책상 아래로 떨어졌다.',
+      '뒷면 끝에는 늘 자기 이름을 쓰는 버릇 그대로, 비스듬한 서명까지 있었다. 누가 주울 거라곤 생각도 못 했겠지.',
       '그때, 맨 뒷자리. 재민이가 고개를 들었다. 나랑 눈이 마주쳤다.',
       '재민이는 아무 말도 하지 않았다. 대신 아주 천천히 고개를 끄덕였다. "알아." 하듯이.',
       '그리고 감독석의 권도윤 선생님은…',
-      '…창밖만 보고 계셨다. 처음부터 끝까지.',
+      '…내가 고개를 들 때마다 창밖을 보고 계셨다.',
     );
     startGlitch(1.2);
     await fadeBlack();
@@ -2001,6 +2049,7 @@ const SCRIPTS = {
     giveClue(CONTRA_SH_THREAT);
     giveClue(CONTRA_SH_WINDOW, `새 단서: 모순 2개  ${notebookHint()}`);
     flags.suahMemDone = true;
+    await showChapter('목요일 점심시간', 1.5);
     addEvidence(2);
     await say(
       { who: ME, text: '선생님 기억 속 진이는… 부탁하지 않았어요. 사물함을 찼어요.' },
@@ -2014,7 +2063,7 @@ const SCRIPTS = {
   // 체육관 무대 옆 방명록
   async guestbook() {
     if (!flags.ch3 || !flags.suahMemDone) {
-      await say('기념식 방명록. 아직 몇 장 안 찼다.');
+      await say(flags.ch3 || flags.roomAgain ? '리허설에 왔던 허진의 서명이 첫 장에 있다.' : '기념식 방명록. 첫 장은 동문회장 자리다.');
       return;
     }
     if (flags.gotGuestbook) {
@@ -2032,11 +2081,13 @@ const SCRIPTS = {
     );
     giveClue(GUEST_CLUE);
     await say({ who: FRIEND, text: '교무실로 가자. 수아 선생님한테 보여 드리자.' });
+    if (!hasClue('옥상 벽의 낙서')) await say({ who: FRIEND, text: '집에 가기 전에 3층 야외교실 입구 낙서도 봐. 너네 아빠랑 관련 있을지도 몰라.' });
   },
 
   // 교무실: 필체 대조 → 교감의 기억 → 감독표 대조
   async suahFight() {
-    await say('이수아 선생님은 아직 그 자리에 앉아 있었다.', { who: ME, text: '선생님. 확인하고 싶은 게 있어요.' });
+    await showChapter('목요일 방과 후', 1.5);
+    await say('수아 선생님이 종이에 쪽지 끝의 이름과 줄표를 따라 적었다. 방명록과 비교할 견본이 생겼다.', { who: ME, text: '선생님. 확인하고 싶은 게 있어요.' });
     if (!await Experiment.start(EXPERIMENTS.handwriting)) return;
     flags.suahWon = true;
     addEvidence(1);
@@ -2076,7 +2127,7 @@ const SCRIPTS = {
     await say(
       { who: '교감', text: '서지후. 변상욱.' },
       '교감 선생님이 교무실 문 앞에 서 있었다.',
-      flags.tookAlbum
+      flags.suahTestify ? { who: '교감', text: '이 선생한테까지 그때 일을 들쑤시는 건가.' } : flags.tookAlbum
         ? { who: '교감', text: '창고 무단 침입. 학교 기물 반출. 그리고 지금은… 선생님을 몰아세우는 건가.' }
         : { who: '교감', text: '창고 무단 침입. 한 번도 아니고 두 번. 그리고 지금은… 선생님을 몰아세우는 건가.' },
       { who: ME, text: '정재민 씨는 왜 전학 갔어요? 담임이셨잖아요.' },
@@ -2107,7 +2158,7 @@ const SCRIPTS = {
     seatExamClass(false);
     await say(
       '…10시 55분.',
-      '3교시 수학. 나는 2학년 4반 감독석에 서 있었다.',
+      '3교시 수학. 나는 2학년 4반 감독석에 있었다.',
       '정재민은 맨 뒷자리에서 시험지를 풀고 있었다.',
       '복도에는… 아무도 없었다.',
     );
@@ -2118,8 +2169,9 @@ const SCRIPTS = {
     addActor('chairman98', 48.5, 25, 'up', 'p2');
     await say(
       '그날 저녁. 빈 교실.',
+      { who: '권도윤 선생님', text: '허승원 위원장님, 여긴 어쩐 일로…' },
       { who: '운영위원장', text: '선생님. 기록은 이렇게 쓰시죠. "10시 55분, 2층 복도. 정재민이 폭행."' },
-      { who: '운영위원장', text: '신관 공사, 이번에 우리 회사가 맡기로 했잖습니까. 선생님 교무부장 자리도 얘기 다 됐고요.' },
+      { who: '운영위원장', text: '지난번에 이야기한 그 약속, 기억하시죠?' },
       '…나는 펜을 들었다.',
     );
     startGlitch(1.2);
@@ -2161,6 +2213,7 @@ const SCRIPTS = {
       { who: '교감', text: '내일 기념식은 예정대로 한다. 허진 회장은 감사패를 받는다. 너희가 뭘 하든.' },
       '교감 선생님은 그 말만 남기고 교무실을 나갔다. 등이 작아 보였다.',
     );
+    giveClue(CONFESSION);
     await walkActor(g2, 56.5, 15.4, 0.9);
     removeActor(g2);
     await say(
@@ -2177,6 +2230,7 @@ const SCRIPTS = {
     ambient = EVENING;
     setFloor('home', HOME_DOOR);
     await fadeInAsync();
+    saveScene();
     await say('아빠는 식탁에 앉아 있다. 노트북은 꺼져 있다.', '…내일은 기념식이다. 오늘 물어봐야 한다.');
   },
 
@@ -2187,9 +2241,13 @@ const SCRIPTS = {
       return;
     }
     if (flags.dadRefused) {
-      await say('아빠는 침대 앞에 등을 돌리고 서 있다. 불러도 돌아보지 않는다.', '…거실 구석에 아빠의 검은 가방이 그대로 놓여 있다.');
+      if (await choose(['아빠가 침대 앞에 등을 돌리고 서 있다.'], ['재민 씨의 메모를 보여 준다', '나중에 온다'])) return;
+      await say({ who: ME, text: '아빠, 아무 말 안 해도 돼. 이것만 봐 줘.' }, '접힌 메모에 적힌 자기 이름을 보고 아빠가 돌아섰다.');
+      addHeart('dad', 1);
+      await SCRIPTS.dadConfess();
       return;
     }
+    if (flags.pressedMonday || flags.pushedDad) await say({who:'아빠',text:'또 그 얘기니? 이번엔 아빠 말도 끝까지 들어 줄래?'});
     if (route.heart.dad < 2 && hasClue('옥상 벽의 낙서')) {
       // 옥상 낙서를 봤다면, 아빠가 피하지 못한다
       await say(
@@ -2208,7 +2266,7 @@ const SCRIPTS = {
       await say(
         { who: ME, text: '아빠. 오늘 이수아 선생님이랑 교감 선생님 만났어.' },
         '아빠가 의자에서 일어났다.',
-        { who: '아빠', text: '…그만하라고 했잖아.' },
+        { who: '아빠', text: '…그 얘기는 이제 그만하자.' },
         { who: '아빠', text: '피곤하다. 먼저 잘게.' },
       );
       await dadWalk('room', DAD_TO_ROOM);
@@ -2226,11 +2284,11 @@ const SCRIPTS = {
   // 목요일 밤: 아빠의 검은 가방 (아빠가 말을 피했을 때)
   async dadBag() {
     if (!flags.thuEvening || !flags.dadRefused || flags.readDiary || flags.dadConfessed) {
-      await say('아빠의 검은 가방. 회사 서류가 들어 있겠지.');
+      await say('아빠의 검은 가방. 지퍼 틈으로 낡은 공책 모서리가 보인다.');
       return;
     }
     const open = await choose(['아빠의 검은 가방. 지퍼 사이로 낡은 공책 모서리가 보인다.'], ['열어 본다', '…그만둔다']) === 0;
-    if (!open) return;
+    if (!open) return say('가방은 그대로 두자. 안방에 가서 아빠에게 메모를 직접 보여 드리면 어떨까.');
     flags.readDiary = true;
     addHeart('dad', -1);
     await say(
@@ -2255,8 +2313,8 @@ const SCRIPTS = {
     await say(
       { who: '아빠', text: '재민이가 증거를 모았을 때, 아빠도 같이 있었어. 추리동아리 마지막 사건이었지.' },
       { who: '아빠', text: '재민이가 그랬어. 담임한테 같이 가자고. 너는 증인만 서 주면 된다고.' },
-      { who: '아빠', text: '그날 방과 후, 옥상 계단에서 진이 패거리가 아빠를 막았어. "너도 전학 가고 싶냐."' },
-      { who: '아빠', text: '다음 날 담임이 물었어. 정재민 말이 맞냐고. 아빠는… "아무것도 못 봤어요"라고 했어.' },
+      { who: '아빠', text: '12월 16일 방과 후, 옥상 계단에서 진이 패거리가 아빠를 막았어. "너도 전학 가고 싶냐."' },
+      { who: '아빠', text: '17일에 담임이 물었어. 정재민 말이 맞냐고. 아빠는… "아무것도 못 봤어요"라고 했어.' },
       ...(hasClue('옥상 벽의 낙서') ? [{ who: '아빠', text: '…옥상 벽, 그 밑의 작은 글씨. 진이 패거리가 긁어 놓은 말 밑에 아빠가 쓴 거야. 재민이한테 하는 사과였는데, 한 번도 직접은 못 했지.' }] : []),
       { who: '아빠', text: '셋, 친구를 버리지 않는다. …아빠가 버렸어.' },
       { who: '아빠', text: '사연도 들었어. 첫 글자. 알아챘어. 근데 앨범을 열지 않았어.' },
@@ -2268,7 +2326,7 @@ const SCRIPTS = {
     await say(
       '재민 씨의 메모를 아빠 앞에 펼쳤다.',
       '"준호야, 이걸 찾았다면— 미안하다. 너까지 휘말리게 해서. 그리고 부탁한다."',
-      '아빠가 메모를 한참 내려다봤다.',
+      '아빠가 메모를 조심스럽게 받아 들고 한참 내려다봤다.',
       { who: '아빠', text: '…미안하다고? 재민이가? 왜… 왜 걔가.' },
       '아빠가 울었다. 처음 보는 얼굴이었다.',
     );
@@ -2294,6 +2352,7 @@ const SCRIPTS = {
 
   // 목요일 밤: 정재민 경위에게 전화
   async callJaemin() {
+    saveScene();
     flags.calledJaemin = true;
     await say(
       '"해원중 정재민" 검색.',
@@ -2304,7 +2363,7 @@ const SCRIPTS = {
     );
     giveClue(NEWS_CLUE);
     await say(
-      '기사에 적힌 해원경찰서 번호로 전화를 걸었다. 밤 10시.',
+      '이번 달 해원경찰서 소식에도 정재민 경위 이름이 있다. 대표 번호로 전화를 걸었다. 밤 10시.',
       '…신호음.',
       { who: '당직 경찰관', text: '해원경찰서입니다.' },
       { who: ME, text: '저… 정재민 경위님 계세요? 개인적인 일인데요.' },
@@ -2317,6 +2376,8 @@ const SCRIPTS = {
       { who: '정재민', text: '준호는… 잘 지내니?' },
       { who: ME, text: '대전동산중 2층 창고에서 앨범을 찾았어요. 사진 뒤의 쪽지도요.' },
       { who: '정재민', text: '……' },
+      { who: '정재민', text: '그 사진, 내가 도려냈어. 준호라면 내 얼굴이 없어진 걸 꼭 알아볼 테니까.' },
+      ...(!flags.rumorNote ? [{ who: ME, text: '쪽지는 게시판에 올리지 않았어요. 먼저 직접 여쭤보고 싶었어요.' }] : []),
       { who: '정재민', text: '…미안하다. 그 학교 일엔 다시 엮이고 싶지 않아. 30년이야. 다 끝난 일이다.' },
     );
     await say({ who: ME, text: '잠깐만요. 내일 오전 열 시에 학교 체육관에서 개교 기념식이 열려요.' });
@@ -2326,7 +2387,7 @@ const SCRIPTS = {
     if (pick === 0) {
       addHeart('jaemin', 2);
       await say(
-        { who: ME, text: '"준호야, 이걸 찾았다면— 미안하다. 그리고 부탁한다. — J"' },
+        { who: ME, text: '"준호야, 이걸 찾았다면— 미안하다. 너까지 휘말리게 해서. 그리고 부탁한다. — J"' },
         { who: '정재민', text: '…그걸 찾았구나. 결국 준호가 아니라, 준호 아들이.' },
         { who: '정재민', text: '부탁한다고 썼었지. 열다섯 살짜리가 뭘 부탁할 수 있었을까. …수아를 부탁한다는 거였어.' },
       );
@@ -2334,13 +2395,14 @@ const SCRIPTS = {
       addHeart('jaemin', flags.dadComes ? 2 : 1);
       await say(
         { who: ME, text: '아빠가 울었어요. 사연 첫 글자, 알아챘는데 무서워서 앨범을 못 열었대요.' },
+        ...(flags.dadComes ? [{ who: ME, text: '내일 아빠도 오겠다고 했어요.' }] : []),
         { who: '정재민', text: '…준호가.' },
         { who: '정재민', text: '알아챘구나. …그걸로 됐어. 그거면 됐다.' },
       );
     } else {
       await say(
         { who: ME, text: '내일 개교기념식에서 다 밝힐 거예요. 허진 앞에서.' },
-        { who: '정재민', text: '…그러다 너만 다친다. 허진은 그때도 지금도, 변호사가 다섯은 붙어 있어.' },
+        { who: '정재민', text: '…그러다 너만 다친다. 허진 집안은 그때도 힘이 셌어. 지금은 더하겠지.' },
       );
     }
     flags.jaeminMaybe = route.heart.jaemin >= 2;
@@ -2350,7 +2412,7 @@ const SCRIPTS = {
     await say(
       '뚝. 전화가 끊겼다.',
       '내일은 금요일. 개교 82주년 기념식.',
-      '30년 동안 잠겨 있던 교실의 문을, 내일 연다.',
+      '30년 동안 잠겨 있던 교실의 문을, 내일은 꼭 열고 싶다.',
     );
     flags.ch3Done = true;
     await fadeBlack();
@@ -2374,18 +2436,17 @@ const SCRIPTS = {
     await fadeInAsync();
     if (flags.dadComes) {
       await say(
-        '아빠가 식탁 앞에 서 있었다. 양복 차림. 넥타이를 몇 번이나 고쳐 매고 있다.',
-        { who: '아빠', text: '…졸업식 이후로 처음 매 본다, 이 넥타이.' },
+        '아빠가 식탁에 앉아 있었다. 양복 차림. 넥타이를 몇 번이나 고쳐 매고 있다.',
+        { who: '아빠', text: '…네 할머니가 졸업 선물로 사 주신 거라 못 버렸어. 그날 이후 처음 매 본다.' },
         { who: '아빠', text: '먼저 가 있어. 기념식 시작 전에 갈게. 이번엔… 간다.' },
       );
-    } else if (flags.dadConfessed) {
+    } else {
       await say(
         '아빠는 벌써 출근하고 없었다. 식탁 위에 쪽지 한 장.',
         '"밥 먹고 가. — 아빠"',
         '…그 밑에, 지웠다가 다시 쓴 듯한 글씨. "미안하다."',
       );
-    } else {
-      await say('아빠는 벌써 출근하고 없었다.', '식탁 위엔 식은 계란프라이 하나.');
+
     }
     await fadeBlack();
     await showChapter('오전 8시 10분\n2학년 4반', 1.8);
@@ -2398,39 +2459,49 @@ const SCRIPTS = {
   // 2학년 4반: 마지막 작전 회의 → 최종 선택
   async fridayClass() {
     // 소문이 너무 커졌다 — 엔딩 3 「소문」
-    if (route.rumor >= 4) return SCRIPTS.endingRumor();
+    CONFESSION.found = true; // 이전 버전 저장 호환
     // 최종 대결에서 져서 타이틀로 나가도, 이어하기는 이 작전 회의부터 (목요일 밤으로 돌아가지 않게)
     if (!flags.fridayCheckpoint) {
       flags.fridayCheckpoint = true;
       if (!Save.checkpoint({ floor: 2, x: CLASS_SEAT.x, y: CLASS_SEAT.y, dir: 'up' })) Toast.show('재시작 지점을 저장하지 못했다. 지금 나가면 이전 저장으로 돌아간다.');
     }
+    if (route.rumor >= 4) return SCRIPTS.endingRumor();
     await say(
       { who: FRIEND, text: '…드디어 오늘이네.' },
-      route.rumor >= 2
+      ...(flags.rumorOk && !flags.rumorNote ? [{who: FRIEND,text:'월요일 글은 지웠는데 캡처가 아직 돌아다녀.'}] : []),
+      flags.rumorNote
         ? { who: '가은', text: '동문회 쪽에서 익명 게시판 글 신고했대. "허위 사실 유포". 허진, 벌써 눈치챘어.' }
         : { who: '가은', text: '허진 회장, 아홉 시 반에 학교 도착한대. 기념식은 열 시.' },
       { who: '가은', text: '생중계 카메라는 무대 바로 앞이야. …마이크 하나, 빼 둘 수 있어.' },
       { who: FRIEND, text: '어떻게 할 거야, 지후야? 네가 정해.' },
-      '쪽지 원본. 재민 씨의 메모. 방명록. 감독표.',
+      '쪽지 원본. 재민 씨의 메모. 방명록. 감독 일지. 그리고 교감 선생님의 자백.',
       flags.suahTestify ? '…수아 선생님은 "내 입으로 말할게"라고 했다.' : '…수아 선생님은 "생각해 볼게"라고만 했다.',
       flags.dadComes ? '아빠는 "이번엔 간다"고 했다.' : '아빠는… 오지 않을지도 모른다.',
       flags.jaeminMaybe ? '재민 씨는 "기억해 둘게"라고 했다.' : '재민 씨는 전화를 끊었다.',
     );
     const options = ['기념식에서, 모두 앞에서 밝힌다', '기념식 전에 허진을 따로 만난다'];
     if (flags.dadComes) options.push('아빠에게 맡긴다');
-    const pick = await choose(['30년 동안 잠겨 있던 교실. 어떻게 열까.'], options);
+    const review = options.length;
+    options.push('단서 수첩 확인', '상욱이에게 묻기');
+    let pick;
+    do {
+      pick = await choose(['30년 동안 잠겨 있던 교실. 어떻게 열까.'], options);
+      if (pick === review) await Notebook.review();
+      if (pick === review + 1) await SCRIPTS.friend();
+    } while (pick >= review);
     flags.finalChoice = ['public', 'private', 'dad'][pick];
     if (flags.finalChoice === 'private') {
       await say(
         { who: ME, text: '모두 앞에서 망신 주는 게 목적이 아니야. 허진이 직접 인정하게 만들 거야.' },
         { who: FRIEND, text: '…따로 만나자고? 그 사람 혼자 안 올걸.' },
-        { who: '가은', text: '아홉 시 반, 체육관 무대 뒤에서 혼자 감사 인사 연습한대. 방송부가 마이크 설치하다 봤어.' },
+        { who: '가은', text: '아홉 시 반, 체육관 무대 옆에서 혼자 감사 인사 연습한대. 방송부가 마이크 설치하다 봤어.' },
       );
       return SCRIPTS.privateMeet();
     }
     if (flags.finalChoice === 'dad') {
       await say(
         { who: ME, text: '…아빠한테 맡길 거야. 아빠가 30년 전에 못 한 말이니까.' },
+        '아빠한테 계획을 문자로 보냈다. 답장이 왔다. "알았다. 내가 먼저 말할게."',
         { who: FRIEND, text: '너네 아빠가 무대에 선다고? …멋있다.' },
         { who: ME, text: '증거는 내가 들고 있을게. 아빠가 말하면, 내가 증명할 거야.' },
       );
@@ -2459,6 +2530,9 @@ const SCRIPTS = {
       { who: '허진', text: '저는 이 교실들에서 정직과 용기를 배웠습니다.' },
       { who: FRIEND, text: '(…정직? 용기?)' },
     );
+    const gaeun = actors.find(a => a.who === 'eunbi');
+    await walkActor(gaeun, 107.5, 68.5, .55);
+    await walkActor(gaeun, 99.5, 68.5, .65);
     if (flags.finalChoice === 'dad') {
       const dad = actors.find(a => a.who === 'dadSuit');
       await say('그때, 뒤쪽에서 누군가 일어섰다.', { who: '아빠', text: '…잠깐만요.' });
@@ -2488,19 +2562,21 @@ const SCRIPTS = {
     );
     if (!await Experiment.start(EXPERIMENTS.final)) return;
     addEvidence(2);
+    await walkActor(gaeun,107.5,68.5,.55);
+    await walkActor(gaeun,107.5,61.5,.55);
     await SCRIPTS.testimonies();
   },
 
   // 대결 뒤: 누가 일어서 주는가
   async testimonies() {
     let count = 0;
-    await say('체육관이 쥐 죽은 듯 조용해졌다.', { who: '허진', text: '…쪽지 한 장, 글씨 몇 개. 그걸로 뭘 하겠다는 거지? 증인이라도 있나?' });
+    await say('체육관이 쥐 죽은 듯 조용해졌다.', { who: '허진', text: flags.finalChoice === 'dad' ? '…준호 말고 그날 일을 확인해 줄 사람이 또 있나?' : '…쪽지에 감독 일지까지 찾아냈군. 그때 일을 확인해 줄 사람은 있나?' });
     if (flags.suahTestify) {
       count++;
       const s = actors.find(a => a.who === 'suah');
       await walkActor(s, 93.5, 64.5, 1.0);
       await say(
-        '교사석에서 이수아 선생님이 일어섰다.',
+        '이수아 선생님이 교사석에서 걸어 나와 마이크 앞에 섰다.',
         { who: '이수아 선생님', text: '…있습니다. 제가 그 쪽지를 썼습니다. 2026년 2학년 4반, 이수아입니다.' },
         { who: '이수아 선생님', text: '허진 씨가 시켰습니다. 안 하면 저희 엄마 가게에 찾아오겠다고 했습니다.' },
         { who: '이수아 선생님', text: '30년 동안 제 탓이라고 말해 왔습니다. 오늘은 사실을 말하겠습니다.' },
@@ -2519,9 +2595,12 @@ const SCRIPTS = {
     if (flags.jaeminMaybe) {
       count++;
       const j = addActor('jaemin', 85.5, 74.5, 'right', 1);
+      const stage = camFocus;
+      camFocus = j;
       await say('…체육관 뒷문이 열렸다.');
       await walkActor(j, 90.5, 70.5, 1.4);
       j.dir = 'up';
+      camFocus = stage;
       await say(
         '회색 점퍼. 동그란 안경. 숨이 조금 차 있다.',
         { who: '정재민', text: '…늦었습니다. 해원경찰서 정재민입니다. 2026년 2학년 4반이었고요.' },
@@ -2541,7 +2620,7 @@ const SCRIPTS = {
         '가은이가 방송 장비 앞에서 손을 들었다.',
         { who: '가은', text: '2026년 12월 16일 점심 방송 녹음입니다. 방송부에 30년 동안 남아 있던 기록이에요.' },
         { who: '가은', text: '문장마다 첫 글자를 이으면 "앨범 내 얼굴 뒤". 정재민 선배가 증거를 숨긴 자리예요.' },
-        { who: '가은', text: '방송부도 증인입니다.' },
+        { who: '가은', text: '이 녹음이 그날 남긴 메모를 뒷받침합니다.' },
       );
       camFocus = stageView;
     }
@@ -2549,7 +2628,7 @@ const SCRIPTS = {
     return SCRIPTS.endingLocked('public', count);
   },
 
-  // 기념식 전, 무대 뒤에서 허진과 단둘이
+  // 기념식 전, 무대 옆에서 허진과 단둘이
   async privateMeet() {
     await fadeBlack();
     actors.length = 0;
@@ -2559,8 +2638,8 @@ const SCRIPTS = {
     addActor('hyungseok', 105.5, 60.4, 'down', 1);
     await fadeInAsync();
     await say(
-      '상욱이는 밖에서 기다리기로 했다. 나 혼자 무대 뒤로 들어갔다.',
-      '허진이 감사패를 들고 거울 앞에서 표정을 연습하고 있었다.',
+      '상욱이는 밖에서 기다리기로 했다. 나 혼자 무대 옆로 들어갔다.',
+      '허진이 휴대폰 전면 카메라를 보며 웃는 표정을 연습하고 있었다.',
       { who: '허진', text: '…응? 학생들은 아직 입장 시간이 아닌데.' },
       { who: ME, text: '서지후예요. 서준호 아들이에요.' },
       { who: '허진', text: '…서준호. 하하, 이거 반갑네. 그래서? 뭘 원하지? 장학금? 우리 회사 인턴?' },
@@ -2570,12 +2649,13 @@ const SCRIPTS = {
     if (!await Experiment.start(EXPERIMENTS.final)) return;
     addEvidence(2);
     await say(
-      '허진이 감사패를 내려놓았다.',
-      { who: '허진', text: '…이걸 들고 기념식에 들어가면 어떻게 될까. 생중계라던데.' },
+      '허진이 휴대폰 화면을 껐다.',
+      { who: '허진', text: '…그 증거를 들고 기념식에 들어가면 어떻게 될까. 생중계라던데.' },
       { who: '허진', text: '좋아. 거래하자. 감사패는 받지 않겠다. "몸이 안 좋아서". 그걸로 끝내지.' },
     );
     const ask = await choose(['허진은 사과할 생각이 없어 보인다.'],
       ['"이수아 선생님과 정재민 씨한테 사과하세요."', '"…감사패만 받지 마세요. 그걸로 됐어요."']) === 0;
+    flags.apology = ask;
     if (ask) {
       await say(
         { who: ME, text: '이수아 선생님과 정재민 씨한테 사과하세요. 직접.' },
@@ -2587,10 +2667,12 @@ const SCRIPTS = {
       await say({ who: ME, text: '…감사패만 받지 마세요. 그걸로 됐어요.' }, { who: '허진', text: '현명하군.' });
     }
     if (!(flags.dadComes && flags.jaeminMaybe)) return SCRIPTS.endingLocked('private');
+    addActor('dadSuit',101.5,63.5,'right',1);
+    addActor('jaemin',102.5,63.5,'right',1);
     await say(
-      '기념식장 뒤쪽에 아빠와 재민 씨가 나란히 서 있었다. 허진은 두 사람을 한참 보다가, 감사패를 내려놓았다.',
+      '무대 옆 통로에 아빠와 재민 씨가 나란히 서 있었다. 허진은 두 사람을 한참 보다가 고개를 끄덕였다.',
       '그날 기념식에서, 감사패 순서는 조용히 빠졌다.',
-      '"동문회장님께서 건강상의 이유로 불참하셨습니다." 교감 선생님의 목소리가 조금 떨렸다.',
+      '"동문회장님께서 몸이 좋지 않아 행사 시작 전에 돌아가셨습니다." 교감 선생님의 목소리가 조금 떨렸다.',
       '아무도 이유를 몰랐다. 우리 말고는.',
     );
     return SCRIPTS.endingReunion();
@@ -2606,21 +2688,25 @@ const SCRIPTS = {
       );
     }
     await say(
-      '허진은 감사패를 내려놓고 무대를 내려갔다. 아무도 박수를 치지 않았다.',
+      ...(!flags.suahTestify ? ['교감 선생님은 끝내 마이크를 들지 못했다.'] : []),
+      ...(flags.finalChoice === 'dad' ? [{who:'아빠',text:'지후야, 먼저 말할 기회를 줘서 고맙다. 이번엔 숨지 않았어.'}] : []),
+      '허진은 감사패를 받지 못한 채 무대를 내려갔다. 아무도 박수를 치지 않았다.',
       '생중계 영상은 그날 오후 지역 뉴스에 나왔다.',
-      '허진의 감사패와 발전 기금은 반환됐다. 교감 선생님은 그 주에 사직서를 냈다.',
-      '정재민 씨의 생활기록부는 30년 만에 정정됐다.',
+      '학교는 감사패 수여를 취소했다. 교육청은 감독 일지와 당시 학생들의 진술을 대조했다.',
+      '몇 달 뒤에야 조사가 끝났다. 교감 선생님이 사직했고, 재민 씨의 생활기록부도 정정됐다.',
     );
     await fadeBlack();
     actors.length = 0;
-    await showChapter('다음 주 월요일\n방과 후', 2.2);
+    await showChapter('기념식 다음 월요일\n방과 후', 2.2);
     flags.ch4Room = true;
     showPadlock(false);
     setupDay(2, { x: 88.5, y: 23.6, dir: 'down' }, DUSK);
+    if (!flags.dadComes && !flags.jaeminMaybe) addActor('suah',84.5,29.2,'up',2);
     if (flags.dadComes) addActor('dad', 82.5, 29.2, 'right', 2);
     if (flags.jaeminMaybe) addActor('jaemin', 85, 29.2, 'left', 2);
     await fadeInAsync();
     await say(
+      ...(flags.gradSeen ? ['졸업앨범에 적힌 “정직과 용기?”가 떠올랐다. 허진이 연설에서 한 말이다.'] : []),
       '2층 창고의 쇠사슬이 풀렸다. 문이 열려 있다.',
       '창문으로 들어오던 교실에, 처음으로 문으로 들어왔다.',
       '먼지를 털어 낸 칠판 구석에, 그 글씨가 아직 남아 있다. "미스터리 추리동아리"',
@@ -2637,7 +2723,7 @@ const SCRIPTS = {
       );
     } else if (flags.dadComes) {
       await say(
-        { who: '아빠', text: '…재민이 자리가 저기였어. 맨 뒷줄 창가.' },
+        { who: '아빠', text: '…재민이 자리가 저기였어. 맨 뒷줄 오른쪽 끝.' },
         { who: '아빠', text: '연락해 볼게. 이번엔 아빠가 먼저.' },
       );
     } else if (flags.jaeminMaybe) {
@@ -2667,12 +2753,15 @@ const SCRIPTS = {
     addActor('jaemin', 85, 29.2, 'left', 2);
     await fadeInAsync();
     await say(
-      '교감 선생님이 말없이 열쇠를 건네줬다. "이 문을 열 사람은… 너희인 것 같다."',
+      '허진이 돌아간 뒤, 아빠가 교감 선생님께 부탁했다. "이제 그 아이 자리도 돌려주세요." 교감 선생님이 열쇠를 내밀었다.', '"이 문을 열 사람은… 너희인 것 같다."',
       '쇠사슬이 풀린 창고. 기념식이 끝난 오후, 아빠와 재민 씨가 마주 섰다.',
       { who: '정재민', text: '…감사패, 안 받았다며. 네 애가 혼자 해냈다고.' },
       { who: '아빠', text: '…응. 나는 옆에 서 있기만 했어. 30년 전처럼은 아니게.' },
       { who: '정재민', text: '그거면 됐어.' },
-      '아무도 모르는 진실. 아무도 박수 치지 않은 승리.',
+      {who:'아빠',text:'재민아. 그날 네 편에 서지 못해서, 네 전화까지 피해서 미안해.'},
+      {who:'정재민',text:'그 말 듣고 싶어서 전화했어. 다음엔 받아라. 내가 또 걸 테니까.'},
+      ...(flags.apology ? ['며칠 뒤, 수아 선생님과 재민 씨에게 허진이 손으로 쓴 사과 편지가 한 통씩 도착했다.'] : []),
+      '우리끼리만 아는 진실. 박수 없는 승리.',
       '그래도 이 교실의 문은 열렸고, 두 사람은 다시 같은 교실에 서 있다.',
       { who: '아빠', text: '…규칙 셋.' },
       { who: '정재민', text: '친구를 버리지 않는다.' },
@@ -2689,7 +2778,9 @@ const SCRIPTS = {
       '아침 7시, 학교 홈페이지에 공지가 떴다. "허위 사실 유포에 대해 법적 대응을 검토 중입니다. — 대전동산중 동문회"',
       { who: '가은', text: flags.tookAlbum ? '수아 선생님… 오늘 병가 내셨대. 교감쌤은 창고에서 사라진 앨범을 찾고 계셔.' : '수아 선생님… 오늘 병가 내셨대. 교감쌤은 앨범을 증거물로 가져가셨고.' },
       '기념식은 예정대로 열렸다. 허진은 웃으며 감사패를 받았다.',
-      '"잠긴 교실 8대 미신 — 얼굴 파인 사진엔 협박 쪽지가 숨어 있다(?)"',
+      ...(flags.suahTestify || flags.jaeminMaybe || flags.dadComes ? ['함께 말해 주겠다는 사람도 있었다. 하지만 선생님이 없는 자리에서 그분 이야기를 생중계할 순 없다.'] : []),
+      '쪽지와 메모 원본은 내 손에 있다. 하지만 이름이 퍼진 지금, 당사자들 허락도 없이 무대에 설 수는 없다.',
+      flags.myth5 && flags.myth6 && flags.myth7 ? '"잠긴 교실 7대 미신 외전 — 얼굴 파인 사진의 진실(?)"' : '"잠긴 교실 미신 — 얼굴 파인 사진엔 협박 쪽지가 숨어 있다(?)"',
       '…진실은, 미신이 되어 버렸다.',
     );
     await fadeBlack();
@@ -2702,9 +2793,9 @@ const SCRIPTS = {
     await fadeInAsync();
     await say(
       { who: '아빠', text: '…학교 얘기 들었다.' },
-      { who: ME, text: '…증거 없이는 말하지 않는다. 그 규칙, 내가 어겼어.' },
+      { who: ME, text: '…증거는 있었어. 근데 확인도 안 된 이름까지 퍼질 줄은 몰랐어.' },
       { who: '아빠', text: '그래도 넌 열어 봤잖아. 아빤 30년 동안 못 열었는데.' },
-      flags.dadConfessed ? { who: '아빠', text: '…재민이한텐, 아빠가 직접 연락할게. 그건 소문이 아니니까.' } : { who: '아빠', text: '…밥 먹자.' },
+      {who:'아빠',text: flags.dadComes ? '오늘 학교까지 가서도 한마디 못 했어. …재민이한텐 아빠가 직접 연락할게.' : '…재민이한텐 아빠가 직접 연락할게. 그건 소문이 아니니까.'},
     );
     await SCRIPTS.finish(3);
   },
@@ -2714,7 +2805,8 @@ const SCRIPTS = {
     flags.ending = 4;
     if (how === 'public') {
       await say(
-        count ? '…그 한 사람의 목소리로는 부족했다.' : '…아무도 일어서지 않았다.',
+        '교감 선생님이 입을 열려다 마이크에서 손을 뗐다.',
+        count ? (flags.toldEunbi ? '녹음만으로는 협박을 입증하기 어려웠다.' : '…한 사람의 증언만으로는 부족했다.') : '…아무도 일어서지 않았다.',
         count
           ? { who: '허진', text: '보세요. 그게 전부입니다. 30년 전 일을 누가 정확히 기억하겠습니까.' }
           : { who: '허진', text: '보세요. 증인은 없습니다. 학생의 상상력이 좀 지나쳤을 뿐이죠.' },
@@ -2723,13 +2815,22 @@ const SCRIPTS = {
       );
     } else {
       await say(
-        '…하지만 약속을 지켜볼 증인이 아무도 없었다.',
+        flags.dadComes || flags.jaeminMaybe ? '…두 사람 중 한 사람만 왔다. 함께 약속을 확인할 수 없었다.' : '…약속을 지켜볼 두 사람이 오지 않았다.',
         '허진은 아무 일 없었다는 듯 기념식에 나타났다. 감사패를 받고, 웃었다.',
         '단둘이 나눈 이야기는, 단둘의 이야기로 끝났다.',
       );
     }
+    await fadeBlack();
+    actors.length = 0;
+    camFocus = null;
+    companion.visible = companion.following = false;
+    setFloor(2, {x:88.5, y:19.2, dir:'down'});
+    ambient = DUSK;
+    showPadlock(true);
+    await fadeInAsync();
+    Sound.sfx('lock');
     await say(
-      '그 주 금요일 오후, 2층 창고의 쇠사슬이 한 겹 더 감겼다.',
+      '그날 오후, 2층 창고에는 여전히 쇠사슬이 감겨 있었다.',
       '교실은 다시 잠겼다.',
     );
     await fadeBlack();
@@ -2741,11 +2842,11 @@ const SCRIPTS = {
     setFloor('home', { x: 19.5, y: 11, dir: 'left' });
     await fadeInAsync();
     await say(
-      '아빠가 거실 소파 앞에 있었다. 장식장의 졸업앨범을 펼쳐 든 채.',
+      '아빠가 거실 소파 앞에 있었다. 낡은 추리소설을 펼쳐 든 채.',
       { who: '아빠', text: '…지후야. 이리 와 봐.' },
       { who: '아빠', text: '추리동아리 첫 사건, 얘기해 줄까. 「사라진 체육복」. 재민이가 범인을 30분 만에 찾았지.' },
       { who: '아빠', text: '…다 얘기해 줄게. 하나도 빼지 않고.' },
-      '교실은 다시 잠겼지만, 아빠의 이야기는 처음으로 열렸다.',
+      '교실은 다시 잠겼지만, 아빠는 이제 그 시절 이야기를 피하지 않았다.',
     );
     await SCRIPTS.finish(4);
   },
@@ -2759,6 +2860,8 @@ const SCRIPTS = {
     await showChapter(`「${ENDINGS[n].name}」`, 3.2);   // 몇 번째 엔딩인지는 보여 주지 않는다
     if (epilogue) {
       await showChapter('에필로그\n「미스터리 추리동아리, 다시」', 2.6);
+      actors.length = 0;
+      flags.clubRoom = true;
       setupDay(2, { x: 83, y: 28.4, dir: 'up' }, DUSK);
       addActor('eunbi', 85.5, 28.4, 'up', 2);
       await fadeInAsync();
@@ -2767,13 +2870,13 @@ const SCRIPTS = {
         '책상 위에 동아리 등록 신청서가 놓여 있다.',
         '"동아리명: 미스터리 추리동아리"',
         '"부장: 2학년 4반 서지후 / 기록: 2학년 4반 변상욱 / 부원: 이가은"',
-        flags.suahTestify ? '"지도 교사: 이수아"' : '"지도 교사: (구하는 중)"',
+        flags.suahTestify || flags.apology ? '"지도 교사: 이수아"' : '"지도 교사: (구하는 중)"',
         { who: FRIEND, text: '근데 내가 왜 기록이야? 덩치로 보면 내가 부장인데.' },
+        { who: '가은', text: '네 글씨가 제일 크잖아.' },
         ...(flags.myth5 && flags.myth6 && flags.myth7 ? [
-          { who: '가은', text: '기록이니까 「7대 미신」도 네가 정리해. 다섯부터 일곱까지는 출처에 "변상욱이 지어냄"이라고 쓰고.' },
+          { who: '가은', text: '방금 보여 준 「7대 미신」도 네가 정리해. 다섯부터 일곱까지는 출처에 "변상욱이 지어냄"이라고 쓰고.' },
           { who: FRIEND, text: '…팩트 체크 너무하네.' },
         ] : []),
-        { who: '가은', text: '네 글씨가 제일 크잖아.' },
         { who: ME, text: '규칙은 그대로 갈 거야. 하나, 답은 언제나 맨 앞에 있다.' },
         { who: FRIEND, text: '둘, 증거 없이는 말하지 않는다.' },
         { who: '가은', text: '셋.' },
@@ -2789,11 +2892,11 @@ const SCRIPTS = {
       unlocked = Progress.ending(n, epilogue);
     }
     if (unlocked?.saved && unlocked.added.length) {
-      await showChapter(['엔딩 모음에 추가됨', ...unlocked.added, Progress.count + ' / 5'].join('\n'), 2.8);
+      await showChapter(['엔딩 모음에 추가됨', ...unlocked.added, collectionStatus()].join('\n'), 4 + unlocked.added.length);
     }
     await showChapter('CLASS X\n사라진 교실\n\n— 끝 —', 3);
     await showChapter('제작자: 사람', 3.5);
-    if (unlocked?.saved !== false) Save.clear();
+    // 마지막 작전 회의 저장은 남겨 다른 선택으로 이어갈 수 있게 한다.
     stopStory();
     resetFlags();
     for (const c of CLUES) c.found = false;
@@ -2805,7 +2908,7 @@ const SCRIPTS = {
   // 미신 다섯~일곱: 상욱이와 함께 학교 곳곳을 조사하면 그 자리에서 하나씩 지어낸다
   async myth(r) {
     await say(...r.text);
-    if (r.myth === 5 && ++eggCount.bread === 3 && !flags.memory) {
+    if (r.myth === 5 && ++flags.bread === 3 && !flags.memory) {
       await say(
         '계산대 안쪽에서 목소리가 들렸다.',
         { who: '매점 아주머니', text: '빵 찾니? 소보로빵은 내일 아침에 들어와.' },
@@ -2820,7 +2923,7 @@ const SCRIPTS = {
     await say(...{
       5: [
         { who: FRIEND, text: '…잠깐. 떠올랐어. 미신 다섯!' },
-        { who: FRIEND, text: '매점 마지막 소보로빵을 산 사람은, 그날 반드시 발표를 시킨다.' },
+        { who: FRIEND, text: '매점에서 마지막 소보로빵을 산 사람은 그날 꼭 발표자로 뽑힌다.' },
         { who: ME, text: '그건 네가 지난주에 걸린 거잖아.' },
         { who: FRIEND, text: '그러니까 검증된 미신이지.' },
       ],
@@ -2851,8 +2954,8 @@ const SCRIPTS = {
   // ── 이스터에그 (2026-12-14) ──
   // 두 번째 날, 창틀에 낀 상욱이
   async friendStuck() {
-    if (eggSeen.stuck) return;
-    eggSeen.stuck = true;
+    if (flags.stuckEgg) return;
+    flags.stuckEgg = true;
     await say(
       '뒤에서 끙, 하는 소리가 났다.',
       '상욱이는 두 창틀 사이에 어깨가 걸린 채 멈춰 있었다.',
@@ -2873,7 +2976,7 @@ const SCRIPTS = {
     if (companion.following && !flags.memory) {
       await say(
         { who: FRIEND, text: '야. 방금 4층 버튼 봤어? …봤지?' },
-        { who: FRIEND, text: '됐다, 미신 여덟. 엘리베이터를 일곱 번 타면 없는 4층 버튼이 생긴다.' },
+        { who: FRIEND, text: '됐다, 번외 미신! 엘리베이터를 일곱 번 타면 없는 4층 버튼이 생긴다.' },
         { who: ME, text: '7대 미신이라며.' },
         { who: FRIEND, text: '…여덟 번째는 원래 비밀이야.' },
       );
@@ -2882,8 +2985,8 @@ const SCRIPTS = {
 
   // 방송실 믹서: 마이크 테스트
   async micEgg(r) {
-    if (eggSeen.mic || flags.memory || !flags.afterSchool) return say(...r.text);
-    eggSeen.mic = true;
+    if (flags.micEgg || flags.memory || !flags.afterSchool) return say(...r.text);
+    flags.micEgg = true;
     await say(
       '믹서 앞에 마이크가 하나 꽂혀 있다. 빨간 불은 꺼져 있다.',
       '…꺼져 있는 거 맞겠지.',
@@ -2891,26 +2994,26 @@ const SCRIPTS = {
       '…온 학교 스피커에서 내 목소리가 울려 퍼졌다. "하나, 둘."',
       '복도 저편에서 누군가 외쳤다. "방금 누구야!"',
     );
-    if (flags.toBroadcast || flags.heardTape) await say({ who: '가은', text: '그 불, 고장 나서 늘 꺼져 보이는 거야!! 빨리 내려놔!' });
+    if (actors.some(a => a.who === 'eunbi' && a.floor === floor.map.n)) await say({ who: '가은', text: '그 불, 고장 나서 늘 꺼져 보이는 거야!! 빨리 내려놔!' });
     else if (companion.following) await say({ who: FRIEND, text: '야!! 튀어!!' });
   },
 
   // 체육관 골대: 열 번째에 들어간다
   async hoopEgg() {
-    const n = ++eggCount.hoop;
+    const n = ++flags.hoop;
     if (n < 10) {
       await say(n === 1 ? '농구 골대. 공 하나가 굴러다닌다. 던져 봤다. …안 들어갔다.' : n < 5 ? '또 던졌다. …안 들어갔다.' : n < 9 ? '또. …림에 맞고 튕겼다.' : '아홉 번째. …아깝다.');
       return;
     }
     if (n > 10) return say('골대. 이제 됐다. 한 번이면 충분하다.');
-    await say('열 번째. 공이 높이 떴다.', '…철썩.', '들어갔다.', '체육관은 텅 비어 있다. 아무도 못 봤다.');
+    await say('열 번째. 공이 높이 떴다.', '…철썩.', '들어갔다.', '체육관은 텅 비어 있다. …아무도 못 봤겠지?');
     if (companion.following && !flags.memory) await say({ who: FRIEND, text: '…방금 봤어. 나 봤어. 근데 아무도 안 믿을 거야.' });
   },
 
   // 컴퓨터실 PC: 누가 검색하다 만 화면
   async pcEgg(r) {
-    if (eggSeen.pc) return say(...r.text);
-    eggSeen.pc = true;
+    if (flags.pcEgg) return say(...r.text);
+    flags.pcEgg = true;
     await say(
       '맨 앞자리 컴퓨터만 화면이 켜져 있다.',
       '검색창에 누가 치다 만 글자. "CLASS X 공략 엔딩 전부"',
@@ -2923,12 +3026,13 @@ const SCRIPTS = {
   async gradAlbumEgg(r) {
     if (!flags.foundAlbum) return say(r.text[0], '…2026년 2학년 4반 학급 앨범만 빠져 있다. 어디 갔지?');
     if (!flags.foundNote) return say(...r.text);
+    flags.gradSeen = true;
     await say(
       '졸업앨범. "대전동산중학교 2028년 졸업" — 아빠네 졸업 연도다.',
       '3학년 단체 사진. 맨 앞줄 가운데, 팔짱을 끼고 웃는 학생. 허진.',
       '사진 아래에 누가 연필로 아주 작게 써 놓았다.',
       '"정직과 용기?"',
-      flags.ch4 ? '…오늘 연설에서 들은 그 말이다.' : '…누가, 언제 쓴 걸까.',
+      '…누가, 언제 쓴 걸까.',
     );
   },
 
@@ -2947,9 +3051,9 @@ const SCRIPTS = {
     flags.sawDec23 = true;
     await say(
       '달력을 다시 들여다봤다.',
-      '…23일 칸에도 연필로 작게 뭔가 적혀 있다.',
-      '"품평회 — 우리가 만든 게임, 공개하는 날!"',
-      { who: ME, text: '게임? 30년 전에 이 반에서 게임을 만들었다고?' },
+      '…23일 칸에 적힌 계획이 두 줄로 지워져 있다.',
+      '"품평회 — 우리가 만든 게임, 공개하는 날! (예정)"',
+      { who: ME, text: '18일 동그라미 다음 주네. 결국 취소된 걸까?' },
       { who: FRIEND, text: '재밌었을까? 나도 해 보고 싶다.' },
     );
   },
@@ -2957,7 +3061,7 @@ const SCRIPTS = {
   // ───────── 상욱이에게 묻기 (Q) ─────────
   async friend() {
     // 진행이 그대로인데 같은 자리에서 계속 물으면 점점 귀찮아한다
-    const sig = floor.map.n + ':' + Object.values(flags).filter(v => v === true).length;
+    const sig = JSON.stringify([floor.map.n, flags, CLUES.filter(c => c.found).map(c => c.name)]);
     nag.n = sig === nag.sig ? nag.n + 1 : 1;
     nag.sig = sig;
     if (nag.n >= 5 && !flags.ch4) {
@@ -2971,12 +3075,11 @@ const SCRIPTS = {
     }
     let pages;
     if (flags.ch4) {
-      await say({ who: FRIEND, text: '…떨려. 근데 네 옆에 있을게.' });
+      await say({ who: FRIEND, text: '무대에선 증언이랑 녹음이 힘이 될 거야. 따로 만나려면 아빠랑 재민 아저씨 둘 다 와야 하고.' });
       return;
     }
     if (flags.ch3) {
-      if (flags.thuEvening) pages = [{ who: FRIEND, text: '(상욱이는 집에 갔다.)' }];
-      else if (flags.gyogamSeen && !flags.gyogamWon) pages = [{ who: FRIEND, text: '교무실 다시 들어가자. 교감쌤 "직접 봤다"는 거, 감독표랑 맞춰 보면 돼.' }];
+      if (flags.gyogamSeen && !flags.gyogamWon) pages = [{ who: FRIEND, text: '교무실 다시 들어가자. 교감쌤 "직접 봤다"는 거, 감독표랑 맞춰 보면 돼.' }];
       else if (flags.gotGuestbook) pages = [{ who: FRIEND, text: '교무실! 방명록 서명이랑 쪽지 뒷면, 수아 선생님 앞에서 맞춰 보자.' }];
       else if (flags.suahMemDone) {
         pages = [{ who: FRIEND, text: '체육관 무대 옆에 방명록 있어. 앞마당에서 운동장 오른쪽 아래로 내려가. 울타리가 끝나는 쪽에 입구가 있어.' }, { who: FRIEND, text: '허진 글씨만 있으면 돼.' }];
@@ -2987,19 +3090,13 @@ const SCRIPTS = {
       return;
     }
     if (flags.ch2) {
-      if (flags.ch2Done) pages = [{ who: FRIEND, text: '이수아 선생님… 국어 시간에 얼굴 어떻게 보지.' }];
-      else if (flags.foundNote) pages = [{ who: FRIEND, text: '창문! 나가서 얘기하자.' }];
+      if (flags.foundNote) pages = [{ who: FRIEND, text: '창문! 나가서 얘기하자.' }];
       else if (flags.inRoom2) pages = [{ who: FRIEND, text: '뒤쪽 사물함 맨 끝 칸. 앨범 속 파인 사진, 그 뒤야.' }];
       else if (flags.roomAgain) pages = [{ who: FRIEND, text: '2층 화장실 창문. …이번이 진짜 마지막이다.' }];
       else if (flags.toBroadcast) {
-        pages = [{ who: FRIEND, text: '1층 방송실. 중앙현관 바로 오른쪽이야. 가은이가 기다려.' }];
+        pages = [{ who: FRIEND, text: '1층 방송실. 오른쪽 아래 자료 캐비닛을 열어 보자.' }];
         if (!hasClue('2026년 학교신문')) pages.push({ who: FRIEND, text: '아, 3층 학생 휴게실에 2026년 학교신문 있던데. 방송부 소식도 실렸을걸?' });
-      }
-      else if (flags.sawReport) {
-        pages = [{ who: FRIEND, text: '…정재민. 이름을 알았으니까, 이제 사람을 찾아야지.' }];
-        if (!hasClue('2026년 학교신문')) pages.push({ who: FRIEND, text: '3층 학생 휴게실에 옛날 학교신문 꽂혀 있던데. 2026년 거면 뭐라도 나오지 않을까?' });
-      }
-      else pages = [
+      } else pages = [
         { who: FRIEND, text: '1층 자료실. 1-3반 앞, 남직원 화장실이랑 협의회실 사이야.' },
         { who: FRIEND, text: '작은 방인데, 안쪽 책장에 옛날 보고서철이 꽂혀 있어.' },
       ];
@@ -3009,11 +3106,11 @@ const SCRIPTS = {
     if (flags.leftRoom) {
       pages = [{ who: FRIEND, text: '오늘은 집에 가자. 1층 현관.' }, { who: FRIEND, text: '…너네 아빠, 그 사람 누군지 알고 계실 거야.' }];
     } else if (flags.foundAlbum) {
-      pages = [{ who: FRIEND, text: '창문! 들어온 데로 나가자, 얼른!' }];
+      pages = [{ who: FRIEND, text: missingRoomClues().length ? '나가기 전에 살펴볼까? ' + missingRoomClues().map(c => c.name).join(', ') : '창문! 들어온 데로 나가자, 얼른!' }];
     } else if (flags.inRoom) {
-      const left = CLUES.filter(c => c.place === '2층 · 창고' && !c.story && !c.found).length;
+      const left = missingRoomClues().length;
       pages = left
-        ? [{ who: FRIEND, text: '칠판, 벽에 붙은 종이, 책상… 미신이 진짜인지 하나씩 보자.' }, { who: FRIEND, text: '…아까 뒤쪽 사물함 하나 문이 덜 닫혀 있던데. 나는 무서워서 못 열어.' }]
+        ? [{ who: FRIEND, text: missingRoomClues().map(c => c.name).join(', ') + '… 이쪽도 볼까?' }, { who: FRIEND, text: '…아까 뒤쪽 사물함 하나 문이 덜 닫혀 있던데. 나는 무서워서 못 열어.' }]
         : [{ who: FRIEND, text: '뒤쪽 사물함! 문 덜 닫힌 거. 그거 열면 끝이야.' }];
     } else if (flags.checkedKeys) {
       pages = [{ who: FRIEND, text: '2층 화장실, 우리 반 바로 앞. 창고 바로 옆이야. 왼쪽 벽 창문.' }, { who: FRIEND, text: '…나 진짜 좁은 데 무서운데.' }];
@@ -3029,7 +3126,7 @@ const SCRIPTS = {
 };
 
 // 상욱이에게 같은 걸 몇 번째 묻는 중인지 (저장하지 않는다)
-const nag = { sig: '', n: 0 };
+
 
 // 자유롭게 움직이는 동안 매 프레임 (main.js): 창고 사물함 앞에 10초 동안 가만히 서 있으면 — 교감 흉내
 let lockerIdle = 0;
@@ -3057,9 +3154,9 @@ const ENDINGS = {
   1: { name: '다시 열린 교실', text: '기념식 생중계 앞에서 증인들이 일어섰다. 30년 만에 진실이 밝혀졌다.', hint: '모두가 보는 앞에서 말하려면, 함께 일어서 줄 사람이 있어야 한다.' },
   2: { name: '미스터리 추리동아리', text: '아무도 박수 치지 않은 승리. 열린 창고 앞에서 아빠와 재민 씨가 다시 마주 섰다.', hint: '조용히 끝내는 길에도, 약속을 지켜볼 사람이 필요하다.' },
   3: { name: '소문', text: '진실은 익명 게시판의 소문이 되어, 지키려던 사람들까지 다치게 했다.', hint: '상욱이의 휴대폰을 너무 쉽게 허락하면…' },
-  4: { name: '다시 잠긴 교실', text: '교실은 다시 잠겼다. 하지만 그날 밤, 아빠의 이야기가 처음으로 열렸다.', hint: '혼자서는 열 수 없는 문도 있다.' },
+  4: { name: '다시 잠긴 교실', text: '교실은 다시 잠겼다. 하지만 그날 밤, 아빠가 동아리 첫 사건을 들려줬다.', hint: '혼자서는 열 수 없는 문도 있다.' },
 };
-const EPILOGUE = { name: '미스터리 추리동아리, 다시', text: '한 달 뒤, 창고였던 교실이 다시 교실이 됐다. 책상 위에는 동아리 등록 신청서.', hint: '아빠의 옛날이야기에 귀 기울이고, 진실을 소문으로 만들지 않은 채 문을 연다면.' };
+const EPILOGUE = { name: '미스터리 추리동아리, 다시', text: '한 달 뒤, 창고였던 교실이 다시 교실이 됐다. 책상 위에는 동아리 등록 신청서.', hint: '월요일 아침, 아빠의 옛날이야기에 귀 기울이고, 찾아낸 쪽지를 게시하지 않은 채 문을 연다면.' };
 
 // 메뉴 한 화면을 띄우고 고른 항목의 id 를 기다린다 (main.js 가 pickTitleMenu 를 부른다)
 let titlePick = null;
@@ -3083,7 +3180,7 @@ async function titleMenu() {
     if (saved) items.push({ id: 'continue', label: devUnlocked ? '이어하기 (개발자 저장)' : '이어하기' });
     items.push({ id: 'new', label: '처음부터' });
     items.push({ id: 'chapter', label: '장 고르기' });
-    items.push({ id: 'gallery', label: `엔딩 모음  ${Progress.count} / 5` });
+    items.push({ id: 'gallery', label: `엔딩 모음  ${Progress.count-Number(Progress.epilogue)}/4` });
     let msg = '';
     if (saved) {
       const w = new Date(saved.savedAt);
@@ -3121,7 +3218,7 @@ async function confirmDrop() {
 // 한 번 들어가 본 장만 고를 수 있다
 async function chapterMenu() {
   let at = 0;
-  let msg = '각 장은 가장 최근에 그 장에 들어갔을 때의\n선택을 이어받아 처음부터 시작해.';
+  let msg = '이전 선택이 유지돼. 소문 엔딩을 바꾸려면\n1장이나 2장의 게시판 선택부터 바꿔 봐.';
   for (;;) {
     const items = [1, 2, 3, 4].map(n => ({
       id: 'ch' + n,
@@ -3137,6 +3234,10 @@ async function chapterMenu() {
   }
 }
 
+function collectionStatus() {
+  return '엔딩 ' + (Progress.count - Number(Progress.epilogue)) + '/4 · 에필로그 ' + Number(Progress.epilogue) + '/1';
+}
+
 async function galleryMenu() {
   let at = 0;
   let msg = '본 엔딩을 고르면 줄거리를,\n못 본 엔딩을 고르면 힌트를 보여 준다.';
@@ -3148,7 +3249,7 @@ async function galleryMenu() {
       label: e.seen ? (e.epilogue ? '에필로그 ' : '') + `「${e.name}」` : '???',
     }));
     items.push({ id: 'back', label: '돌아가기' });
-    const id = await askTitle(`엔딩 모음  ${Progress.count} / 5`, items, msg, at);
+    const id = await askTitle(collectionStatus(), items, msg, at);
     if (id === 'back') return;
     at = +id.slice(1);
     const e = list[at];
@@ -3382,7 +3483,7 @@ function devStage(stage) {
     return;
   }
   Object.assign(flags, { suahWon: true, suahTestify: true, gyogamWon: true, thuEvening: true });
-  CONTRA_GG_SEAT.found = CONTRA_GG_GUEST.found = true;
+  CONFESSION.found = CONTRA_GG_SEAT.found = CONTRA_GG_GUEST.found = true;
   route.evidence = 14;
   route.heart.suah = 2;
   route.heart.dad = stage === 'thu' ? 3 : 0;

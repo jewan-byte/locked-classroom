@@ -41,8 +41,8 @@ const MINIGAMES = {
     const ROUNDS = [
       { say: '"쪽지? 그런 건 처음 본다."', ok: ['쪽지 원본'], why: '뒷면에 "— 허진"이라고 직접 써 놓으셨잖아요.' },
       { say: '"뒷면 글씨가 내 거라는 증거라도 있나?"', ok: ['기념식 방명록'], why: '그저께 이 체육관 방명록에 쓰신 서명과 같은 사람이 쓴 글씨예요.' },
-      { say: '"정재민은 폭력 학생이었어. 기록에 남아 있다."', ok: ['기말고사 감독표', '모순: 감독석의 담임'], why: '그 시각은 3교시 시험 중이었어요. 정재민 씨는 교실에 있었어요.' },
-      { say: '"우리 아버지가 학교 일에 무슨 상관이야?"', ok: ['모순: 그날 저녁의 손님'], why: '그 기록은 운영위원장님, 당신 아버지가 불러 준 대로 쓰인 거예요.' },
+      { say: '"정재민은 폭력 학생이었어. 기록에 남아 있다."', ok: ['기말고사 감독표'], why: '감독 일지에는 결시도 중도 퇴실도 없어요. 정재민 씨는 시험 중이었어요.' },
+      { say: '"우리 아버지가 학교 일에 무슨 상관이야?"', ok: ['교감의 자백'], why: '교감 선생님이 인정했어요. 당신 아버지가 거짓 기록을 지시했다고요.' },
     ];
     const list = () => CLUES.filter(c => c.found);
 
@@ -72,8 +72,9 @@ const MINIGAMES = {
           return {
             dmg: 60, solved: true,
             pages: [
+              { who: ME, text: R.why },
               '네 마디의 변명이, 하나씩 무너졌다.',
-              { who: ME, text: '쪽지는 당신 손으로 썼고, 기록은 당신 아버지가 불러 줬어요.' },
+              { who: ME, text: '쪽지 뒷면의 협박과 거짓 기록이 어떻게 이어지는지 보이시죠?' },
               { who: ME, text: '그리고 정재민 씨는 그걸 바로잡으려다 이 학교에서 쫓겨났어요.' },
               '허진의 웃음이 처음으로 굳었다!',
             ],
@@ -134,7 +135,8 @@ const MINIGAMES = {
       { key: 'seok', label: '"진" — ㅈ이 X자처럼 엇갈린다' },
       { key: 'dash', label: '"—" — 끝이 갈고리처럼 꺾인다' },
     ];
-    const SAMPLES = ['이수아의 글씨 (쪽지 앞면 답)', '허진의 서명 (기념식 방명록)'];
+    const SAMPLES = ['이수아의 비교용 필기', '허진의 서명 (기념식 방명록)'];
+    const sample = m => m.pick ^ (m.round % 2);
     const ROUGH = 1;   // 정답: 허진
     const glyph = (g, rows, x, y, s, c) => rows.forEach((row, r) => {
       for (let i = 0; i < 7; i++) if (row[i] === '1') rect(g, x + i * s, y + r * s, s, s, c);
@@ -151,7 +153,7 @@ const MINIGAMES = {
           Sound.sfx('move');
         }
         if (m.t > 0.3 && tapped.has('interact')) {
-          if (m.pick !== ROUGH) {
+          if (sample(m) !== ROUGH) {
             return { dmg: 0, miss: true, keep: m, pages: ['…획이 다르다. 수아 선생님 글씨는 둥글고 반듯하다.', '쪽지 뒷면 글씨는 그렇지 않다.'] };
           }
           Sound.sfx('good');
@@ -189,8 +191,8 @@ const MINIGAMES = {
         const sx = ox + 160;
         rect(g, sx, oy + 22, 110, 84, '#f4f0e0');
         g.fillStyle = '#7a6a5a';
-        g.fillText(m.pick ? '방명록 서명' : '수아의 판서', sx + 4, oy + 30);
-        glyph(g, m.pick ? G[R.key].rough : G[R.key].suah, sx + 27, oy + 42, 8, m.pick ? '#2a2a2a' : '#2a2a6a');
+        g.fillText(sample(m) ? '방명록 서명' : '수아의 필기', sx + 4, oy + 30);
+        glyph(g, sample(m) ? G[R.key].rough : G[R.key].suah, sx + 27, oy + 42, 8, sample(m) ? '#2a2a2a' : '#2a2a6a');
         // 가운데 화살표
         g.fillStyle = '#ffe066';
         g.fillText('◀ ▶', ox + 128, oy + 64);
@@ -198,7 +200,7 @@ const MINIGAMES = {
         for (let i = 0; i < 3; i++) rect(g, ox + 230 + i * 12, oy + 6, 8, 8, i < m.round ? '#5fdc7a' : '#2a3448');
         rect(g, ox + 4, oy + H - 24, W - 8, 20, '#0e1420');
         g.fillStyle = '#e8eef8';
-        g.fillText(`견본: ${SAMPLES[m.pick]}`, ox + 10, oy + H - 14);
+        g.fillText(`견본: ${SAMPLES[sample(m)]}`, ox + 10, oy + H - 14);
       },
     };
   })(),
@@ -254,7 +256,7 @@ const MINIGAMES = {
                 '12월 15일, 3교시 수학. 10시 50분부터 11시 40분까지.',
                 '감독: 담임 권도윤. 장소: 2학년 4반. 응시: 36명 전원.',
                 { who: ME, text: '10시 55분이면 시험 시작 5분 뒤예요. 정재민 씨는 교실에서 시험을 보고 있었어요.' },
-                { who: ME, text: '그리고 교감 선생님은… 그 교실 감독석에 앉아 계셨어요. 복도를 볼 수가 없었어요.' },
+                { who: ME, text: '그리고 교감 선생님은… 그 교실 감독석에 계셨어요. 응시 기록에도 중도 퇴실은 없어요.' },
                 '기록의 신뢰도가 크게 무너졌다!',
               ],
             };
@@ -1146,6 +1148,7 @@ const Experiment = (() => {
     if (st.used.has(c.name)) return say(['이미 제시한 단서다.'], toMenu);
     st.used.add(c.name);
     if (!r) return miss(d.wrongClue(c.name));
+    if (r.hint) return say(r.text, toMenu);
     if (r.unlock) st.knowsTarget = true;
     if (r.dmg > 0) return hit(r.dmg, r.text);
     // 상관없거나 오히려 주장을 거드는 단서
@@ -1213,6 +1216,9 @@ const Experiment = (() => {
         if (res.once) {
           if (st.once.has(res.once)) res.dmg = 0;
           st.once.add(res.once);
+        }
+        if (res.solved && st.data.mini === 'acrostic' && st.cred > res.dmg) {
+          res.pages.push('해독은 끝났다. [단서 제시]에서 전학을 확인해 줄 동창들의 답장이나 지워진 이름을 찾아보자.');
         }
         if (res.solved) st.solved = true;
         if (res.keep) st.miniSaved = res.keep;

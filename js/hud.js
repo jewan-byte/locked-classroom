@@ -134,7 +134,16 @@ const FullMap = (() => {
   const el = document.getElementById('fullmap');
   const title = el.querySelector('.fm-title');
   const labels = el.querySelector('.fm-labels');
-  let layout = null;
+  let layout = null, viewed = null;
+  const tabs = el.querySelector('.fm-floors');
+  function move(dir) {
+    if (!layout || !SCHOOL_FLOORS.includes(viewed.map.n)) return;
+    open(FLOORS[(viewed.map.n + dir + 2) % 3 + 1]);
+  }
+  tabs.addEventListener('click', e => {
+    const n = Number(e.target.dataset.floor);
+    if (layout && !tabs.hidden && SCHOOL_FLOORS.includes(n)) open(FLOORS[n]);
+  });
 
   function layoutFor(map) {
     const fit = Math.max(1, Math.min((VIEW_W - 24) / map.w, (VIEW_H - 44) / map.h));
@@ -144,6 +153,9 @@ const FullMap = (() => {
   }
 
   function open(floor) {
+    viewed = floor;
+    tabs.hidden = !SCHOOL_FLOORS.includes(floor.map.n);
+    for (const b of tabs.children) b.setAttribute('aria-pressed', String(+b.dataset.floor === floor.map.n));
     layout = layoutFor(floor.map);
     // 목표가 다른 층에 있으면 제목 옆에 층을 알려 준다 (노란 점은 그 층 지도에서만 보인다)
     const goal = typeof mapMarker === 'function' ? mapMarker() : null;
@@ -191,6 +203,8 @@ const FullMap = (() => {
   }
 
   function draw(g, floor, player, time) {
+    const showPlayer = floor === viewed;
+    floor = viewed;
     const L = layout;
     g.fillStyle = 'rgba(0,0,0,0.9)';
     g.fillRect(0, 0, VIEW_W, VIEW_H);
@@ -204,10 +218,10 @@ const FullMap = (() => {
       rect(g, gx - 3, gy - 3, 7, 7, '#000');
       rect(g, gx - 2, gy - 2, 5, 5, '#ffd84a');
     }
-    drawPlayerDot(g, Math.round(L.x0 + player.x / TILE * L.s), Math.round(L.y0 + (player.y - 4) / TILE * L.s), time);
+    if (showPlayer) drawPlayerDot(g, Math.round(L.x0 + player.x / TILE * L.s), Math.round(L.y0 + (player.y - 4) / TILE * L.s), time);
   }
 
-  return { open, close, draw, get isOpen() { return layout !== null; } };
+  return { open, close, draw, move, get isOpen() { return layout !== null; } };
 })();
 
 // ── 단서 수첩 (Tab) ──
@@ -255,6 +269,11 @@ const Notebook = (() => {
     if (sel) sel.scrollIntoView({ block: 'nearest' });
   }
 
+  let done = null;
+  function review() {
+    openNotebook();
+    return new Promise(resolve => { done = resolve; });
+  }
   function open(all, at = -1) {
     clues = all;
     index = at >= 0 ? at : 0;
@@ -266,6 +285,7 @@ const Notebook = (() => {
   function close() {
     opened = false;
     el.classList.remove('open');
+    if (done) { done(); done = null; }
   }
 
   function move(d) {
@@ -273,7 +293,7 @@ const Notebook = (() => {
     render();
   }
 
-  return { open, close, move, get isOpen() { return opened; } };
+  return { open, close, move, review, get isOpen() { return opened; } };
 })();
 
 // ── 목록형 메뉴 (Esc 메뉴, 개발자 메뉴) ──
