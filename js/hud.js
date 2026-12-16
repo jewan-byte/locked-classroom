@@ -149,7 +149,7 @@ const FullMap = (() => {
     const fit = Math.max(1, Math.min((VIEW_W - 24) / map.w, (VIEW_H - 44) / map.h));
     const s = fit >= 2 ? Math.floor(fit) : fit;   // 정수 배율이어야 지도 칸 두께가 고르다
     const w = map.w * s, h = map.h * s;
-    return { flip: [2,3,4].includes(map.n), s, x0: (VIEW_W - w) >> 1, y0: 24 + ((VIEW_H - 32 - h) >> 1), w, h };
+    return { flip: SCHOOL_FLOORS.includes(map.n), s, x0: (VIEW_W - w) >> 1, y0: 24 + ((VIEW_H - 32 - h) >> 1), w, h };
   }
 
   function open(floor) {
