@@ -317,7 +317,7 @@ brows(Rr, 'left');
 const MX = W / 2, MY = L.y + 7.5 * S;
 function bolt(x0, y0, w, h, col, dir) {
   // 꺾인 오르막 → 뾰족한 꼭짓점 → 꺾인 내리막 (dir: 1 = 오른쪽으로, -1 = 왼쪽으로)
-  const P = [[0, 0], [0.18, -0.5], [0.27, -0.36], [0.45, -1], [0.63, -0.36], [0.72, -0.5], [1, 0]];
+  const P = [[0, 0], [0.5, -1], [1, 0]];   // 꺾임 없이 일정한 ⋀ 한 번
   g.strokeStyle = col; g.lineWidth = 5; g.lineJoin = 'miter'; g.miterLimit = 10;
   g.beginPath();
   P.forEach(([u, v], i) => { const x = x0 + dir * u * w, y = y0 + v * h; i ? g.lineTo(x, y) : g.moveTo(x, y); });
