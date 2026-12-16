@@ -313,34 +313,25 @@ function brows(o, facing) {
 brows(L, 'right');
 brows(Rr, 'left');
 
-// 두 사람 사이: 시선이 부딪히는 불꽃
+// 두 사람 사이: 눈에서 나온 번개가 가운데서 맞부딪힌다 (양쪽 세 줄씩, 끝이 거의 닿게)
 const MX = W / 2, MY = L.y + 7.5 * S;
-function spark(cx, cy, s, col) {
-  const pts = [[-6, -1], [-2, -2], [-1, -6], [1, -2], [6, -1], [2, 0], [4, 5], [0, 2], [-4, 5], [-2, 0]];
-  g.fillStyle = col;
-  g.beginPath();
-  pts.forEach(([px, py], i) => (i ? g.lineTo : g.moveTo).call(g, cx + px * s, cy + py * s));
-  g.closePath(); g.fill();
-}
-const halo = g.createRadialGradient(MX, MY, 4, MX, MY, 170);
-halo.addColorStop(0, 'rgba(255,230,140,0.55)');
+const halo = g.createRadialGradient(MX, MY, 4, MX, MY, 150);
+halo.addColorStop(0, 'rgba(255,230,140,0.45)');
 halo.addColorStop(1, 'rgba(255,120,80,0)');
 g.fillStyle = halo;
-g.fillRect(MX - 180, MY - 180, 360, 360);
-const SK = GAME ? 0.75 : 1;
-spark(MX, MY, 13 * SK, '#ff5a46');
-spark(MX, MY, 8 * SK, '#ffd84a');
-spark(MX, MY, 3.5 * SK, '#fff6d6');
-// 지그재그 시선 (각자 눈높이에서 가운데로)
-function zig(x0, x1, y, col) {
-  g.strokeStyle = col; g.lineWidth = 6; g.lineJoin = 'miter';
+g.fillRect(MX - 160, MY - 160, 320, 320);
+function zig(x0, x1, y, col, phase) {
+  g.strokeStyle = col; g.lineWidth = 5; g.lineJoin = 'miter';
   g.beginPath(); g.moveTo(x0, y);
   const n = 6;
-  for (let i = 1; i <= n; i++) g.lineTo(x0 + (x1 - x0) * i / n, y + (i % 2 ? -14 : 14) * (i < n ? 1 : 0));
+  for (let i = 1; i <= n; i++) g.lineTo(x0 + (x1 - x0) * i / n, y + ((i + phase) % 2 ? -9 : 9) * (i < n ? 1 : 0));
   g.stroke();
 }
-zig(L.x + L.w - S * 2, MX - 70 * SK, MY, '#ffd84a');
-zig(Rr.x + S * 2, MX + 70 * SK, MY, '#ff5a46');
+const GAP = 6;                                   // 가운데서 두 번개 끝 사이 간격
+for (const dy of [-30, 0, 30]) {
+  zig(L.x + L.w - S * 2, MX - GAP, MY + dy, '#ffd84a', 0);
+  zig(Rr.x + S * 2, MX + GAP, MY + dy, '#ff5a46', 0);
+}
 
 // 바닥에 떨어진 쪽지 한 장 (두 사람 사이)
 g.save();
