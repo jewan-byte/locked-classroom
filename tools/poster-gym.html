@@ -62,7 +62,13 @@
 <script src="../js/artlc.js"></script>
 <script>
 'use strict';
-(() => {
+(async () => {
+// 버전 고르기: ?hide=date,qr,hook,names,banner  &bg=game (게임 속 체육관 그림)
+const Q = new URLSearchParams(location.search);
+const HIDE = new Set((Q.get('hide') || '').split(',').filter(Boolean));
+const GAME = Q.get('bg') === 'game';
+for (const [k, sel] of [['date', '.date'], ['qr', '.qr'], ['hook', '.hook'], ['names', '.name']])
+  if (HIDE.has(k)) document.querySelectorAll(sel).forEach(e => (e.style.display = 'none'));
 const c = document.getElementById('c');
 const g = c.getContext('2d');
 g.imageSmoothingEnabled = false;
@@ -72,6 +78,7 @@ const R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Ma
 // ── 배경 ──
 R(0, 0, W, H, '#0a0710');
 const WALL_T = 440, FLOOR_Y = 1130;
+if (!GAME) {
 
 // 체육관 뒷벽: 나무 벽판과 높은 창
 R(0, WALL_T, W, FLOOR_Y - WALL_T, '#2a1c1c');
@@ -99,6 +106,7 @@ for (let i = 0; i < 6; i++) {
 R(SX, ST, SW, P * 4, '#a82634');
 for (let x = SX; x < SX + SW; x += P * 4) R(x, ST + P * 4, P * 2, P, '#d9a43a');   // 술 장식
 // 현수막
+if (!HIDE.has('banner')) {
 const BX = SX + 90, BW = SW - 180, BY = ST + 70;
 R(BX, BY, BW, 78, '#f2ead8');
 R(BX, BY, BW, P, '#c8323f');
@@ -108,10 +116,22 @@ g.font = '30px Galmuri11, monospace';
 g.textAlign = 'center';
 g.textBaseline = 'middle';
 g.fillText('대전동산중학교 개교 82주년 기념식', W / 2, BY + 41);
+}
 // 무대 단상 앞면
 R(SX, SB - 70, SW, 70, '#6a4428');
 R(SX, SB - 70, SW, P, '#8a5a34');
 for (let x = SX; x < SX + SW; x += P * 12) R(x, SB - 62, P, 62, '#5a3a22');
+
+}   // if (!GAME)
+
+// 게임 속 체육관: 게임 지도에서 떼어 온 그림(위에서 본 시점)을 정수 3배로 키워 깐다
+if (GAME) {
+  const img = new Image();
+  img.src = HIDE.has('banner') ? 'poster-bg/gym-game-nobanner.png' : 'poster-bg/gym-game.png';
+  await img.decode();
+  g.drawImage(img, 16, 46, 416, 290, -4, 470, 1248, 870);
+  R(0, 470, W, 870, 'rgba(14,8,20,0.38)');    // 밤 분위기로 살짝 어둡게
+}
 
 // 스포트라이트: 두 사람 위로 비스듬한 빛
 function beam(x0, x1, col) {
@@ -129,6 +149,7 @@ beam(120, 350, 'rgba(255,216,120,A)');
 beam(1120, 890, 'rgba(255,110,90,A)');
 
 // 바닥: 체육관 마루 (원근감 있는 판자)
+if (!GAME) {
 const fl = g.createLinearGradient(0, FLOOR_Y, 0, H);
 fl.addColorStop(0, '#8a5a30');
 fl.addColorStop(0.35, '#5a3a20');
@@ -146,6 +167,7 @@ for (let k = -12; k <= 12; k++) {               // 소실점으로 모이는 세
   g.moveTo(W / 2 + k * 60, FLOOR_Y);
   g.lineTo(W / 2 + k * 260, H);
   g.stroke();
+}
 }
 
 // ── 인물: 왼쪽 지후(오른쪽을 본다) vs 오른쪽 허진(왼쪽을 본다) ──
@@ -240,10 +262,11 @@ R(14, 8, 26, 4, '#b8323f');
 g.restore();
 
 // 위·아래를 어둡게 눌러 글자가 잘 보이게
-const top = g.createLinearGradient(0, 0, 0, 520);
+const TOPF = GAME ? 480 : 520;
+const top = g.createLinearGradient(0, 0, 0, TOPF);
 top.addColorStop(0, 'rgba(8,5,10,0.96)');
 top.addColorStop(1, 'rgba(8,5,10,0)');
-g.fillStyle = top; g.fillRect(0, 0, W, 520);
+g.fillStyle = top; g.fillRect(0, 0, W, TOPF);
 const bot = g.createLinearGradient(0, 1240, 0, H);
 bot.addColorStop(0, 'rgba(8,5,10,0)');
 bot.addColorStop(0.22, 'rgba(8,5,10,0.93)');
