@@ -1,10 +1,10 @@
 'use strict';
 // ─────────────────────────────────────────────
-// map.js — 대전동산중 1~3층과 운동장, 지후네 집, 등굣길 버스
+// map.js — 대전동산중 1~4층과 운동장, 지후네 집, 등굣길 버스
 // 좌표는 모두 타일 단위. 실내 방을 파내면(carve) 주변 벽은 자동으로 생긴다.
 // obj/dec 마지막 인자로 clue(이름, 대사...)를 넘긴 것만 조사(F)할 수 있고, 조사하면 단서 수첩에 기록된다.
 //
-// 모든 층 공통 뼈대: 복도(y16~19), 엘리베이터(x32~33 벽), 계단(x30~37 아래쪽)
+// 모든 층 공통 뼈대: 복도(y16~19), 엘리베이터(x60~61 벽), 계단(x62~69 위쪽)
 // ─────────────────────────────────────────────
 
 const OUTDOOR = new Set(['grass', 'dirt', 'path']);
@@ -14,7 +14,7 @@ const clue = (name, ...text) => ({ name, text });
 // 수첩에 안 남는 그냥 살펴보기
 const look = (...text) => ({ text });
 
-// n: 학교 층 번호(1~3) 또는 장소 이름('home', 'bus', 'old1' …)
+// n: 학교 층 번호(1~4) 또는 장소 이름('home', 'bus', 'old1' …)
 // style: 벽 모양 ('home', 'bus', 'roof'), scenery: 창밖 풍경이 흐르는 줄(타일 y)
 // night: 밤 장면 { dark: 어둠 진하기 0~1, sky: 바깥에 별 } — 손전등과 lights 만 밝다 (main.js)
 function createFloor(n, W, H, { label = `${n}층`, style = null, scenery = null, night = null } = {}) {
@@ -52,8 +52,6 @@ function createFloor(n, W, H, { label = `${n}층`, style = null, scenery = null,
 }
 
 // ── 공통 뼈대 (실제 학교 배치도대로) ─────────────
-// 한 층 = 위쪽 줄 교실 11칸(한 칸 = 10타일, 방 너비 8) · 복도(y16~19) · 아래쪽 방들
-// 칸 번호 i → x = 2 + 10i.  0~2: 1~3반, 3: 독서실, 4: 특별실, 5: 연구실, 6: 계단, 7: 특별실, 8: 쉼터, 9: 4반, 10: 모둠실
 
 const ELEVATOR_ARRIVE = { x: 61, y: 17.7, dir: 'down' };
 const SLOT = i => 2 + i * 10;
@@ -98,95 +96,68 @@ function stairs(b, { up, down, roof }) {
   }
 }
 
-// 복도 + 교실 앞 사물함 (문 앞은 비운다)
-function schoolRooms(b) {
-  // 4반은 창고 맞은편에 둔다. 빈 교실은 기존 출입구를 살려 공용 공간으로 사용한다.
-  [0, 1, 2, 9].forEach((i, k) => northClass(b, b.n + '-' + (k + 1), SLOT(i)));
-  northRoom(b, '독서실', 32);
-  b.obj('bookshelf', 33, 4, 6, 1);
-  b.obj('table', 34, 8, 4, 2);
-  northRoom(b, '쉼터', 82, 8, 'carpet');
-  b.obj('sofa', 84, 5, 4, 1);
-  b.obj('plant', 82, 4);
-  northRoom(b, '모둠실', 102);
-  b.obj('table', 104, 7, 4, 2);
-}
 
-function hallway(b) {
-  b.carve(60, 14, 2, 2, 'wall');
-  b.dec('elevator', 60, 14, 2, 2, { elevator: true, floor: b.n });
-  b.room(`${b.n}층 복도`, 2, 16, 108, 4, 'hall');
-  for (const i of [0, 1, 2, 3, 8, 9, 10]) b.obj('lockers', SLOT(i), 16, 3, 1);
-  b.obj('plant', 2, 19);
-  b.obj('plant', 109, 19);
+// 도면의 동·서쪽 계단과 중앙 승강기를 모든 층에서 같은 위치에 둔다.
+const SIDE_STAIRS = [2,126];
+function school(n) {
+  const b = createFloor(n, n===4 ? 136 : 156, n===1 ? 81 : 34);
+  b.room(n+'층 복도',2,16,n===4 ? 132 : 152,4,'hall');
+  b.carve(60,14,2,2,'wall');
+  b.dec('elevator',60,14,2,2,{elevator:true,floor:n});
+  stairs(b,{up:n<4,down:n>1,roof:n===4});
+  for (const x of SIDE_STAIRS) {
+    b.room('계단',x,20,8,6,'hall');
+    for (const d of [1,-1]) {
+      const dest=n+d, sx=x+(d===1?0:4);
+      if (dest<1 || dest>4) continue;
+      b.carve(sx,22,4,4,d===1?'stairs':'stairsDown');
+      b.dec(d===1?'arrowUp':'arrowDown',sx+1,22,2,1);
+      b.warp(sx,24,4,2,{floor:dest,x:sx+2,y:21.4,dir:'up'});
+    }
+  }
+  if (n>1) {
+    for (const x of [2,126]) {
+      northRoom(b,'화장실',x,8,'lab');
+      b.obj('stall',x,4,2,2);
+      b.obj('stall',x,7,2,2);
+      b.obj('sink',x+5,5,2,1);
+    }
+    [12,22,32,42].forEach((x,i)=>northClass(b,(n-1)+'-'+(i+1),x));
+    for (const x of [12,22,32,42,52,72,82,92,102]) {
+      if(n===2 && x===82) continue;
+      b.obj('lockers',x,16,3,1);
+    }
+  }
+  return b;
 }
-
-// ── 1층 (+ 앞마당, 운동장, 체육관) ─────────────
 
 function build1F() {
-  const b = createFloor(1, 114, 81);
-  hallway(b);
-  stairs(b, { up: true });
-
-  // 위쪽 줄
-  schoolRooms(b);
-  northRoom(b, '여교사 휴게실', 42, 3, 'carpet');
-  b.obj('sofa', 42, 4, 3, 1);
-  northRoom(b, 'Wee 클래스', 46, 4, 'carpet');
-  b.obj('sofa', 46, 4, 3, 1);
-  b.obj('plant', 49, 12);
-  // 교무실 (선생님들 자리 — 이수아 선생님, 교감 선생님)
-  northRoom(b, '교무실', 52);
-  b.dec('whiteboard', 53, 3, 6, 1);
-  for (const [tx, ty] of [[53, 6], [57, 6], [53, 10], [57, 10]]) b.obj('tdesk', tx, ty, 2, 2);
-  b.obj('cabinet', 52, 4, 1, 1, look('서류함. "학생 생활 기록 — 열람 시 교감 결재"'));
-  b.obj('plant', 59, 4);
-  b.warps.push({ x: 52, y: 4, w: 8, h: 10, script: 'office3' });   // 3장 (story.js)
-  northRoom(b, '협의실', 72, 3, 'carpet');
-  b.obj('table', 72, 7, 2, 2);
-  northRoom(b, '학습자료실', 76, 4, 'carpet');
-  b.obj('bookshelf', 76, 4, 4, 1, look('수업 자료 상자가 빼곡하다.'));
-
+  const b=school(1);
+  northRoom(b,'관리시설',2,8,'carpet');
+  b.obj('cabinet',3,4,2,1);
   b.dec('bulletin', 57, 15, 3, 1, clue('개교기념식 안내',
     '게시판. "개교 82주년 기념식 — 11월 17일(금) 오전 10시, 체육관"',
     '그 아래 작은 글씨. "발전 기금 기부자, 동문회장 허진 님(2028년 졸업) 감사패 전달"'));
   b.dec('bulletin', 12, 15, 3, 1, look('동아리 홍보 포스터. 밴드부, 로봇부, 방송부…', '추리 동아리 같은 건 없다.'));
-  b.obj('fountain', 70, 16);
-
-  // 복도 남쪽의 작은 방들 (y22~26)
-  southRoom(b, '여직원 화장실', 14, 22, 6, 5, 'lab', 16);
-  southRoom(b, '남직원 화장실', 21, 22, 6, 5, 'lab', 23);
+  southRoom(b, '교사 휴게실(여)', 14, 22, 6, 5, 'lab', 16);
+  southRoom(b, '교사 휴게실(남)', 21, 22, 6, 5, 'lab', 23);
   southRoom(b, '자료실', 28, 22, 4, 5, 'carpet', 29);
   b.obj('bookshelf', 28, 26, 3, 1, { script: 'reportShelf', prompt: '조사하기' });   // 없어진 동아리 보고서 철 (2장: 미스터리 추리동아리)
   b.obj('boxes', 31, 26);
   southRoom(b, '협의회실', 33, 22, 13, 5, 'carpet', 38);
   b.obj('table', 36, 24, 6, 2);
-  southRoom(b, '화장실', 92, 22, 8, 5, 'lab', 94);
-  b.obj('stall', 92, 22, 2, 2);
-  b.obj('sink', 97, 25, 2, 1);
 
-  // 작은 방들 사이로 이어지는 넓은 복도 + 아래쪽 복도 (y29~32)
-  b.carve(2, 20, 10, 9, 'hall');
-  b.carve(58, 20, 20, 9, 'hall');
-  // 홀 양옆: 보건실, 매점
-  southRoom(b, '보건실', 48, 22, 8, 5, 'lab', 50);
-  b.obj('bed', 48, 22, 2, 3, look('보건실 침대. 하얀 커튼이 반쯤 쳐져 있다.'));
-  b.obj('cabinet', 54, 22, 2, 1, look('약품장. "두통약, 소화제, 밴드 — 필요하면 선생님께"'));
-  b.obj('tdesk', 52, 24, 2, 2);
-  southRoom(b, '매점', 80, 22, 10, 5, 'lab', 84);
-  b.obj('counter', 80, 22, 4, 1, { ...look('매점 계산대. 빵 진열대가 텅 비었다. 오늘 빵은 벌써 다 팔렸나 보다.'), script: 'myth', myth: 5, prompt: '조사하기' });
-  b.obj('fridge', 87, 22, 2, 1, look('음료 냉장고. 바나나우유만 잔뜩 남아 있다.'));
-  b.obj('shelf', 85, 25, 3, 1);
-  b.carve(102, 20, 8, 9, 'hall');
-  b.room('1층 복도', 2, 29, 108, 4, 'hall');
-  b.regions.push({ name: '1층 복도', x: 2, y: 20, w: 108, h: 9 });
-
-  // 아래쪽 줄 (y35~43)
-  southRoom(b, '과학실', 2, 35, 8, 9, 'lab', 4);
-  b.obj('labtable', 3, 37, 3, 2);
-  b.obj('labtable', 3, 41, 3, 2);
-  b.dec('blackboard', 6, 34, 4, 1, look('칠판. "다음 시간: 산화와 환원"'));
-  southRoom(b, '과학실험실', 12, 35, 8, 9, 'lab', 14);
+  b.obj('sofa',15,26,4,1);
+  b.obj('sofa',22,26,4,1);
+  b.carve(10,20,2,9,'hall');
+  b.carve(54,20,12,9,'hall');
+  b.carve(102,20,8,9,'hall');
+  b.room('1층 복도',2,29,152,4,'hall');
+  b.carve(134,20,20,9,'hall');
+  b.room('1층 복도',54,20,12,9,'hall');
+  southRoom(b,'교직원 휴게실(남)',2,35,8,9,'carpet',5);
+  b.obj('sofa',3,41,4,1);
+  southRoom(b, '과학실', 12, 35, 8, 9, 'lab', 14);
   b.obj('labtable', 13, 38, 3, 2, look('실험대 위에 현미경이 줄지어 놓여 있다. 렌즈마다 덮개가 씌워져 있다.'));
   b.obj('shelf', 17, 35, 3, 1);
   southRoom(b, '과학준비실', 22, 35, 6, 9, 'lab', 23);
@@ -217,12 +188,21 @@ function build1F() {
   b.obj('table', 70, 37, 4, 2, { ...look('방송용 믹서. 버튼이 수십 개다.', '"점심 방송 — 사연 읽어드립니다 (월·수·금)"라는 이름표가 붙어 있다.'), script: 'micEgg', prompt: '조사하기' });
   b.obj('shelf', 68, 42, 3, 1, look('CD와 USB가 가지런히 꽂힌 선반.'));
   b.obj('cabinet', 73, 42, 2, 1, { script: 'broadcastCabinet', prompt: '조사하기' });   // 방송부 자료 — 2020년대
-  southRoom(b, '수학탐구실', 78, 35, 14, 9, 'wood', 80);
-  b.obj('table', 81, 38, 4, 2);
-  b.obj('table', 86, 38, 4, 2);
-  southRoom(b, '학생자치실', 94, 35, 16, 9, 'carpet', 96);
-  b.obj('table', 98, 38, 8, 2, look('학생회 회의 탁자. "기념식 합창 순서표"가 놓여 있다.'));
 
+  southRoom(b,'수학교과교실',78,35,8,9,'wood',81);
+  b.obj('table',79,38,5,2);
+  southRoom(b,'인쇄실',88,35,5,9,'lab',89);
+  b.obj('cabinet',89,42,2,1,clue('인쇄 작업 대장','2026년 12월 15일. 국어 시험지 36부.','재인쇄와 추가 출력 기록은 없다. 답은 어디서 샜을까?'));
+  southRoom(b,'교직원 휴게실(여)',95,35,8,9,'carpet',98);
+  b.obj('sofa',96,40,4,1);
+  southRoom(b,'학부모자치실',105,35,7,9,'carpet',107);
+  b.obj('table',106,39,4,1,clue('운영위원회 회보','2026년 신관 공사 착공식. 학교운영위원장이 공사 관계자들과 나란히 서 있다.','사진 한쪽 귀퉁이에 작은 글씨로 “진이 아버지”라고 적혀 있다.'));
+  southRoom(b,'체육실',126,35,12,9,'gym',131);
+  b.obj('vault',128,40,2,1);
+  b.obj('gymmat',135,38,2,1);
+  southRoom(b,'보건실',140,35,14,9,'lab',146);
+  b.obj('bed',141,37,2,3);
+  b.obj('cabinet',150,39,2,1,look('약품장. 작은 구급상자에 보건실 전화번호가 적혀 있다.'));
   // 건물 남쪽 외벽 + 현관 출입구
   b.carve(1, 44, 110, 3, 'wall');
   b.carve(58, 44, 4, 3, 'hall');
@@ -231,6 +211,15 @@ function build1F() {
   for (let wx = 3; wx < 108; wx += 5) if (wx < 55 || wx > 63) b.dec('facadeWindow', wx, 45, 2, 2);
 
   // 앞마당
+  for (const [x,name] of [[0,'남쪽현관'],[114,'북쪽현관']]) {
+    b.room(name,x,33,2,15,'hall');
+    b.carve(x,30,4,3,'hall');
+    b.carve(x===0?0:109,47,7,2,'path');
+  }
+  for(const start of [9,73]) {
+    b.regions.push({name:'화단',x:start,y:49,w:34,h:1});
+    b.obj('flowerbed',start,49,34,1);
+  }
   b.room('앞마당', 1, 47, 110, 5, 'grass');
   b.carve(2, 47, 108, 2, 'path');
   b.carve(58, 49, 4, 3, 'path');
@@ -269,180 +258,137 @@ function build1F() {
   b.obj('trophycase', 105, 58, 3, 1, look('기념식 때 쓸 감사패들이 진열돼 있다.', '맨 앞 감사패. "허진 동문회장님 — 모교 발전 기금 5억 원"'));
 
   return finishFloor(b);
+
 }
 
-// ── 2층 (2학년 4반, 잠긴 창고) ─────────────────
-
 function build2F() {
-  const b = createFloor(2, 114, 34);
-  hallway(b);
-  stairs(b, { up: true, down: true });
+  const b=school(2);
+  northRoom(b,'Wee 클래스',52,8,'carpet');
+  b.obj('sofa',53,8,4,1);
+  b.obj('bookshelf',53,4,4,1,clue('또래 상담 문집','“혼자 본 일을 말하려니 겁이 났다. 같이 가 줄 친구가 필요했다.”','2026년 겨울호에 실린 익명의 짧은 글이다.'));
+  northRoom(b,'제1연구실(교무실)',72);
+  b.dec('whiteboard',73,3,6,1);
+  for (const x of [73,77]) for (const y of [6,10]) b.obj('tdesk',x,y,2,2);
+  b.obj('cabinet',72,4,1,1,look('학생 생활 기록. 열람 시 교감 결재.'));
+  b.warps.push({x:72,y:4,w:8,h:10,script:'office3'});
+  northRoom(b,'소회의실',82,4,'carpet');
+  b.obj('table',83,7,2,2);
+  northRoom(b,'자료실',88,4,'carpet');
+  b.obj('bookshelf',88,4,4,1,clue('옛 교실 배치도','2026년 2층의 2학년 4반. 층수 변경 뒤 지금의 3층 동쪽 끝이다.','탈의실로 바꿀 예정이라는 표시 옆에 “사용 보류” 도장이 찍혔다.'));
+  northRoom(b,'회의실',94,6,'carpet');
+  b.obj('table',95,8,4,2);
+  northRoom(b,'창의인재교실',102);
+  b.obj('table',103,8,5,2);
+  northRoom(b,'음악실',112,12);
+  b.dec('staffboard',114,3,6,1);
+  b.obj('piano', 114, 7, 3, 2, { ...look('업라이트 피아노. 건반 몇 개가 누렇게 바랬다.'), script: 'myth', myth: 6, prompt: '조사하기' });
 
-  schoolRooms(b);
-  northRoom(b, '진로진학실', 42, 8, 'carpet');
-  b.obj('bookshelf', 42, 4, 4, 1, look('대학 안내 책자가 빼곡하다.'));
-  b.obj('table', 45, 8, 3, 2);
-  northRoom(b, '제2연구실', 52);
-  for (const [tx, ty] of [[53, 6], [57, 6], [53, 10], [57, 10]]) b.obj('tdesk', tx, ty, 2, 2);
-  northRoom(b, '컴퓨터실', 72, 8, 'lab');
-  for (const ty of [5, 8, 11]) b.obj('table', 73, ty, 6, 1, ty === 5 ? { ...look('컴퓨터가 줄지어 있다. 화면 보호기에 학교 로고가 떠다닌다.'), script: 'pcEgg', prompt: '조사하기' } : {});
+  northRoom(b,'프레스트 라운지',136,6,'carpet');
+  b.obj('sofa',137,6,4,1);
+  northRoom(b,'도서관',144,10);
+  for(const y of [5,8,11]) b.obj('bookshelf',144,y,5,1,y===5?clue('추리소설 대출 카드','같은 추리소설을 J와 J가 번갈아 빌렸다.','마지막 반납일은 2026년 12월 18일. 그 뒤로는 한 사람의 이니셜만 남았다.'): {});
+  b.obj('counter', 136, 22, 4, 1, { ...look('매점 계산대. 빵 진열대가 텅 비었다. 오늘 빵은 벌써 다 팔렸나 보다.'), script: 'myth', myth: 5, prompt: '조사하기' });
 
-  b.dec('bulletin', 12, 15, 3, 1, { script: 'examBoard', prompt: '조사하기' });
-  b.obj('trophycase', 72, 16, 3, 1, look('복도 전시장. 체육대회 트로피와 졸업생 기증 기념품들.'));
+  southRoom(b,'매점',136,22,8,6,'lab',141);
+  return finishFloor(b);
+}
 
+function build3F() {
+  const b=school(3);
+  northRoom(b,'진로진학상담실',52,8,'carpet');
+  b.obj('sofa',53,8,4,1);
+  northRoom(b,'제2연구실',72);
+  b.obj('tdesk',74,8,2,2);
+  northRoom(b,'컴퓨터실',82,8,'lab');
+  for (const ty of [5, 8, 11]) b.obj('table', 83, ty, 6, 1, ty === 5 ? { ...look('컴퓨터가 줄지어 있다. 화면 보호기에 학교 로고가 떠다닌다.'), script: 'pcEgg', prompt: '조사하기' } : {});
+  b.dec('bulletin', 18, 15, 3, 1, { script: 'examBoard', prompt: '조사하기' });
   // 2학년 4반 (지후네 반)
-  const fourth = SLOT(9);
+  const fourth = 42;
   b.objects.find(o => o.type === 'podium' && o.x === fourth + 3).text = ['교탁. 출석부 위에 "11/17 개교기념식 — 2학년은 합창"이라는 쪽지가 붙어 있다.'];
   Object.assign(b.objects.find(o => o.type === 'desk' && o.x === fourth + 2 && o.y === 11), look('내 자리. 책상 서랍에 구겨진 수학 학습지가 들어 있다.'));
   Object.assign(b.objects.find(o => o.type === 'desk' && o.x === fourth + 5 && o.y === 11), look('상욱이 자리. 책상 위에 "잠긴 교실 7대 미신"이라고 낙서돼 있다.', '…7개나 되나?'));
 
-  // 전산실 (통제구역), 영어교과교실2
-  southRoom(b, '전산실', 16, 22, 12, 9, 'lab', 20);
-  b.obj('chain', 20, 20, 2, 2, look('"전산실 — ※통제구역※ 관계자 외 출입 금지"'));
-  // 음악실
-  southRoom(b, '음악실', 2, 22, 12, 9, 'wood', 10);
-  b.dec('staffboard', 3, 21, 6, 1);
-  b.obj('piano', 2, 23, 3, 2, { ...look('업라이트 피아노. 건반 몇 개가 누렇게 바랬다.'), script: 'myth', myth: 6, prompt: '조사하기' });
-  b.obj('drums', 12, 23, 2, 2);
-  b.obj('xylophone', 6, 28, 2, 1);
-  b.obj('guitar', 13, 29);
-  for (const sx of [5, 7, 9, 11]) b.obj('stool', sx, 26);
-  // 상담실
-  southRoom(b, '상담실', 29, 22, 4, 9, 'carpet', 30);
-  b.obj('sofa', 29, 30, 4, 1, look('푹신한 소파. "편하게 앉아서 이야기해요"라는 쪽지가 붙어 있다.'));
-  b.obj('plant', 32, 22);
-  southRoom(b, '영어교과교실2', 34, 22, 14, 9, 'wood', 38);
-  b.dec('blackboard', 41, 21, 6, 1, look('칠판. "Today\'s expression — Long time no see."'));
-  for (const cx of [36, 39, 42, 45]) for (const cy of [24, 27]) b.obj('desk', cx, cy, 1, 2);
-
-  // 도서실, 시청각실
-  southRoom(b, '도서실', 49, 22, 14, 9, 'carpet', 55);
-  for (const by of [22, 25, 28]) {
-    b.obj('bookshelf', 49, by, 5, 1, by === 22 ? look('"이달의 추천 도서 — 셜록 홈즈의 모험"', '누군가 대출 카드에 "미스터리 추리동아리"라고 낙서해 놓았다.') : {});
-    b.obj('bookshelf', 58, by, 5, 1);
-  }
-  b.obj('table', 55, 29, 2, 2);
-  southRoom(b, '시청각실', 65, 22, 11, 9, 'carpet', 69);
-  b.dec('whiteboard', 66, 21, 3, 1);
-  b.obj('speaker', 65, 22);
-  b.obj('speaker', 75, 22);
-  for (const ty of [25, 28]) b.obj('table', 66, ty, 9, 1);
-
-  // 잠긴 교실 — 지금은 '창고'. 2026년의 2학년 4반 교실 (우리 반 바로 앞, 화장실 옆)
-  b.room('창고', 78, 22, 12, 9, 'wood');
-  b.carve(88, 20, 2, 2, 'door');
-  b.obj('padlock', 88, 20, 2, 2, { script: 'lockedDoor', prompt: '살펴보기' });
-  // 벽과 창틀은 보이게 두고, 내부와 문 안쪽만 어둡게 가린다.
-  b.regions.find(r => r.name === '창고').dark = [[78, 22, 12, 9], [88, 20, 2, 2, 'fade']];
-  b.dec('sideWindow', 90, 25, 1, 2, { side: 'right', script: 'roomWindow', prompt: '창문으로 나가기' });
-  b.dec('blackboard', 80, 21, 6, 1, clue('칠판 구석의 글씨',
+  northClass(b,'2-5',92);
+  northRoom(b,'공동체실',102);
+  b.obj('table',104,8,4,2,look('공동체실 탁자. 운동장 쪽 창문에서 바람이 들어온다.'));
+  b.obj('plant',102,5);
+  b.dec('window',108,2,2,2,{script:'communityWindow',prompt:'운동장 쪽 창문 보기'});
+  b.room('잠긴 교실',112,4,12,10,'wood');
+  b.carve(122,14,2,2,'door');
+  b.obj('padlock',122,14,2,2,{script:'lockedDoor',prompt:'자물쇠 살펴보기'});
+  b.regions.find(r=>r.name==='잠긴 교실').dark=[[112,4,12,10],[122,14,2,2,'fade']];
+  b.dec('window',112,2,2,2,{script:'roomWindow',prompt:'난간을 따라 돌아가기'});
+  b.dec('blackboard', 114, 3, 6, 1, clue('칠판 구석의 글씨',
     '칠판은 거의 다 지워져 있다.',
     '오른쪽 구석에만 유성 매직으로 쓴 글씨가 남아 있다. "미스터리 추리동아리"',
     '아무리 문질러도 안 지워진다. "칠판 글씨가 안 지워진다"는 미신… 이거였나.'));
-  b.dec('calendar', 86, 21, 1, 1, clue('2026년 달력',
+  b.dec('calendar', 120, 3, 1, 1, clue('2026년 달력',
     '벽에 걸린 달력. "2026년 12월"',
     '18일에 빨간 동그라미. 그 옆에 볼펜 글씨. "J 마지막 날"',
     '그 뒤로는 한 장도 넘겨지지 않았다.'));
   Object.assign(b.deco[b.deco.length - 1], { flag: 'sawCalendar', event: { when: 'sawCalendar', done: 'sawDec23', script: 'calendarEgg' } });
-  b.dec('chart', 87, 21, 1, 1, look('벽에 붙은 표. 햇빛에 바래서 글씨가 거의 안 보인다.',
-    '"…기말고사 감독 배정"이라는 제목만 겨우 읽힌다. 3층 문서보관실에 원본이 있을까?'));
-  b.obj('stackdesk', 80, 23, 2, 1);
-  b.obj('stackdesk', 83, 23, 2, 1);
-  b.obj('stackdesk', 87, 27, 2, 1);
-  b.obj('desk', 85, 25, 1, 2, clue('책상의 J & J',
+  b.dec('chart', 121, 3, 1, 1, look('벽에 붙은 표. 햇빛에 바래서 글씨가 거의 안 보인다.',
+    '"…기말고사 감독 배정"이라는 제목만 겨우 읽힌다. 4층 제3연구실에 원본이 있을까?'));
+  b.obj('stackdesk', 114, 5, 2, 1);
+  b.obj('stackdesk', 117, 5, 2, 1);
+  b.obj('stackdesk', 121, 9, 2, 1);
+  b.obj('desk', 119, 7, 1, 2, clue('책상의 J & J',
     '먼지 쌓인 책상. 상판에 칼로 새긴 글자가 있다.',
     '"J & J — 추리동아리 영원히"',
     'J랑 J… 누구 이니셜이지?'));
-  b.obj('desk', 82, 26, 1, 2);
-  b.obj('desk', 80, 27, 1, 2);
-  b.obj('boxes', 86, 23);
-  b.obj('boxes', 86, 24);
-  b.obj('boxes', 78, 30);
-  b.obj('oldlocker', 81, 30, 6, 1, { script: 'album', prompt: '사물함 열기' });
-  b.obj('boxes', 89, 30);
+  b.obj('desk', 116, 8, 1, 2);
+  b.obj('desk', 114, 9, 1, 2);
+  b.obj('boxes', 120, 5);
+  b.obj('boxes', 120, 6);
+  b.obj('boxes', 112, 12);
+  b.obj('oldlocker', 115, 12, 6, 1, { script: 'album', prompt: '사물함 열기' });
 
-  // 화장실 — 왼쪽 벽 창문이 맞붙은 창고 창문과 마주 본다
-  southRoom(b, '화장실', 92, 22, 8, 9, 'lab', 94);
-  b.dec('sideWindow', 91, 25, 1, 2, { side: 'left', script: 'toiletWindow', prompt: '창문 살펴보기' });
-  b.obj('stall', 92, 22, 2, 2);
-  b.obj('stall', 98, 25, 2, 2);
-  b.obj('sink', 97, 28, 2, 1);
-
-  // 동아리실 (모둠실 앞)
-  southRoom(b, '동아리실', 102, 22, 8, 9, 'wood', 104);
-  b.obj('table', 103, 25, 4, 2, look('동아리 탁자. 로봇부 부품과 밴드부 악보가 뒤섞여 있다.', '낡은 배정표. 2026년 미스터리 추리동아리 활동 장소는 2학년 4반 교실이다.'));
-  b.obj('boxes', 108, 22);
-  b.obj('boxes', 108, 30);
-
+  northRoom(b,'프레스트 하모니',136,6,'carpet');
+  b.obj('sofa',137,8,4,1);
+  northRoom(b,'여드림홀',144,10);
+  b.obj('stage',145,5,8,2);
+  southRoom(b,'전산실',32,22,8,8,'lab',35);
+  b.obj('cabinet',32,22,2,1,look('전산실 장비 대장.'));
+  b.obj('table',34,25,4,2);
+  southRoom(b,'영어교과교실',42,22,18,8,'wood',50);
+  b.dec('blackboard',43,21,6,1);
+  for (const x of [44,47,54,57]) for(const y of [24,27]) b.obj('desk',x,y,1,2);
   return finishFloor(b);
 }
 
-// ── 3층 ───────────────────────────────────────
-
-function build3F() {
-  const b = createFloor(3, 114, 34);
-  hallway(b);
-  stairs(b, { roof: true, down: true });
-
-  schoolRooms(b);
-  northRoom(b, '미술실', 42, 8, 'wood');
-  b.obj('easel', 43, 6, 2, 1, look('이젤 위에 그리다 만 정물화. 사과가 하나 빠져 있다.'));
-  b.obj('table', 44, 9, 4, 2, look('탁자 위에 밀가루가 묻은 계량컵이 놓여 있다.'));
-  northRoom(b, '제3연구실', 52);
-  for (const [tx, ty] of [[53, 6], [57, 6], [53, 10], [57, 10]]) b.obj('tdesk', tx, ty, 2, 2);
-  northRoom(b, '무한상상교실', 72, 8, 'carpet');
-  b.obj('table', 73, 7, 3, 2, look('3D 프린터와 로봇 부품이 흩어져 있다.'));
-  b.obj('table', 76, 10, 3, 2, look('조립하다 만 로봇. 바퀴가 하나 모자란다.'));
-  b.dec('clock', 52, 15);
-  // 계단 옆 층 안내판 (3층 단서를 찾아가기 쉽게, 정답은 말하지 않는다)
-  b.dec('bulletin', 70, 15, 2, 1, look('3층 안내판.', '옥상 야외교실은 3층 왼쪽 복도에서 출입하세요.', '"← 미술실 · 제3연구실 · 체력단련실 · 옥상 야외교실 · 가사실"', '"→ 무한상상교실 · 자습실 · 문서보관실 · 화장실 · 학생 휴게실"'));
-
-  // 가사실
-  southRoom(b, '가사실', 2, 22, 10, 9, 'lab', 6);
-  b.obj('counter', 2, 22, 4, 1, look('조리대. "가정 실습 — 다음 주: 김치볶음밥"'));
-  b.obj('fridge', 9, 22, 2, 1);
-  b.obj('dining', 4, 26, 3, 2);
-  b.obj('dining', 8, 26, 3, 2);
-  // 체력단련실, 자습실, 문서보관실
-  southRoom(b, '체력단련실', 40, 22, 14, 9, 'gym', 46);
-  b.obj('gymmat', 41, 24, 2, 1);
-  b.obj('gymmat', 41, 26, 2, 1);
-  b.obj('vault', 46, 26, 2, 1);
-  b.obj('ballcart', 52, 23);
-  southRoom(b, '자습실', 56, 22, 16, 9, 'carpet', 62);
-  for (const tx of [57, 60, 63, 66, 69]) {
-    b.obj('studydesk', tx, 24, 2, 2);
-    b.obj('studydesk', tx, 27, 2, 2);
-  }
-  southRoom(b, '문서보관실', 74, 22, 16, 9, 'carpet', 80);
-  for (const by of [22, 25, 28]) b.obj('bookshelf', 74, by, 6, 1, by === 22 ? { ...look('졸업앨범과 학급 앨범이 연도별로 꽂혀 있다.', '…2026년 2학년 4반의 학급 앨범만 없다. 창고에 있었으니까.'), script: 'gradAlbumEgg', prompt: '조사하기' } : {});
-  b.obj('cabinet', 84, 22, 2, 1, clue('기말고사 감독표',
+function build4F() {
+  const b=school(4);
+  northRoom(b,'미술실',52);
+  b.obj('easel',54,6,2,1,look('그리다 만 정물화. 사과가 하나 빠져 있다.'));
+  northRoom(b,'제3연구실',72);
+  b.obj('cabinet', 77, 4, 2, 1, clue('기말고사 감독표',
     '철제 서류함. 서랍마다 연도 라벨이 붙어 있다. "2026학년도 — 시험 관련"',
     '맨 위에 표 한 장. "2026학년도 2학기 기말고사 감독 배정 — 2학년 4반"',
     '12월 14일부터 17일까지. 감독 칸 대부분에 같은 이름이 적혀 있다. "담임 권도윤"',
     '첨부된 15일 3교시 감독 일지. 권도윤 서명, 응시 36명, 결시·중도 퇴실 없음.',
     '…권도윤? 어디서 들어 본 이름인데.'));
-  b.obj('boxes', 88, 29);
-  // 학생 휴게실 (모둠실 앞)
-  southRoom(b, '학생 휴게실', 102, 22, 8, 9, 'carpet', 104);
-  b.obj('sofa', 103, 27, 4, 1);
-  b.obj('fountain', 108, 22);
-  b.obj('plant', 102, 22);
-  b.obj('shelf', 106, 24, 3, 1, clue('2026년 학교신문',
+
+  b.obj('tdesk',74,8,2,2);
+  northRoom(b,'무한상상실',82);
+  b.obj('table',83,8,4,2,look('3D 프린터와 로봇 부품이 흩어져 있다.'));
+  northClass(b,'3-5',92);
+  northClass(b,'3-6',102);
+  northRoom(b,'복지실',112,12,'carpet');
+  b.obj('sofa',114,9,4,1);
+  b.obj('shelf', 119, 5, 3, 1, clue('2026년 학교신문',
     '잡지꽂이 맨 아래에 누렇게 바랜 학교신문 묶음. "동산신문 2026년 12월호"',
     '방송부 소식. "12월 16일 점심 방송에서는 전학을 앞둔 2학년 4반 J 학생의 사연이 소개되었다."',
     '그 아래 작은 기사. "미스터리 추리동아리, 기말고사 뒤 활동 중단"',
     '…시험이 끝나자마자 동아리도, J도 사라졌다.'));
 
-  // 3층 옥상 (야외교실)
-  b.room('3층 옥상 (야외교실)', 14, 22, 24, 9, 'path');
-  b.carve(24, 20, 4, 2, 'path');
+  southRoom(b,'사색의 공간',14,22,46,9,'wood',24);
+  b.carve(47,20,2,2,'door');
   for (const bx of [17, 23, 29]) {
-    b.obj('bench', bx, 25, 2, 1, bx === 23 ? { ...look('옥상 벤치. 누가 등받이에 정(正) 자를 잔뜩 그어 놓았다.'), script: 'myth', myth: 7, prompt: '조사하기' } : {});
+    b.obj('bench', bx, 25, 2, 1, bx === 23 ? { ...look('창가 벤치. 누가 등받이에 정(正) 자를 잔뜩 그어 놓았다.'), script: 'myth', myth: 7, prompt: '조사하기' } : {});
     b.obj('bench', bx, 28, 2, 1);
   }
   b.dec('poster', 29, 21, 2, 1, clue('옥상 벽의 낙서',
-    '옥상 출입구 옆 벽. 덧칠한 페인트 밑으로 오래된 낙서가 비쳐 보인다.',
+    '옛 옥상 출입구 옆 벽. 덧칠한 페인트 밑으로 오래된 낙서가 비쳐 보인다.',
     '"너도 전학 가고 싶냐?" 날카로운 걸로 꾹꾹 눌러 긁은 글씨.',
     '그 아래, 훨씬 작고 떨리는 글씨. "미안하다. 아무것도 못 봤다고 했다. — J"',
     '…J. 누구의 이니셜일까.'));
@@ -450,12 +396,8 @@ function build3F() {
   b.obj('plant', 37, 22);
   b.obj('plant', 14, 30);
   b.obj('plant', 37, 30);
+  for (const by of [22, 25, 28]) b.obj('bookshelf', 52, by, 6, 1, by === 22 ? { ...look('졸업앨범과 학급 앨범이 연도별로 꽂혀 있다.', '…2026년 2학년 4반의 학급 앨범만 없다. 창고에 있었으니까.'), script: 'gradAlbumEgg', prompt: '조사하기' } : {});
 
-  // 화장실
-  southRoom(b, '화장실', 92, 22, 8, 9, 'lab', 94);
-  b.obj('stall', 92, 22, 2, 2);
-  b.obj('stall', 92, 25, 2, 2);
-  b.obj('sink', 97, 28, 2, 1);
 
   return finishFloor(b);
 }
@@ -663,7 +605,7 @@ function buildPast2F() {
 }
 
 function buildWorld() {
-  return { home: buildHome(), bus: buildBus(), 1: build1F(), 2: build2F(), 3: build3F(), p2: buildPast2F() };
+  return { home: buildHome(), bus: buildBus(), 1: build1F(), 2: build2F(), 3: build3F(), 4: build4F(), p2: buildPast2F() };
 }
 
 // 바닥·벽·장식을 한 장의 큰 캔버스에 미리 그려둔다

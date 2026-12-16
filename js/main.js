@@ -12,7 +12,7 @@ const FRAME_TIME = 0.13;            // 걷기 애니메이션 한 프레임
 const HITBOX = { w: 10, h: 6 };     // 발밑 충돌 영역
 const FADE_SPEED = 6;               // 화면 전환 (1/초)
 const EXAMINE_RANGE = 28;           // 이 거리(px) 안에 들어오면 조사 가능
-const SCHOOL_FLOORS = [1, 2, 3];    // 엘리베이터로 갈 수 있는 층
+const SCHOOL_FLOORS = [1, 2, 3, 4];    // 엘리베이터로 갈 수 있는 층
 
 const stage = document.getElementById('stage');
 const canvas = document.getElementById('screen');
@@ -45,7 +45,7 @@ for (const [n, map] of Object.entries(buildWorld())) {
 
 // 단서 목록 (이야기 순서대로). 장소는 사물 바로 아래 칸이 속한 방 이름
 const CLUES = [];
-for (const key of ['home', 1, 2, 3]) {
+for (const key of ['home', ...SCHOOL_FLOORS]) {
   const f = FLOORS[key];
   for (const s of f.spots) {
     const r = s.ref;
@@ -56,6 +56,46 @@ for (const key of ['home', 1, 2, 3]) {
   }
 }
 // 회상 속에선 다른 사람(예: 2026년의 누군가)이 된다 — who: PEOPLE 이름, null 이면 지후
+let railScene=null;
+function drawRail({t,back}) {
+  const offset=(VIEW_W-320)/2;
+  const box=(x,y,w,h,c)=>rect(g,x+offset,y,w,h,c);
+  box(-offset,0,VIEW_W,VIEW_H,'#603e46');
+  for(let y=0;y<160;y+=9) for(let x=-offset-(y%2)*12;x<VIEW_W-offset;x+=24)
+    box(x,y,23,8,'#955e55');
+  for(const x of [52,268]) {
+    box(x-37,39,74,77,'#483541');
+    box(x-34,42,68,71,'#ffe2ae');
+    box(x-30,46,60,65,x===52?'#b58163':'#312d40');
+    box(x-40,111,80,6,'#d2b69a');
+    MapText.label(x===52?'공동체실':'잠긴 교실',x+offset,24,75,16,'#fff1cf','#201d2a');
+  }
+  box(-offset,157,VIEW_W,83,'#784e43');
+  box(-offset,163,VIEW_W,77,'#c58155');
+  for(const y of [176,188,200]) box(-offset,y,VIEW_W,2,'#fbdc9a');
+  box(-offset,213,VIEW_W,27,'#778055');
+  MapText.label('운동장',160+offset,224,64,15,'#fff4cc','#403733');
+  for(let x=10-offset;x<VIEW_W-offset;x+=30) box(x,97,4,55,'#343344');
+  box(-offset,147,VIEW_W,7,'#383549');
+  const dir=back?'left':'right';
+  for(const [frames,delay] of [[friendFrames,.16],[playerFrames,0]]) {
+    const u=Math.max(0,Math.min(1,(t-delay)/.84));
+    if(u===0 || u===1) continue;
+    const x=Math.round(52+216*(back?1-u:u));
+    const y=Math.round(134-25*Math.pow(Math.abs(2*u-1),8));
+    g.drawImage(frames[dir][1+Math.floor(u*10)%2],x+offset-16,y-44,32,48);
+    box(x-12,94,24,6,'#292943');
+  }
+  box(-offset,95,VIEW_W,6,'#343344');
+  box(-offset,95,VIEW_W,2,'#c8c5ae');
+  for(const delay of [.16,0]) {
+    const u=(t-delay)/.84;
+    if(u<=0 || u>=1) continue;
+    const x=Math.round(52+216*(back?1-u:u));
+    for(const dx of [-12,7]) box(x+dx,94,6,6,'#fcd2ad');
+  }
+}
+
 let playerFrames = makePlayerFrames();
 function setPlayerLook(who) {
   playerFrames = who ? makePersonFrames(PEOPLE[who].pal, PEOPLE[who]) : makePlayerFrames();
@@ -371,7 +411,7 @@ const KEYWORDS = [
   '앨범 내 얼굴 뒤', '얼굴 파인 사진', '파인 사진', '학급 앨범', '졸업앨범', '명렬표',
   '쪽지', '감독표', '방명록', '생활기록부', '활동 보고서', '사연', '감사패', '익명 게시판',
   '정재민', '허진', '권도윤', '허승원', '운영위원장',
-  '잠긴 교실', '자료실', '방송실', '행정실', '열쇠함', '교무실', '체육관', '화장실 창문', '창고 창문',
+  '잠긴 교실', '자료실', '방송실', '행정실', '열쇠함', '교무실', '체육관', '공동체실 창문', '창고 창문',
   '12월 15일', '12월 16일', '12월 18일', '10시 55분', '기념식',
 ].sort((a, b) => b.length - a.length);
 const KEYWORD_RE = new RegExp(KEYWORDS.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
@@ -505,7 +545,7 @@ function updateDialog(dt) {
 function useElevator() {
   const here = floor.map.n;
   const ghost = (flags.elevatorUses || 0) % 7 === 6 && !flags.ghostTried;
-  const options = [...SCHOOL_FLOORS.map(n => `${n}층`), ...(ghost ? ['4층'] : []), '취소'];
+  const options = [...SCHOOL_FLOORS.map(n => `${n}층`), ...(ghost ? ['5층'] : []), '취소'];
   openDialog([ghost ? '엘리베이터다. …버튼이 하나 더 있다?' : '엘리베이터다. 몇 층으로 갈까?'], {
     options,
     index: SCHOOL_FLOORS.indexOf(here),
@@ -943,21 +983,25 @@ function draw() {
   MapText.begin();
   if (SCHOOL_FLOORS.includes(floor.map.n) && !FullMap.isOpen && !Experiment.isOpen && !cutscene && !fade.alpha) {
     const n = floor.map.n;
-    function sign(x, label) {
-      const sx = x * TILE - camX, sy = 11 * TILE - camY;
+    function sign(x, label, y=11) {
+      const sx = x * TILE - camX, sy = y * TILE - camY;
       if (sx < -21 || sx > VIEW_W+21 || sy < -14 || sy > VIEW_H) return;
       MapText.label(label, sx, sy+7, 42, 14, '#ffe393', '#15253b');
     }
-    sign(64, n < 3 ? '▲ ' + (n+1) + '층' : '상층 잠김');
+    for (const x of SIDE_STAIRS) {
+      if(n<4) sign(x+2,'▲ '+(n+1)+'층',22);
+      if(n>1) sign(x+6,'▼ '+(n-1)+'층',22);
+    }
+    sign(64, n < 4 ? '▲ ' + (n+1) + '층' : '상층 잠김');
     if (n > 1) sign(68, '▼ ' + (n-1) + '층');
   }
 
   if (floor.map.n === 1 && flags.leftRoom && !flags.ch2 && !flags.mondayEvening) {
     for (let i=0; i<8; i++) rect(g,60*TILE-camX-8+i,46*TILE-camY+i,16-2*i,1,'#ffe4a1');
   }
-  if (floor.map.n === 2 && flags.foundAlbum && !flags.ending) {
+  if (floor.map.n === 3 && flags.foundAlbum && !flags.ending) {
     for (let i = 0; i < 6; i++) {
-      const x = Math.round((84 + i * .47) * TILE) - camX, y = 29 * TILE - camY + i % 2 * 4;
+      const x = Math.round((118 + i * .47) * TILE) - camX, y = 11 * TILE - camY + i % 2 * 4;
       rect(g,x,y,4,2,'#513423'); rect(g,x+5,y,2,2,'#513423');
       if (flags.inRoom2) rect(g,x+1,y-3,5,2,'#39271e');
     }
@@ -982,14 +1026,14 @@ function draw() {
     rect(g, X-5, Y-3, 10, 3, '#566273');
     rect(g, X-5, Y-3, 10, 1, '#94a1ab');
   }
-  if (flags.clubRoom && floor.map.n === 2) {
-    for (const x of [79,82,85,88]) for (const y of [23,25,29]) {
+  if (flags.clubRoom && floor.map.n === 3) {
+    for (const x of [113,116,119,122]) for (const y of [5,7,11]) {
       const desk = floor.props.find(p=>p.type==='desk');
       if (desk) g.drawImage(desk.canvas,x*TILE-camX,y*TILE-camY-desk.up);
     }
   }
   for (const p of floor.props) {
-    if (flags.clubRoom && p.x>=78 && p.x<90 && p.y>=22 && p.y<=30) continue;
+    if (flags.clubRoom && p.x>=112 && p.x<124 && p.y>=4 && p.y<=13) continue;
     if (exam && p.type === 'desk' && p.y >= 23) continue;
     const sx = p.x * TILE - camX, sy = p.y * TILE - p.up - camY;
     if (sx > VIEW_W || sy > VIEW_H || sx + p.canvas.width < 0 || sy + p.canvas.height < 0) continue;
@@ -1085,6 +1129,7 @@ function draw() {
   if (Experiment.isOpen) Experiment.draw(g, time);
   else if (FullMap.isOpen) FullMap.draw(g, floor, player, time);
   else if (minimapOn && !cutscene && !dialog.pages && !Notebook.isOpen && !Menu.isOpen && !DevMenu.isOpen && !fade.alpha) drawMinimap(g, floor, player, time);
+  if (railScene) drawRail(railScene);
   MapText.end();
 
   if (fade.alpha > 0) {

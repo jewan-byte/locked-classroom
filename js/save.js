@@ -12,24 +12,13 @@ function restoreLastClue(record) {
 }
 
 // 지도 판 번호. 방 배치가 바뀌면 올린다 (2: 2026-12-14 지후네 반 6반 → 4반, 위쪽 줄 방 용도 변경)
-const MAP_VERSION = 2;
-
-// 예전 지도에서 한 저장: 위쪽 줄에서 용도가 바뀐 칸(옛 n-4 · n-5 · n-7반 → 독서실 · 쉼터 · 모둠실)에
-// 서 있었다면, 그 방 문 앞 복도로 옮긴다. 이야기 플래그와 단서는 그대로 둔다.
-const CHANGED_SLOTS = [3, 8, 10];
-// 새 배치가 올라간 시각 (db6f077, 2026-12-14 12:06). 이 뒤에 판 번호 없이 한 저장은 이미 새 지도라서 옮기지 않는다
-const NEW_LAYOUT_AT = 1797217561 * 1000;
+const MAP_VERSION = 3;
 function relocateFromOldMap(s) {
-  if ((s.mapV || 1) >= MAP_VERSION || ![1, 2, 3].includes(s.floor)) return false;
-  if (!s.mapV && s.savedAt >= NEW_LAYOUT_AT) return false;
-  const tx = Math.floor(s.x / TILE), ty = Math.floor((s.y - 1) / TILE);
-  if (ty >= 16) return false;                       // 복도·아래쪽 방은 그대로
-  const slot = CHANGED_SLOTS.find(i => tx >= SLOT(i) && tx < SLOT(i) + 8);
-  if (slot === undefined) return false;
-  player.x = (SLOT(slot) + 4) * TILE;
-  player.y = 17.6 * TILE;
-  player.dir = 'down';
-  updateRegion();
+  if (s.mapV >= MAP_VERSION || ![1,2,3].includes(s.floor)) return false;
+  if ((flags.inRoom && !flags.leftRoom) || (flags.inRoom2 && !flags.leftRoom2)) setFloor(3,ROOM_LAND);
+  else if (flags.fridayCheckpoint) setFloor(3,CLASS_SEAT);
+  else if (flags.gyogamSeen && !flags.gyogamWon) setFloor(2,{x:76.5,y:17.5,dir:'up'});
+  else setFloor(s.floor===1?1:s.floor+1,{x:61,y:18.5,dir:'up'});
   return true;
 }
 
@@ -192,8 +181,8 @@ const Save = (() => {
           (i && !pathClear(trail[i-1], pt))))) placeCompanionBehind();
     // 화요일 점심: 교실에 남아 있던 학생들
     if (flags.ch2 && !flags.tueEvening) {
-      addActor('student1', 92.8, 8.6, 'up', 2);
-      addActor('student2', 98.6, 10.6, 'up', 2);
+      addActor('student1', 42.8, 8.6, 'up', 3);
+      addActor('student2', 48.6, 10.6, 'up', 3);
     }
     // 수요일 점심: 방송실에서 기다리는 가은
     if (flags.toBroadcast && !flags.heardTape) addActor('eunbi', 71.5, 39.8, 'down', 1);
@@ -202,7 +191,7 @@ const Save = (() => {
       setPlayerLook(MEMORY_LOOK[flags.memory]);
       addMemoryActors();
     } else if (flags.suahClass && !flags.thuEvening) {
-      addActor('suah', 56, 8.8, 'down', 1);
+      addActor('suah', 76, 8.8, 'down', 2);
     }
     last = moved ? '' : slot() + JSON.stringify({ ...snapshot(), savedAt: 0 });
   }

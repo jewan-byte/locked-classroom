@@ -138,7 +138,7 @@ const FullMap = (() => {
   const tabs = el.querySelector('.fm-floors');
   function move(dir) {
     if (!layout || !SCHOOL_FLOORS.includes(viewed.map.n)) return;
-    open(FLOORS[(viewed.map.n + dir + 2) % 3 + 1]);
+    open(FLOORS[(viewed.map.n + dir + 3) % 4 + 1]);
   }
   tabs.addEventListener('click', e => {
     const n = Number(e.target.dataset.floor);
@@ -165,6 +165,12 @@ const FullMap = (() => {
     el.classList.add('open');
     const occupied = [];
     const splits = {
+      '교사 휴게실(여)':['교사휴게실','(여)'], '교사 휴게실(남)':['교사휴게실','(남)'],
+      '교직원 휴게실(여)':['교직원','휴게실(여)'], '교직원 휴게실(남)':['교직원','휴게실(남)'],
+      '학부모자치실':['학부모','자치실'], '수학교과교실':['수학교과','교실'],
+      '창의인재교실':['창의인재','교실'], '무한상상실':['무한','상상실'],
+      '제1연구실(교무실)':['제1연구실','(교무실)'], '진로진학상담실':['진로진학','상담실'],
+      '프레스트 하모니':['프레스트','하모니'], '프레스트 라운지':['프레스트','라운지'],
       '여교사 휴게실':['여교사','휴게실'], 'Wee 클래스':['Wee','클래스'],
       '학습자료실':['학습','자료실'], '여직원 화장실':['여직원','화장실'],
       '남직원 화장실':['남직원','화장실'], '무한상상교실':['무한상상','교실'],
@@ -180,7 +186,7 @@ const FullMap = (() => {
       const lines = splits[r.name] || [r.name];
       const x = layout.x0 + (r.x + r.w / 2) * layout.s;
       const cy = layout.y0 + (r.y + r.h / 2) * layout.s;
-      const size = Math.min(5.6, layout.s * 2.1);
+      const size = Math.min(5.6, layout.s * 2.1, (r.w+1.6)*layout.s/Math.max(...lines.map(l=>l.length)));
       const w = Math.max(...lines.map(l=>l.length)) * size + 1;
       const h = lines.length * size * 1.1;
       // 좁은 이웃 방은 같은 행 안에서 위아래로 엇갈려 놓는다.

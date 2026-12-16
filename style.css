@@ -840,7 +840,7 @@ body {
   color: #fff;
   font: bold calc(var(--s)*8px) system-ui;
   border: 1px solid #959ca5;
-  width: calc(var(--s)*24px);
+  width: calc(var(--s)*21px);
   height: calc(var(--s)*18px);
   cursor: pointer;
 }

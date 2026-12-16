@@ -261,3 +261,17 @@ function clueImage(name) {
   }
   return clueImageCache[name];
 }
+
+CLUE_ART['운영위원회 회보'] = CLUE_ART['2026년 학교신문'];
+for (const [name,color] of [['인쇄 작업 대장','#7a4a3a'],['또래 상담 문집','#4a7167'],['옛 교실 배치도','#456384'],['추리소설 대출 카드','#795875']]) {
+  CLUE_ART[name] = g => {
+    rect(g,0,0,CLUE_W,CLUE_H,'#302c36');
+    rect(g,5,2,30,26,color);
+    rect(g,9,4,24,22,'#e6dcc2');
+    rect(g,11,6,14,2,color);
+    const plan=name==='옛 교실 배치도';
+    for(let y=10;y<25;y+=plan?6:4) rect(g,11,y,20,1,color);
+    if(plan || name!=='또래 상담 문집') for(let x=11;x<32;x+=plan?5:10) rect(g,x,10,1,13,color);
+    rect(g,27,11,4,3,'#ba4943');
+  };
+}
