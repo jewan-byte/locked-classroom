@@ -69,6 +69,7 @@ const HIDE = new Set((Q.get('hide') || '').split(',').filter(Boolean));
 const GAME = Q.get('bg') === 'game';
 for (const [k, sel] of [['date', '.date'], ['qr', '.qr'], ['hook', '.hook'], ['names', '.name']])
   if (HIDE.has(k)) document.querySelectorAll(sel).forEach(e => (e.style.display = 'none'));
+if (GAME) document.querySelectorAll('.name').forEach(e => { e.style.color = '#2a2430'; e.style.textShadow = 'none'; e.querySelector('small').style.color = '#4a4048'; });
 const c = document.getElementById('c');
 const g = c.getContext('2d');
 g.imageSmoothingEnabled = false;
@@ -126,49 +127,32 @@ for (let x = SX; x < SX + SW; x += P * 12) R(x, SB - 62, P, 62, '#5a3a22');
 
 // 게임 속 체육관: 게임 지도에서 떼어 온 그림(위에서 본 시점)을 정수 3배로 키워 깐다
 // 게임 속 체육관을 옆에서 본 모습으로: 게임과 같은 색(크림 벽 + 초록 징두리, 밝은 마루,
-// 회색 무대와 계단, 남색 줄 현수막, 점수판, 농구 골대, 트로피장). 두 사람은 무대 위에 선다
-let STAGE_TOP = 0;
+// 회색 무대, 남색 줄 현수막, 점수판, 트로피장). 무대는 사람 키 절반쯤 높이로 올리고,
+// 사람은 벽·창에 맞는 크기로 줄여 무대 위에 세운다.
+let STAGE_TOP = 0, STAGE_FACE = 0;
 if (GAME) {
   const Q = 6;                                   // 게임 그림 1픽셀 = 포스터 6px
-  const G_WALL = 440, G_FLOOR = 1150;
-  // 벽: 크림색 윗벽, 아래 초록 징두리판
+  const G_WALL = 440, G_FLOOR = 1230;
   R(0, G_WALL, W, G_FLOOR - G_WALL, '#e2d7bc');
-  for (let x = 0; x < W; x += Q * 16) R(x, G_WALL, Q, G_FLOOR - G_WALL, '#d6cbae');
-  R(0, G_FLOOR - Q * 16, W, Q, '#36503f');
-  R(0, G_FLOOR - Q * 15, W, Q * 14, '#557868');
-  R(0, G_FLOOR - Q * 15, W, Q, '#6a8e7d');
-  R(0, G_FLOOR - Q, W, Q, '#2b3a32');
-  // 높은 창 (하늘색)
-  for (const wx of [60, 1060]) {
-    R(wx, G_WALL + 40, Q * 20, Q * 30, '#5c6977');
-    R(wx + Q, G_WALL + 40 + Q, Q * 18, Q * 28, '#9fd0e6');
-    R(wx + Q, G_WALL + 40 + Q, Q * 18, Q * 2, '#c9e8f5');
-    for (let i = 0; i < 6; i++) R(wx + Q * (3 + i), G_WALL + 40 + Q * (24 - i), Q * 2, Q, '#e4f6fd');
-    R(wx + Q * 10, G_WALL + 40 + Q, Q, Q * 28, '#5c6977');
-    R(wx, G_WALL + 40 + Q * 30, Q * 20, Q * 2, '#cfc6ae');
+  for (let x = 0; x < W; x += Q * 16) R(x, G_WALL, Q, G_FLOOR - G_WALL, '#d8cdb1');
+  // 높은 창 (하늘색) 다섯 개
+  for (let k = 0; k < 5; k++) {
+    const wx = 70 + k * 230, wy = G_WALL + 30;
+    R(wx, wy, Q * 20, Q * 22, '#5c6977');
+    R(wx + Q, wy + Q, Q * 18, Q * 20, '#9fd0e6');
+    R(wx + Q, wy + Q, Q * 18, Q * 2, '#c9e8f5');
+    for (let i = 0; i < 5; i++) R(wx + Q * (3 + i), wy + Q * (17 - i), Q * 2, Q, '#e4f6fd');
+    R(wx + Q * 10, wy + Q, Q, Q * 20, '#5c6977');
+    R(wx, wy + Q * 22, Q * 20, Q * 2, '#cfc6ae');
   }
-  // 점수판 (왼쪽 창 옆, 인물 머리보다 위)
-  const SBX = 230, SBY = G_WALL + 46;
-  R(SBX, SBY, Q * 28, Q * 16, '#1a1a1e');
-  R(SBX, SBY, Q * 28, Q, '#3a3a40');
-  R(SBX + Q * 3, SBY + Q * 4, Q * 7, Q * 9, '#3a0d0d');
-  R(SBX + Q * 18, SBY + Q * 4, Q * 7, Q * 9, '#3a0d0d');
-  R(SBX + Q * 5, SBY + Q * 6, Q * 3, Q * 5, '#e84a3a');
-  R(SBX + Q * 20, SBY + Q * 6, Q * 3, Q * 5, '#e84a3a');
-  R(SBX + Q * 13, SBY + Q * 7, Q * 2, Q * 3, '#f0c040');
-  // 농구 골대 (벽 가운데 높이)
-  const HX = W / 2;
-  R(HX - Q * 14, G_WALL - 10, Q * 28, Q * 15, '#f4f4f4');
-  R(HX - Q * 5, G_WALL - 10 + Q * 5, Q * 10, Q * 7, '#f4f4f4');
-  R(HX - Q * 5, G_WALL - 10 + Q * 5, Q * 10, Q, '#d9483a');
-  R(HX - Q * 5, G_WALL - 10 + Q * 11, Q * 10, Q, '#d9483a');
-  R(HX - Q * 5, G_WALL - 10 + Q * 5, Q, Q * 7, '#d9483a');
-  R(HX + Q * 4, G_WALL - 10 + Q * 5, Q, Q * 7, '#d9483a');
-  R(HX - Q * 6, G_WALL - 10 + Q * 15, Q * 12, Q * 2, '#f07a20');
-  for (let i = 0; i < 4; i++) R(HX - Q * 5 + i * Q * 3, G_WALL - 10 + Q * 17, Q, Q * 4, '#e0e0e0');
-  // 현수막 (게임과 같은 흰 바탕 + 남색 줄)
+  // 무대 뒷벽: 남색 휘장 (현수막과 사람이 또렷하게 보이도록)
+  const SX = 190, SW = W - 380;
+  R(SX, G_WALL + 200, SW, 640, '#2a3456');
+  for (let x = SX; x < SX + SW; x += Q * 6) R(x, G_WALL + 200, Q * 2, 640, '#232c4a');
+  R(SX - Q * 2, G_WALL + 196, SW + Q * 4, Q * 3, '#6b4528');
+  // 현수막
   if (!HIDE.has('banner')) {
-    const BX = 300, BW = W - 600, BY = G_WALL + 140;
+    const BX = SX + 70, BW = SW - 140, BY = G_WALL + 236;
     R(BX, BY, BW, 84, '#f4f4f0');
     R(BX, BY, BW, Q * 2, '#2a3a7a');
     R(BX, BY + 84 - Q * 2, BW, Q * 2, '#2a3a7a');
@@ -178,46 +162,56 @@ if (GAME) {
     g.textBaseline = 'middle';
     g.fillText('대전동산중학교 개교 82주년 기념식', W / 2, BY + 43);
   }
-  // 트로피장 (오른쪽 벽 앞)
-  const TX = 1010, TY = G_FLOOR - 230;
-  R(TX, TY, Q * 30, Q * 36, '#6b4528');
-  R(TX + Q * 2, TY + Q * 2, Q * 26, Q * 20, '#a8c8d4');
-  R(TX + Q * 2, TY + Q * 12, Q * 26, Q, '#6b4528');
-  for (let k = 0; k < 3; k++) {
-    R(TX + Q * (5 + k * 8), TY + Q * 4, Q * 4, Q * 4, '#e0b840');
-    R(TX + Q * (6 + k * 8), TY + Q * 8, Q * 2, Q * 3, '#c09a30');
-    R(TX + Q * (5 + k * 8), TY + Q * 14, Q * 5, Q * 6, '#f0e8d8');
-    R(TX + Q * (6 + k * 8), TY + Q * 15, Q * 3, Q * 4, '#8a7a60');
+  // 점수판 (왼쪽 벽, 무대 옆)
+  const SBX = 22, SBY = G_WALL + 250;
+  R(SBX, SBY, Q * 24, Q * 14, '#1a1a1e');
+  R(SBX, SBY, Q * 24, Q, '#3a3a40');
+  R(SBX + Q * 2, SBY + Q * 3, Q * 7, Q * 9, '#3a0d0d');
+  R(SBX + Q * 15, SBY + Q * 3, Q * 7, Q * 9, '#3a0d0d');
+  R(SBX + Q * 4, SBY + Q * 5, Q * 3, Q * 5, '#e84a3a');
+  R(SBX + Q * 17, SBY + Q * 5, Q * 3, Q * 5, '#e84a3a');
+  R(SBX + Q * 11, SBY + Q * 6, Q * 2, Q * 3, '#f0c040');
+  // 트로피장 (오른쪽 벽 앞 바닥)
+  const TX = W - 175, TY = G_FLOOR - 300;
+  R(TX, TY, Q * 26, Q * 50, '#6b4528');
+  R(TX + Q * 2, TY + Q * 2, Q * 22, Q * 30, '#a8c8d4');
+  R(TX + Q * 2, TY + Q * 16, Q * 22, Q, '#6b4528');
+  for (let k = 0; k < 2; k++) {
+    R(TX + Q * (5 + k * 10), TY + Q * 5, Q * 4, Q * 5, '#e0b840');
+    R(TX + Q * (6 + k * 10), TY + Q * 10, Q * 2, Q * 4, '#c09a30');
+    R(TX + Q * (4 + k * 10), TY + Q * 21, Q * 6, Q * 8, '#f0e8d8');
+    R(TX + Q * (5 + k * 10), TY + Q * 22, Q * 4, Q * 6, '#8a7a60');
   }
-  R(TX + Q * 2, TY + Q * 24, Q * 26, Q * 10, '#7d5636');
-  // 바닥: 게임의 밝은 체육관 마루 (원근)
+  R(TX + Q * 2, TY + Q * 34, Q * 22, Q * 14, '#7d5636');
+  // 징두리판 (벽 아래 초록 띠)
+  R(0, G_FLOOR - Q * 16, W, Q, '#36503f');
+  R(0, G_FLOOR - Q * 15, W, Q * 14, '#557868');
+  R(0, G_FLOOR - Q * 15, W, Q, '#6a8e7d');
+  R(0, G_FLOOR - Q, W, Q, '#2b3a32');
+  // 바닥
   const fl = g.createLinearGradient(0, G_FLOOR, 0, H);
-  fl.addColorStop(0, '#e8bd80');
-  fl.addColorStop(0.5, '#d9a868');
-  fl.addColorStop(1, '#8a6238');
-  g.fillStyle = fl;
-  g.fillRect(0, G_FLOOR, W, H - G_FLOOR);
+  fl.addColorStop(0, '#e8bd80'); fl.addColorStop(0.4, '#d9a868'); fl.addColorStop(1, '#8a6238');
+  g.fillStyle = fl; g.fillRect(0, G_FLOOR, W, H - G_FLOOR);
   for (let i = 0, y = G_FLOOR; y < H; i++) { R(0, y, W, 3, '#c18f52'); y += 12 + i * 7; }
   g.strokeStyle = '#c18f52'; g.lineWidth = 3;
   for (let k = -14; k <= 14; k++) { g.beginPath(); g.moveTo(W / 2 + k * 50, G_FLOOR); g.lineTo(W / 2 + k * 230, H); g.stroke(); }
-  // 무대: 게임의 회색 무대를 옆에서. 윗면(밝은 회색) + 앞면(짙은 회색) + 가운데 계단
-  const SX = 110, SW = W - 220, TOP_B = G_FLOOR - 130, TOP_F = G_FLOOR - 70, FRONT_B = G_FLOOR + 40;
+  // 무대: 회색 윗면 + 높은 앞면, 왼쪽 끝에 계단
+  const TOP_B = 1000, TOP_F = 1050, FRONT_B = 1250;
   g.fillStyle = '#cfc9bb';
-  g.beginPath(); g.moveTo(SX + 40, TOP_B); g.lineTo(SX + SW - 40, TOP_B); g.lineTo(SX + SW, TOP_F); g.lineTo(SX, TOP_F); g.closePath(); g.fill();
-  R(SX + 40, TOP_B, SW - 80, Q, '#e2ddd1');
-  for (let i = 1; i < 4; i++) R(SX + 20, TOP_B + i * 15, SW - 40, 2, '#bdb7a8');   // 무대 마루 줄
-  R(SX, TOP_F, SW, FRONT_B - TOP_F, '#a29b8d');
-  R(SX, TOP_F, SW, Q, '#b9b2a4');
-  for (let x = SX + 60; x < SX + SW; x += 120) R(x, TOP_F + Q, Q, FRONT_B - TOP_F - Q, '#958e80');
-  for (let st = 0; st < 3; st++) {               // 가운데 계단 (앞으로 내려온다)
-    const y = TOP_F + st * 37, w = 200 + st * 40;
-    R(W / 2 - w / 2, y, w, 37, '#b9b2a4');
-    R(W / 2 - w / 2, y, w, Q, '#d0c9bc');
+  g.beginPath(); g.moveTo(SX, TOP_B); g.lineTo(SX + SW, TOP_B); g.lineTo(SX + SW + 30, TOP_F); g.lineTo(SX - 30, TOP_F); g.closePath(); g.fill();
+  R(SX, TOP_B, SW, Q, '#bdb7a8');
+  for (let i = 1; i < 3; i++) R(SX - 10, TOP_B + i * 16, SW + 20, 2, '#bdb7a8');
+  R(SX - 30, TOP_F, SW + 60, FRONT_B - TOP_F, '#a29b8d');
+  R(SX - 30, TOP_F, SW + 60, Q, '#e2ddd1');
+  for (let x = SX + 60; x < SX + SW; x += 140) R(x, TOP_F + Q, Q, FRONT_B - TOP_F - Q, '#958e80');
+  for (let st = 0; st < 4; st++) {               // 왼쪽 계단
+    const y = TOP_F + st * 50;
+    R(SX - 30 - (st + 1) * 34, y, (st + 1) * 34, FRONT_B - y, '#b9b2a4');
+    R(SX - 30 - (st + 1) * 34, y, 34, Q, '#d0c9bc');
   }
-  R(SX, FRONT_B, SW, Q, 'rgba(60,40,20,0.35)');  // 무대 그림자
-  STAGE_TOP = TOP_F - 22;                        // 두 사람이 설 자리 (윗면 앞쪽)
-  // 아침 기념식이지만 글자가 잘 보이게 전체를 살짝 눌러 준다
-  R(0, G_WALL - 20, W, H - G_WALL + 20, 'rgba(20,12,24,0.28)');
+  R(SX - 200, FRONT_B, SW + 400, Q * 2, 'rgba(60,40,20,0.35)');
+  STAGE_TOP = TOP_F - 14;
+  STAGE_FACE = TOP_F + 40;
 }
 
 // 스포트라이트: 두 사람 위로 비스듬한 빛
@@ -232,8 +226,10 @@ function beam(x0, x1, col) {
   g.lineTo(x1 + 200, FLOOR_Y + 120); g.lineTo(x1 - 200, FLOOR_Y + 120);
   g.closePath(); g.fill();
 }
-beam(120, 350, 'rgba(255,216,120,A)');
-beam(1120, 890, 'rgba(255,110,90,A)');
+if (!GAME) {
+  beam(120, 350, 'rgba(255,216,120,A)');
+  beam(1120, 890, 'rgba(255,110,90,A)');
+}
 
 // 바닥: 체육관 마루 (원근감 있는 판자)
 if (!GAME) {
@@ -258,7 +254,7 @@ for (let k = -12; k <= 12; k++) {               // 소실점으로 모이는 세
 }
 
 // ── 인물: 왼쪽 지후(오른쪽을 본다) vs 오른쪽 허진(왼쪽을 본다) ──
-const S = 17;                                    // 16×24 → 320×480
+const S = GAME ? 12 : 17;                                    // 16×24 → 320×480
 const jihu = makePlayerFrames().right[0];
 const heo = makePersonFrames(PEOPLE.hyungseok.pal, PEOPLE.hyungseok).left[0];
 function person(src, cx, feetY, tint) {
@@ -280,10 +276,11 @@ function person(src, cx, feetY, tint) {
   return { x, y, w, h, d };
 }
 const FEET = GAME ? STAGE_TOP : 1196;
-const L = person(jihu, 350, FEET, 'rgba(255,200,120,0.06)');
-const Rr = person(heo, 890, FEET, 'rgba(120,20,30,0.14)');
-document.getElementById('n1').style.cssText += `left:${350 - 170}px; top:${FEET + 8}px;`;
-document.getElementById('n2').style.cssText += `left:${890 - 170}px; top:${FEET + 8}px;`;
+const CX1 = GAME ? 420 : 350, CX2 = GAME ? 820 : 890;
+const L = person(jihu, CX1, FEET, 'rgba(255,200,120,0.06)');
+const Rr = person(heo, CX2, FEET, 'rgba(120,20,30,0.14)');
+document.getElementById('n1').style.cssText += `left:${CX1 - 170}px; top:${GAME ? STAGE_FACE : FEET + 8}px;`;
+document.getElementById('n2').style.cssText += `left:${CX2 - 170}px; top:${GAME ? STAGE_FACE : FEET + 8}px;`;
 
 // 눈썹 얹기: 스프라이트 데이터에서 눈 위치를 찾아 그 위 줄에 기울어진 눈썹
 function brows(o, facing) {
@@ -324,9 +321,10 @@ halo.addColorStop(0, 'rgba(255,230,140,0.55)');
 halo.addColorStop(1, 'rgba(255,120,80,0)');
 g.fillStyle = halo;
 g.fillRect(MX - 180, MY - 180, 360, 360);
-spark(MX, MY, 13, '#ff5a46');
-spark(MX, MY, 8, '#ffd84a');
-spark(MX, MY, 3.5, '#fff6d6');
+const SK = GAME ? 0.75 : 1;
+spark(MX, MY, 13 * SK, '#ff5a46');
+spark(MX, MY, 8 * SK, '#ffd84a');
+spark(MX, MY, 3.5 * SK, '#fff6d6');
 // 지그재그 시선 (각자 눈높이에서 가운데로)
 function zig(x0, x1, y, col) {
   g.strokeStyle = col; g.lineWidth = 6; g.lineJoin = 'miter';
@@ -335,8 +333,8 @@ function zig(x0, x1, y, col) {
   for (let i = 1; i <= n; i++) g.lineTo(x0 + (x1 - x0) * i / n, y + (i % 2 ? -14 : 14) * (i < n ? 1 : 0));
   g.stroke();
 }
-zig(L.x + L.w - S * 2, MX - 70, MY, '#ffd84a');
-zig(Rr.x + S * 2, MX + 70, MY, '#ff5a46');
+zig(L.x + L.w - S * 2, MX - 70 * SK, MY, '#ffd84a');
+zig(Rr.x + S * 2, MX + 70 * SK, MY, '#ff5a46');
 
 // 바닥에 떨어진 쪽지 한 장 (두 사람 사이)
 g.save();
@@ -349,9 +347,10 @@ R(14, 8, 26, 4, '#b8323f');
 g.restore();
 
 // 위·아래를 어둡게 눌러 글자가 잘 보이게
-const TOPF = GAME ? 480 : 520;
+const TOPF = GAME ? 600 : 520;
 const top = g.createLinearGradient(0, 0, 0, TOPF);
 top.addColorStop(0, 'rgba(8,5,10,0.96)');
+if (GAME) top.addColorStop(440 / 600, 'rgba(8,5,10,0.96)');   // 제목 아래부터 밝은 벽으로 서서히
 top.addColorStop(1, 'rgba(8,5,10,0)');
 g.fillStyle = top; g.fillRect(0, 0, W, TOPF);
 const bot = g.createLinearGradient(0, 1240, 0, H);
