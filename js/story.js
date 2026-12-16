@@ -3165,6 +3165,10 @@ const EPILOGUE = { name: '미스터리 추리동아리, 다시', text: '한 달 
 // 메뉴 한 화면을 띄우고 고른 항목의 id 를 기다린다 (main.js 가 pickTitleMenu 를 부른다)
 let titlePick = null;
 function pickTitleMenu(id) {
+  if (id === 'developer') {
+    openDevMenu();
+    return;
+  }
   const r = titlePick;
   titlePick = null;
   if (r) r(id);
@@ -3185,6 +3189,7 @@ async function titleMenu() {
     items.push({ id: 'new', label: '처음부터' });
     items.push({ id: 'chapter', label: '장 고르기' });
     items.push({ id: 'gallery', label: `엔딩 모음  ${Progress.count-Number(Progress.epilogue)}/4` });
+    items.push({ id: 'developer', label: '개발자 메뉴' });
     let msg = '';
     if (saved) {
       const w = new Date(saved.savedAt);
@@ -3546,6 +3551,7 @@ async function openDevMenu() {
     enterDevMode();
     if (titlePick) pickTitleMenu('refresh');
   }
+  if (Menu.isOpen) Menu.close();
   DevMenu.open(devMenuItems());
 }
 

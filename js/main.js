@@ -684,12 +684,16 @@ const menuItems = () => [
   { id: 'sound', label: Sound.muted ? '소리 켜기' : '소리 끄기' },
   { id: 'controls', label: `조작 방식: ${Controls.mode === 'touch' ? '터치 (조이스틱)' : '키보드'}` },
   { id: 'fullscreen', label: fullscreenOn() ? '전체 화면 끄기' : '전체 화면' },
+  { id: 'developer', label: '개발자 메뉴' },
   { id: 'title', label: '저장하고 타이틀로' },
   { id: 'reset', label: '처음부터 다시' },
 ];
 
 function pickMenu(id) {
   switch (id) {
+    case 'developer':
+      openDevMenu();
+      break;
     case 'resume':
       Menu.close();
       break;

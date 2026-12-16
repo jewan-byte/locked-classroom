@@ -299,6 +299,7 @@ body {
   pointer-events: none;
 }
 #menu.open, #devmenu.open, #titlemenu.open { display: block; }
+#devmenu.open ~ #titlemenu.open { display: none; }
 #menu .mn-title, #devmenu .mn-title, #titlemenu .mn-title {
   font-size: calc(var(--s) * 11px);
   margin-bottom: calc(var(--s) * 6px);
