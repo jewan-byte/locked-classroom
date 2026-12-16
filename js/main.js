@@ -200,7 +200,7 @@ const KEYMAP = {
   KeyD: 'right', ArrowRight: 'right',
   KeyF: 'interact', Enter: 'interact',
   KeyQ: 'talk', KeyR: 'retry',
-  Escape: 'menu',
+  Escape: 'menu', Backspace: 'duelBack',
   Tab: 'notebook',
   KeyM: 'map',
   KeyN: 'mute',
@@ -685,7 +685,7 @@ const menuItems = () => [
   { id: 'controls', label: `조작 방식: ${Controls.mode === 'touch' ? '터치 (조이스틱)' : '키보드'}` },
   { id: 'fullscreen', label: fullscreenOn() ? '전체 화면 끄기' : '전체 화면' },
   { id: 'developer', label: '개발자 메뉴' },
-  { id: 'title', label: '저장하고 타이틀로' },
+  { id: 'title', label: dialog.pages || Experiment.isOpen ? '타이틀로 돌아가기' : '저장하고 타이틀로' },
   { id: 'reset', label: '처음부터 다시' },
 ];
 
@@ -728,6 +728,13 @@ function pickMenu(id) {
       });
       break;
     case 'title':
+      if (dialog.pages || Experiment.isOpen) {
+        Menu.show(
+          [{ id: 'title-stay', label: '계속 플레이' }, { id: 'title-nosave', label: '타이틀로 돌아가기' }],
+          '대화와 대결 도중에는 저장할 수 없어요.\n마지막 저장 이후의 진행을 잃게 됩니다.',
+        );
+        break;
+      }
       if (!Save.flush()) {
         Menu.show(
           [{ id: 'title-stay', label: '계속 플레이' }, { id: 'title-nosave', label: '저장 없이 타이틀로' }],
@@ -828,31 +835,31 @@ function update(dt) {
     target = null;
     return;
   }
-  if (dialog.pages) {
-    updateDialog(dt);
-    player.anim = 0;
-    return;
-  }
-  // 과학실 실험 화면 (experiment.js)
-  if (Experiment.isOpen) {
-    Experiment.update(dt);
+  // 대화나 대결 위에 연 메뉴가 입력을 독점한다. 닫은 프레임의 입력도 넘기지 않는다.
+  const pausedScene = !!dialog.pages || Experiment.isOpen;
+  if (pausedScene && !Menu.isOpen && !Notebook.isOpen && !FullMap.isOpen && !tapped.has('menu')) {
     player.anim = 0;
     target = null;
+    if (dialog.pages) updateDialog(dt);
+    else Experiment.update(dt);
     return;
   }
-  if (cutscene && Notebook.isOpen) {
+  if (!pausedScene && cutscene && Notebook.isOpen) {
     if (tapped.has('menu') || tapped.has('notebook') || tapped.has('interact')) Notebook.close();
     else if (tapped.has('up')) Notebook.move(-1);
     else if (tapped.has('down')) Notebook.move(1);
     return;
   }
-  if (cutscene) {
+  if (!pausedScene && cutscene) {
     player.anim = 0;
     target = null;
     return;
   }
 
-  if (tapped.has('menu')) handleEscape();
+  if (tapped.has('menu')) {
+    handleEscape();
+    return;
+  }
 
   // 메뉴 / 단서 수첩 / 전체 맵이 열려 있으면 게임은 멈춘다
   if (Menu.isOpen) {
@@ -879,7 +886,7 @@ function update(dt) {
       if (tapped.has('down')) Notebook.move(1);
     }
   }
-  if (Menu.isOpen || Notebook.isOpen || FullMap.isOpen || fade.dir || cutscene) {
+  if (pausedScene || Menu.isOpen || Notebook.isOpen || FullMap.isOpen || fade.dir || cutscene) {
     player.anim = 0;
     target = null;
     return;

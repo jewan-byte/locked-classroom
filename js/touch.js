@@ -11,6 +11,10 @@ const Controls = (() => {
   const DIRS = ['up', 'down', 'left', 'right'];
 
   const el = document.getElementById('touch');
+  document.getElementById('scene-menu').addEventListener('click', e => {
+    e.stopPropagation();
+    tapped.add('menu');
+  });
   const stick = el.querySelector('.stick');
   const knob = stick.querySelector('i');
 
@@ -131,6 +135,7 @@ const Controls = (() => {
       mode = 'touch';
       apply();
     }
+    if (Menu.isOpen || DevMenu.isOpen || Notebook.isOpen || FullMap.isOpen || e.target.closest('#scene-menu')) return;
     const choosing = dialogChoices.childElementCount > 0;
     if (mode === 'touch' && dialog.pages && !choosing && !e.target.closest('#touch .stick, #touch [data-key]')) tapped.add('interact');
   });

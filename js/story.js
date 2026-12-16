@@ -2855,7 +2855,7 @@ const SCRIPTS = {
     await SCRIPTS.finish(4);
   },
 
-  // 엔딩 이름 → (숨은 에필로그) → 끝 → 크레딧 → 타이틀
+  // 엔딩 이름 → (숨은 에필로그) → 끝 → 크레딧 → 프롤로그
   async finish(n) {
     // 숨은 에필로그: 프롤로그에서 아빠의 학교 얘기를 들었고, 진실을 소문으로 만들지 않았다면
     const epilogue = flags.dadStory && !flags.rumorNote && (n === 1 || n === 2);
@@ -2900,11 +2900,9 @@ const SCRIPTS = {
     }
     await showChapter('CLASS X\n사라진 교실\n\n— 끝 —', 3);
     await showChapter('제작자: 사람', 3.5);
-    // 마지막 작전 회의 저장은 남겨 다른 선택으로 이어갈 수 있게 한다.
-    stopStory();
-    resetFlags();
-    for (const c of CLUES) c.found = false;
-    startStory(true);
+    // 엔딩 모음은 유지하고 새 회차의 알람 장면으로 돌아간다.
+    if (unlocked?.saved === false) pickMenu('title-nosave');
+    else resetGame();
   },
 
   // ───────── 이스터에그 ─────────

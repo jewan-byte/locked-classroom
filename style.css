@@ -127,6 +127,16 @@ body {
   pointer-events: none;
 }
 #dialog.open { display: block; }
+#scene-menu {
+  display: none; position: absolute; top: 1%; right: 1%; z-index: 12;
+  width: clamp(30px, 6%, 46px); aspect-ratio: 1; padding: 0;
+  border: 1px solid #94a1ab; border-radius: 5px; color: white;
+  background: #101725ed; cursor: pointer; font-size: clamp(16px, 2.8vmin, 24px);
+  touch-action: manipulation; pointer-events: auto;
+}
+#stage:has(#dialog.open, #experiment.open):not(:has(#menu.open, #devmenu.open, #notebook.open, #fullmap.open, #titlemenu.open)) #scene-menu { display: block; }
+#stage:has(#menu.open, #devmenu.open, #notebook.open, #fullmap.open) :is(#dialog, #experiment) { visibility: hidden; }
+#stage :is(#menu, #devmenu).open { z-index: 25; }
 #dialog.top { bottom: auto; top: calc(var(--s) * 8px); }
 
 #dialog-name {

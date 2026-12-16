@@ -865,8 +865,8 @@ const MINIGAMES = {
           }
           return null;
         }
-        // 질문: 고르고 F, Esc 면 파형으로 돌아가 다시 듣는다
-        if (tapped.has('menu')) {
+        // 질문: 고르고 F, Backspace면 파형으로 돌아가 다시 듣는다
+        if (tapped.has('duelBack')) {
           m.phase = 'scan';
           m.heard = '소리 위에서 F로 다시 듣고, 빈 곳에서 F를 누르면 질문으로.';
           return null;
@@ -1026,7 +1026,7 @@ const Experiment = (() => {
     const button = e.target.closest('[data-duel]');
     if (button) {
       e.preventDefault();
-      tapped.add(button.dataset.duel);
+      tapped.add(button.dataset.duel === 'menu' ? 'duelBack' : button.dataset.duel);
       return;
     }
     if (st.mode === 'text' && Controls.mode === 'touch') {
@@ -1232,13 +1232,13 @@ const Experiment = (() => {
         st.clueIndex = (st.clueIndex + d + list.length) % list.length;
         Sound.sfx('move');
       }
-      if (tapped.has('menu')) toMenu();
+      if (tapped.has('duelBack')) toMenu();
       else if (tapped.has('interact')) {
         Sound.sfx('select');
         presentClue(list[st.clueIndex]);
       }
     } else if (st.mode === 'mini') {
-      if (tapped.has('menu')) {
+      if (tapped.has('duelBack')) {
         st.miniSaved = st.mini;
         st.mini = null;
         toMenu();
@@ -1329,7 +1329,7 @@ const Experiment = (() => {
     }
     el.dataset.game = st.data.mini;
     setText(el.querySelector('[data-duel="retry"]'), touch ? '다시 도전' : '다시 도전 R');
-    setText(el.querySelector('.ex-tools [data-duel="menu"]'), touch ? '나가기' : '나가기 Esc');
+    setText(el.querySelector('.ex-tools [data-duel="menu"]'), touch ? '나가기' : '나가기 ⌫');
     setText(roundLabel, st.mode === 'mini' && st.data.mini === 'rebut' ? '반박 ' + (st.mini.round + 1) + '/4' : '');
     setText(confirmButton, { text: '다음', menu: '선택', clues: '제시', mini: '확인' }[st.mode]);
 
@@ -1345,7 +1345,7 @@ const Experiment = (() => {
     setText(help, {
       text: touch ? '다음으로 넘기기' : 'F : 넘기기',
       menu: touch ? '행동을 고른 뒤 선택 버튼을 누르세요' : st.mind <= 2 ? `[관찰]은 정신력이 줄지 않는다 — 힌트가 나온다` : 'W/S : 고르기  ·  F : 선택',
-      clues: touch ? '단서를 누른 뒤 제시' : 'W/S : 고르기  ·  F : 제시  ·  Esc : 뒤로',
+      clues: touch ? '단서를 누른 뒤 제시' : 'W/S : 고르기  ·  F : 제시  ·  ⌫ : 뒤로',
       mini: `${st.data.title} — ${miniHelp}`,
     }[st.mode]);
   }
