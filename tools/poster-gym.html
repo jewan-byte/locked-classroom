@@ -63,7 +63,7 @@
 <script>
 'use strict';
 (async () => {
-// 버전 고르기: ?hide=date,qr,hook,names,banner  &bg=game (게임 속 체육관 그림)
+// 버전 고르기: ?hide=date,qr,hook,names,banner,bolt  &bg=game (게임 속 체육관 그림)
 const Q = new URLSearchParams(location.search);
 const HIDE = new Set((Q.get('hide') || '').split(',').filter(Boolean));
 const GAME = Q.get('bg') === 'game';
@@ -334,13 +334,13 @@ function bolt(xs, ys, xe, ye, col) {
   }
 }
 const EX1 = L.x + L.w - S * 2 + 8, EX2 = Rr.x + S * 2 - 8;   // 눈 바로 앞
-for (const k of [-1, 0, 1]) {                                 // 눈 쪽은 벌어지고 가운데로 모인다
+if (!HIDE.has('bolt')) for (const k of [-1, 0, 1]) {           // 눈 쪽은 벌어지고 가운데로 모인다
   bolt(EX1, MY + k * 6 * B, MX - 5 * B, MY + k * 4 * B, '#ffd84a');
   bolt(EX2, MY + k * 6 * B, MX + 5 * B, MY + k * 4 * B, '#ff5a46');
 }
 // 가운데 충돌: 픽셀 ✦ + 사방으로 튀는 점
 const cx0 = Math.round(MX / B) * B, cy0 = Math.round(MY / B) * B;
-const at = (i, j, c) => R(cx0 + i * B - B / 2, cy0 + j * B - B / 2, B, B, c);
+const at = (i, j, c) => HIDE.has('bolt') || R(cx0 + i * B - B / 2, cy0 + j * B - B / 2, B, B, c);
 for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) at(i, j, Math.abs(i) + Math.abs(j) === 2 ? '#fff3a0' : '#ffffff');
 for (let d = 2; d <= 7; d++) { const c = d > 4 ? '#fff3a0' : '#fff'; at(d, 0, c); at(-d, 0, c); }
 for (let d = 2; d <= 6; d++) { const c = d > 3 ? '#fff3a0' : '#fff'; at(0, d, c); at(0, -d, c); }
