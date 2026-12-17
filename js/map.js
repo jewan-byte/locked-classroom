@@ -557,8 +557,9 @@ function finishFloor(b) {
   const kinds = tiles.map((row, y) => row.map((t, x) => {
     // 배경만 채워서 외벽·맵 경계 충돌과 실내 판정을 유지한다.
     if (campus && t === null) {
-      const outside = y < 4 || x < 2 || x >= W-2 || y >= (b.n === 1 ? 45 : 27);
-      return outside ? 'grass' : 'wallTop';
+      const outside = b.n === 1 ? (y < 4 || x < 2 || x >= W-2 || y >= 45)
+        : (y < 2 || x === 0 || x === W-1 || y >= H-3);
+      return outside ? (b.n === 1 ? 'grass' : 'view') : 'wallTop';
     }
     if (t !== 'wall') return t;
     if (isOutdoor(x, y + 1)) return 'facadeLower';
@@ -752,7 +753,7 @@ function renderFloor(floor) {
   for (let y = 0; y < floor.h; y++) {
     for (let x = 0; x < floor.w; x++) {
       const k = kindAt(x, y);
-      if (!k) continue;
+      if (!k || k === 'view') continue;
       const px = x * TILE, py = y * TILE;
       // 장소마다 벽 모양이 다르다 (faceLower → faceLowerHome 등)
       const styled = floor.style && TILE_ART[k + floor.style[0].toUpperCase() + floor.style.slice(1)];
@@ -775,4 +776,101 @@ function renderFloor(floor) {
     DECO_ART[d.type](g, d.x * TILE, d.y * TILE, d.w * TILE, d.h * TILE, d);
   }
   return c;
+}
+// 위층의 외벽 너머 풍경. 층과 시간대가 바뀔 때만 두 줄의 파노라마를 다시 그린다.
+function schoolView(n, phase, width, height, seed) {
+  const c = makeCanvas(width,height), ctx = c.getContext('2d');
+  const box = (x,y,w,h,color) => rect(ctx,x,y,w,h,color);
+  const night = phase === 2;
+  const color = (day,sunset,dark) => [day,sunset,dark][phase];
+  const roll = (i,k,max) => Math.floor(hash(i,k,seed+n)*max);
+  const sky = color(['#78bce3','#8fcdee','#a9daf2','#cae8f6','#f6ebcd'],
+    ['#856c9f','#c88495','#f9a370','#ffc482','#ffdf9a'],
+    ['#101730','#182449','#233360','#32446c','#515076']);
+  for(let i=0;i<5;i++) box(0,Math.floor(i*height/6),width,height,sky[i]);
+  for(let x=0;x<width;x+=8) {
+    if(night) box(x+roll(x,3,8),roll(x,4,height/2),1,1,'#ffeacd');
+    else if(roll(x,5,13)===0) {
+      const y=3+roll(x,2,height/4), cloud=color('#f5fcff','#ffe1ae','');
+      box(x,y,27,2,cloud);box(x+5,y-2,13,2,cloud);box(x+10,y-3,5,1,cloud);
+    }
+  }
+  // 먼 산의 능선
+  for(let layer=0;layer<2;layer++) for(let x=0;x<width;x+=2) {
+    const t=x+seed*39+layer*68;
+    const y=Math.round(height*(.48+layer*.13+.09*Math.sin(t/31)+.055*Math.sin(t/11)+.02*Math.sin(t/4)));
+    box(x,y,2,height,layer?color('#68949a','#85657c','#18243f'):color('#91b7c8','#b78086','#30375b'));
+  }
+  function tree(x,y,size,i) {
+    const gold=roll(i,9,3)!==0;
+    const leaf=gold?color('#dfa632','#eb9533','#5b4956'):color('#598555','#86723e','#263753');
+    const light=gold?color('#ffda54','#ffc44a','#997059'):color('#94b951','#b7903b','#425568');
+    box(x-1,y-4,2,5,color('#694538','#583434','#10172a'));
+    for(let j=0;j<6;j++){
+      const a=x+roll(i,j,size)-size/2,b=y-size+roll(i,j+10,size/2);
+      box(a-4,b,8,5,leaf);box(a-2,b-2,5,3,light);box(a-4,b,3,2,light);
+    }
+  }
+  if(n===2){
+    // 내려다본 운동장 트랙과 라인
+    box(0,0,width,height,color('#d9ac72','#bc804d','#554960'));
+    for(let x=0;x<width;x++) box(x,roll(x,7,height),2,1,'#20132920');
+    const line=color('#fff0d7','#ffdfab','#9794a2');
+    for(let y=3;y<14;y+=5) box(0,y,width,1,line);
+    for(let x=seed*11;x<width;x+=168){
+      box(x,3,1,11,line);box(x+2,3,1,11,line);
+      box(x+24,19,120,1,line);box(x+84,19,1,height,line);
+      for(let j=0;j<32;j++) box(x+84+Math.round(12*Math.cos(j/5)),height+Math.round(10*Math.sin(j/5)),2,1,line);
+    }
+    for(let x=0;x<width;x+=18) tree(x,height-1,14+2*roll(x,4,4),x);
+  } else {
+    const far=n===4;
+    for(let x=-5;x<width;){
+      const w=far?8+roll(x,1,11):19+roll(x,1,16);
+      const y=Math.floor(height*(far ? .76 : .48))-roll(x,2,far?6:9);
+      const wall=night?['#22273f','#333552','#161d37']:['#d1b9a6','#9cb4bb','#e6d5ba'];
+      box(x,y,w,height,wall[roll(x,4,3)]);
+      box(x,y,w,2,color('#55697c','#724658','#11162a'));
+      box(x+3,y-3,4,3,color('#919399','#925965','#25283d'));
+      box(x+w-4,y,4,height,'#16173244');
+      const step=far?4:6;
+      for(let a=x+2;a<x+w-4;a+=step) for(let b=y+4;b<height;b+=step){
+        const lit=roll(a,b,4)<2;
+        box(a,b,step-2,step-3,lit?color('#527691','#ffe39a','#ffd16a'):color('#415778','#583e61','#101831'));
+      }
+      x+=w+roll(x,5,4);
+    }
+    if(!far) for(let x=6;x<width;x+=23) tree(x,height+1,8+2*roll(x,8,3),x);
+  }
+  return c;
+}
+
+function drawSchoolView(g,f,phase,cx,cy) {
+  const w=f.canvas.width, h=f.canvas.height;
+  if(f.view?.phase!==phase) f.view={phase,top:schoolView(f.map.n,phase,w,32,1),bottom:schoolView(f.map.n,phase,w,48,2)};
+  const {top,bottom}=f.view;
+  // 양옆의 좁은 가장자리에는 건물 측면의 그늘과 창문을 그린다.
+  rect(g,-cx,-cy,w,h,['#798c95','#855e72','#18233a'][phase]);
+  for (const x of [0,w-TILE]) {
+    if (x < cx-TILE || x > cx+VIEW_W) continue;
+    for (let y=42;y<h-60;y+=24) {
+      rect(g,x+3-cx,y-cy,10,15,'#283544');
+      rect(g,x+4-cx,y+1-cy,8,12,['#97c9dc','#efa672','#425581'][phase]);
+      rect(g,x+4-cx,y+6-cy,8,1,'#495764');
+    }
+  }
+  g.drawImage(top,-cx,-cy);
+  g.drawImage(bottom,-cx,h-48-cy);
+}
+
+// 창틀과 기존 상호작용 영역은 그대로 두고 유리 안쪽만 그린다.
+function drawSchoolWindows(g,f,cx,cy) {
+  for(const d of f.map.deco) {
+    if(d.type!=='window'||d.h!==2) continue;
+    const x=d.x*TILE-cx,y=d.y*TILE-cy,w=d.w*TILE;
+    if(x+w<0||x>=VIEW_W||y+32<0||y>=VIEW_H) continue;
+    g.drawImage(f.view.top,d.x*TILE,0,w,32,x+2,y+4,w-4,18);
+    rect(g,x+2,y+4,w-4,2,'#ffffff30');
+    rect(g,x+w/2,y+4,1,18,'#5c6977');
+  }
 }

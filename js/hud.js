@@ -8,7 +8,7 @@
 const MINI_COLORS = {
   hall: '#c9c4b6', wood: '#b08a5c', lab: '#d8dde0', carpet: '#8a6d8c',
   stairs: '#a39d8f', stairsDown: '#7a7468', door: '#8a7457', gym: '#d9a868',
-  grass: '#5e9c4c', dirt: '#c8a36d', path: '#b8b3a6',
+  view: '#648299', grass: '#5e9c4c', dirt: '#c8a36d', path: '#b8b3a6',
   oldhall: '#8a5a32', roof: '#7d7f86',
 };
 const MINI_WALL = '#3a3346';

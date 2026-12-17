@@ -988,7 +988,10 @@ function draw() {
   // 버스 몸체(양 끝 두 칸 벽 안쪽)에서만: 넓은 화면에서 풍경이 버스 밖으로 삐져나오지 않게
   if (floor.map.scenery !== null) drawScenery(g, 2 * TILE - camX, floor.map.scenery * TILE - camY, mapW - 4 * TILE, 2 * TILE, time);
   if (floor.map.night && floor.map.night.sky) drawStars(camX, camY);
+  const upperSchool = floor.map.n >= 2 && floor.map.n <= 4;
+  if (upperSchool) drawSchoolView(g, floor, ambient === EVENING ? 2 : ambient === DUSK || ambient === DUST ? 1 : 0, camX, camY);
   g.drawImage(floor.canvas, -camX, -camY);
+  if (upperSchool) drawSchoolWindows(g, floor, camX, camY);
 
   // 계단 입구에서 도착 층을 확인할 수 있다.
   MapText.begin();
