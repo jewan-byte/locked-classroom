@@ -361,23 +361,13 @@ function build3F() {
   b.obj('sofa',137,8,4,1);
   northRoom(b,'아트리움',144,10);
   b.obj('stage',145,5,8,2);
-  southRoom(b,'사색의 공간',14,22,46,9,'wood',24);
-  b.carve(47,20,2,2,'door');
-  for (const bx of [17, 23, 29]) {
-    b.obj('bench', bx, 25, 2, 1, bx === 23 ? { ...look('창가 벤치. 누가 등받이에 정(正) 자를 잔뜩 그어 놓았다.'), script: 'myth', myth: 7, prompt: '조사하기' } : {});
-    b.obj('bench', bx, 28, 2, 1);
-  }
-  b.dec('poster', 29, 21, 2, 1, clue('옥상 벽의 낙서',
+  b.obj('bench',145,10,2,1,{ ...look('옛 옥상 벤치. 누가 등받이에 정(正) 자를 잔뜩 그어 놓았다.'), script:'myth', myth:7, prompt:'조사하기' });
+  b.obj('bookshelf',150,9,4,1,{ ...look('졸업앨범과 학급 앨범이 연도별로 꽂혀 있다.', '…2026년 2학년 4반의 학급 앨범만 없다. 탈의실에 있었으니까.'), script:'gradAlbumEgg', prompt:'조사하기' });
+  b.dec('poster', 70, 15, 2, 1, clue('옥상 벽의 낙서',
     '옛 옥상 출입구 옆 벽. 덧칠한 페인트 밑으로 오래된 낙서가 비쳐 보인다.',
     '"너도 전학 가고 싶냐?" 날카로운 걸로 꾹꾹 눌러 긁은 글씨.',
     '그 아래, 훨씬 작고 떨리는 글씨. "미안하다. 아무것도 못 봤다고 했다. — J"',
     '…J. 누구의 이니셜일까.'));
-  b.obj('plant', 14, 22);
-  b.obj('plant', 37, 22);
-  b.obj('plant', 14, 30);
-  b.obj('plant', 37, 30);
-  for (const by of [22, 25, 28]) b.obj('bookshelf', 52, by, 6, 1, by === 22 ? { ...look('졸업앨범과 학급 앨범이 연도별로 꽂혀 있다.', '…2026년 2학년 4반의 학급 앨범만 없다. 탈의실에 있었으니까.'), script: 'gradAlbumEgg', prompt: '조사하기' } : {});
-
   return finishFloor(b);
 }
 
