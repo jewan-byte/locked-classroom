@@ -320,7 +320,7 @@ function build3F() {
   const fourth = 42;
   b.objects.find(o => o.type === 'podium' && o.x === fourth + 3).text = ['교탁. 출석부 위에 "11/20 개교기념식 — 2학년은 합창"이라는 쪽지가 붙어 있다.'];
   Object.assign(b.objects.find(o => o.type === 'desk' && o.x === fourth + 2 && o.y === 7), {
-    drawing: 'assets/2-4.svg', prompt: '조사하기', text: [
+    drawing: 'assets/2-4.svg', signature: 'assets/cjw-sign.png', flipAt: 2, prompt: '조사하기', text: [
       '뭔가 나까지 멍청해지는 듯한 그림이다.',
       '미술 수행평가 그림 같은데 이름이 레이지.... 뭐였더라.',
       '이 그림의 싸인도 CJW다.',

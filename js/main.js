@@ -446,6 +446,7 @@ function openDialog(pages, choice = null) {
   dialog.drawnChoice = -1;
   dialog.choiceWait = 0;
   dialog.drawn = '';
+  dialog.onPage = null;   // 페이지가 넘어갈 때 부를 함수 (있으면)
   // 캐릭터가 화면 아래쪽에 있으면 대사창을 위로
   const screenY = Math.round(player.y) - camera.y;
   // 화면을 고정한 컷신에선 위쪽(무대 등)을 가리지 않게 늘 아래에
@@ -453,6 +454,22 @@ function openDialog(pages, choice = null) {
   dialogBox.classList.add('open');
   updateDialog(0);
   return new Promise(resolve => { dialog.resolve = resolve; });
+}
+
+// 그림 종이를 뒤로 넘겨 뒷면을 보여 준다 (반쯤 돌았을 때 그림을 바꿔 끼움)
+function flipPaper(img, backSrc) {
+  Sound.sfx('flip');
+  const turn = (a, b, lift) => [
+    { transform: `translateX(-50%) perspective(700px) rotateY(${a}deg) scale(1)` },
+    { transform: `translateX(-50%) perspective(700px) rotateY(${(a + b) / 2}deg) scale(${lift})`, offset: 0.6 },
+    { transform: `translateX(-50%) perspective(700px) rotateY(${b}deg) scale(1)` },
+  ];
+  img.animate(turn(0, 90, 1.04), { duration: 230, easing: 'ease-in' }).finished.then(() => {
+    if (!img.isConnected) return;
+    img.src = backSrc;
+    img.alt = '그림 뒷면의 CJW 싸인';
+    img.animate(turn(-90, 0, 1.04), { duration: 300, easing: 'cubic-bezier(.2,.9,.3,1.2)' });
+  });
 }
 
 function closeDialog() {
@@ -505,6 +522,7 @@ function updateDialog(dt) {
     } else if (!lastPage) {
       dialog.page++;
       dialog.shown = 0;
+      dialog.onPage?.(dialog.page);
     } else {
       const c = dialog.choice;
       tapped.delete('interact');
@@ -653,7 +671,13 @@ function examine() {
     drawing.src = r.drawing;
     dialogBox.appendChild(drawing);
   }
+  let back = null;   // 뒤집으면 나오는 뒷면 (싸인 사진)
+  if (r.drawing && r.signature) { back = new Image(); back.src = r.signature; }
   const closed = openDialog(pages);
+  if (back) dialog.onPage = page => {
+    const img = dialogBox.querySelector('#desk-drawing');
+    if (page === r.flipAt && img && back.complete && back.naturalWidth) flipPaper(img, back.src);
+  };
   if (r.flag) flags[r.flag] = true;
   const c = target.clue;
   if (c && !c.found) {

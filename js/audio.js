@@ -323,9 +323,31 @@ const Sound = (() => {
     // 회상 전환 지지직
     static: Array.from({ length: 14 }, (_, i) => ['square', 30 + ((i * 37) % 60), i * 0.06, 0.05, 0.04]),
   };
+  // 종이 뒤집는 소리: 사락(대역 잡음이 위로 쓸림) + 끝에 톡
+  function paperFlip(t) {
+    const rustle = (at, dur, from, to, vol) => {
+      const src = ctx.createBufferSource(), filt = ctx.createBiquadFilter(), env = ctx.createGain();
+      src.buffer = noiseBuf;
+      filt.type = 'bandpass';
+      filt.Q.value = 1.2;
+      filt.frequency.setValueAtTime(from, t + at);
+      filt.frequency.exponentialRampToValueAtTime(to, t + at + dur);
+      env.gain.setValueAtTime(0.0001, t + at);
+      env.gain.exponentialRampToValueAtTime(vol, t + at + dur * 0.35);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + at + dur);
+      src.connect(filt).connect(env).connect(master);
+      src.start(t + at, Math.random() * 0.5);
+      src.stop(t + at + dur + 0.02);
+    };
+    rustle(0, 0.24, 900, 3200, 0.22);
+    rustle(0.2, 0.2, 2600, 1200, 0.16);
+    rustle(0.4, 0.05, 4000, 4000, 0.2);
+  }
+
   function sfx(kind) {
     if (!ctx || muted) return;
     const now = ctx.currentTime;
+    if (kind === 'flip') { paperFlip(now); return; }
     let t = now;
     if (kind === 'chime') {
       if (now < chimeEnd) return;
