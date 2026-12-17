@@ -3562,6 +3562,7 @@ const POSTER_SPOTS = [
   ['3층 · 잠긴 교실 문 앞 복도', 3, 122.5, 18.9],
   ['1층 · 학교 건물 앞 (앞마당)', 1, 40, 48.8],
   ['1층 · 운동장', 1, 40, 64],
+  ['가이드 표지 · 잠긴 교실 앞 두 사람', 3, 122.5, 18, 'cover'],
 ];
 // 왼쪽부터. null 은 지후(플레이어)
 const POSTER_CAST = ['hyungseok', 'suah', 'dolsoe', null, 'eunbi', 'dad', 'gyogam'];
@@ -3581,7 +3582,7 @@ function posterScene() {
   setFloor(where, { x: cx, y: cy + 0.35, dir: 'down' });
   ambient = POSTER_TINTS[poster.tint][1]();
   const gap = poster.wide ? 1.45 : 1.1;   // 사람 사이 간격 (타일)
-  POSTER_CAST.forEach((who, i) => {
+  if (POSTER_SPOTS[poster.spot][4] !== 'cover') POSTER_CAST.forEach((who, i) => {
     const k = i - 3;
     // 바깥쪽 사람일수록 조금 뒤에 선다 (V 자 대형)
     if (who) addActor(who, cx + k * gap, cy - Math.abs(k) * 0.3, 'down', where);
@@ -3602,6 +3603,7 @@ const posterMenuItems = () => [
   ...POSTER_SPOTS.map((s, i) => ({ id: `poster:${i}`, label: (posterMode && poster.spot === i ? '● ' : '') + s[0] })),
   { id: 'posterTint', label: `화면 색: ${POSTER_TINTS[poster.tint][0]}` },
   { id: 'posterWide', label: `사람 사이 간격: ${poster.wide ? '넓게' : '좁게'}` },
+  { id: 'coverPNG', label: '가이드 표지 PNG 저장' },
   { id: 'posterEnd', label: '포스터 장면 끝내기' },
   { id: 'back', label: '◀ 뒤로' },
 ];
@@ -3647,6 +3649,24 @@ function pickDev(id) {
     else poster.wide = !poster.wide;
     if (posterMode) posterScene();   // 떠 있는 장면에 바로 반영
     DevMenu.show(posterMenuItems(), POSTER_HELP, POSTER_SPOTS.length + (id === 'posterTint' ? 0 : 1));
+  } else if (id === 'coverPNG') {
+    const cover = POSTER_SPOTS.findIndex(s => s[4] === 'cover');
+    if (!posterMode || poster.spot !== cover) {
+      poster.spot = cover;
+      posterScene();
+    }
+    DevMenu.close();
+    draw();
+    const shot = document.createElement('canvas');
+    shot.width = 1280;
+    shot.height = 720;
+    const ctx = shot.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(canvas, (VIEW_W-320)/2, (VIEW_H-180)/2, 320, 180, 0, 0, 1280, 720);
+    const link = document.createElement('a');
+    link.download = 'CLASS-X-poster.png';
+    link.href = shot.toDataURL();
+    link.click();
   } else if (id === 'posterEnd') {
     if (posterMode) endPoster();
     DevMenu.close();
@@ -3696,3 +3716,83 @@ function pickDev(id) {
     startStory(true);
   }
 })();
+
+// 표지 전용 16:9 장면. 실제 지후·상욱 프레임을 사용하고 일반 맵은 건드리지 않는다.
+function drawCoverPoster() {
+  g.save();
+  g.fillStyle = '#041318';
+  g.fillRect(0, 0, VIEW_W, VIEW_H);
+  g.translate((VIEW_W-320)/2, (VIEW_H-180)/2);
+  g.beginPath(); g.rect(0,0,320,180); g.clip();
+  g.imageSmoothingEnabled = false;
+  const box = (x,y,w,h,c) => { g.fillStyle=c; g.fillRect(x,y,w,h); };
+  const shade = (x,y,w,h,a,b) => {
+    const gradient=g.createLinearGradient(x,y,x,y+h);
+    gradient.addColorStop(0,a); gradient.addColorStop(1,b);
+    box(x,y,w,h,gradient);
+  };
+  shade(0,0,320,115,'#061820','#396060');
+  box(0,75,320,36,'#14363b');
+  for(let x=0;x<320;x+=9) box(x,76,1,34,'#0c262c');
+  box(0,73,320,2,'#63847a');
+  box(0,110,320,5,'#0a2126');
+  shade(0,115,320,65,'#385151','#081c28');
+  for(let y=116;y<180;y+=7) {
+    box(0,y,320,1,'#122d34');
+    for(let x=y%2?0:24;x<320;x+=48) box(x,y,1,7,'#20383b');
+  }
+  // 복도 창과 유리 너머의 석양
+  for(const x of [146,294]) {
+    box(x,25,51,42,'#09191c');
+    shade(x+3,28,45,35,'#10333e','#64918a');
+    for(let i=0;i<3;i++) box(x+14+i*12,28,2,35,'#173034');
+    box(x,39,51,2,'#173034');
+    box(x-1,66,53,2,'#99694a');
+  }
+  box(199,13,92,103,'#110f19');
+  box(202,15,86,99,'#915137');
+  for(const x of [205,245]) {
+    shade(x,18,39,95,'#542c26','#301a1d');
+    for(let i=0;i<39;i+=6) box(x+i,20,1,92,'#643629');
+    box(x+3,23,33,45,'#24151b');
+    shade(x+5,25,29,41,'#d55c29','#ffed98');
+    for(let i=0;i<3;i++) box(x+5,30+i*9,29,1,'#ffbd5866');
+    box(x+18,24,3,43,'#7a4027');
+    box(x+4,44,31,3,'#7a4027');
+    box(x+3,76,33,31,'#24171c');
+    box(x+5,78,29,27,'#57312b');
+    box(x+3,69,33,1,'#d98749');
+  }
+  box(198,11,94,3,'#ae6940');
+  box(204,113,80,2,'#ffd071');
+  const halo=g.createRadialGradient(245,67,3,245,67,77);
+  halo.addColorStop(0,'#ffa33480'); halo.addColorStop(1,'#ff9b2600');
+  box(167,0,153,150,halo);
+  for(let i=0;i<65;i++) {
+    box(204-i,115+i,80+i*2,1,'rgba(255,166,59,'+(.48*(1-i/65))+')');
+    box(218+(i*37)%46-i%13,115+i,6+i%17,1,'#ffd17942');
+  }
+  for(let i=0;i<15;i++){
+    const x=207+i*5,y=56+Math.round(13*Math.sin(Math.PI*i/14));
+    box(x,y,7,5,'#241c21'); box(x+1,y,5,1,'#c7a584'); box(x+2,y+2,3,1,'#83543a');
+  }
+  box(240,61,10,12,'#281c1d'); box(242,63,6,8,'#ffcb62');
+  box(243,65,4,5,'#342124'); box(237,68,16,14,'#281b20');
+  shade(239,69,12,11,'#ffe481','#be6024'); box(244,72,3,5,'#45251e');
+  for(let i=0;i<86;i++) box(150+i*71%170,i*i*17%147,1,1,'#ffe59c88');
+  const gap=poster.wide?35:26;
+  for(const [frames,x,y] of [[friendFrames,245-gap,101],[playerFrames,245+gap,96]]){
+    for(let j=0;j<32;j++) box(x-10+Math.sign(x-245)*j,y+41+j,20,1,'#11151b9c');
+    g.drawImage(frames.up[0],x-16,y,32,48);
+  }
+  const ink=g.createLinearGradient(0,0,205,0);
+  ink.addColorStop(0,'#031219');ink.addColorStop(.6,'#031219ee');ink.addColorStop(1,'#03121900');
+  box(0,0,205,180,ink);
+  if(ambient) for(const c of ambient) box(0,0,320,180,c);
+  g.textBaseline='middle'; g.textAlign='left';
+  for(const [text,y,size,color] of [['C L A S S   X',55,13,'#ffc568'],['사라진 교실',87,28,'#fff2d3'],['플레이 가이드',123,16,'#87efce']]){
+    g.font='bold '+size+'px "Noto Sans CJK KR", "Malgun Gothic", sans-serif';
+    g.fillStyle=color; g.fillText(text,15,y,169);
+  }
+  g.restore();
+}

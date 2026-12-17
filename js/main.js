@@ -1148,6 +1148,7 @@ function draw() {
   if (Experiment.isOpen) Experiment.draw(g, time);
   else if (FullMap.isOpen) FullMap.draw(g, floor, player, time);
   else if (minimapOn && !cutscene && !dialog.pages && !Notebook.isOpen && !Menu.isOpen && !DevMenu.isOpen && !fade.alpha) drawMinimap(g, floor, player, time);
+  if (posterMode && POSTER_SPOTS[poster.spot][4] === 'cover') drawCoverPoster();
   if (railScene) drawRail(railScene);
   MapText.end();
 
