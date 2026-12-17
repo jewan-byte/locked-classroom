@@ -644,7 +644,6 @@ function examine() {
   let pages = r.name === '옥상 벽의 낙서' && flags.sawReport
     ? [...r.text.slice(0, -1), '…J. 재민일까, 준호일까.'] : r.text;
   if (flags.memory === 'suah' && flags.shHall && r.type === 'lockers') pages = ['진이가 방금 발로 찬 자리다. 철판이 움푹 들어갔다.'];
-  if (r.gameCase && flags.sawReport) pages = [...pages, '…J. 재민 씨가 아빠한테 준 건가?'];
   if (r.name === '기말고사 감독표' && flags.foundAlbum) pages = [...pages.slice(0,-1), '권도윤. 지금 우리 학교 교감 선생님이다.'];
   const closed = openDialog(pages);
   if (r.flag) flags[r.flag] = true;
