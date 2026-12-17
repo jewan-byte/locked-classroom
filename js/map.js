@@ -283,7 +283,7 @@ function build2F() {
   northRoom(b,'소회의실',82,4,'carpet');
   b.obj('table',83,7,2,2);
   northRoom(b,'자료실',88,4,'carpet');
-  b.obj('bookshelf',88,4,4,1,clue('옛 교실 배치도','1996년 2층의 2학년 4반. 층수 변경 뒤 지금의 3층 동쪽 끝이다.','“탈의실”이라고 고쳐 쓴 글자 옆에 “출입 금지” 도장이 찍혔다.'));
+  b.obj('bookshelf',88,4,4,1,clue('옛 교실 배치도','1996년 2층의 2학년 4반. 층수 변경 뒤 지금의 3층 동쪽 끝이다.','옛 반 이름을 지운 자리에 “출입 금지” 도장이 찍혔다.'));
   northRoom(b,'다목적교실1',94,6,'carpet');
   b.obj('table',95,8,4,2);
   northRoom(b,'비전룸',102);
@@ -327,10 +327,10 @@ function build3F() {
   b.obj('table',104,8,4,2,look('다목적교실2 탁자. 운동장 쪽 창문에서 바람이 들어온다.'));
   b.obj('plant',102,5);
   b.dec('window',108,2,2,2,{script:'communityWindow',prompt:'운동장 쪽 창문 보기'});
-  b.room('탈의실',112,4,12,10,'wood');
+  b.room('잠긴 교실',112,4,12,10,'wood');
   b.carve(122,14,2,2,'door');
   b.obj('padlock',122,14,2,2,{script:'lockedDoor',prompt:'자물쇠 살펴보기'});
-  b.regions.find(r=>r.name==='탈의실').dark=[[112,4,12,10],[122,14,2,2,'fade']];
+  b.regions.find(r=>r.name==='잠긴 교실').dark=[[112,4,12,10],[122,14,2,2,'fade']];
   b.dec('window',112,2,2,2,{script:'roomWindow',prompt:'난간을 따라 돌아가기'});
   b.dec('blackboard', 114, 3, 6, 1, clue('칠판 구석의 글씨',
     '칠판은 거의 다 지워져 있다.',
@@ -362,7 +362,7 @@ function build3F() {
   northRoom(b,'아트리움',144,10);
   b.obj('stage',145,5,8,2);
   b.obj('bench',145,10,2,1,{ ...look('옛 옥상 벤치. 누가 등받이에 정(正) 자를 잔뜩 그어 놓았다.'), script:'myth', myth:7, prompt:'조사하기' });
-  b.obj('bookshelf',150,9,4,1,{ ...look('졸업앨범과 학급 앨범이 연도별로 꽂혀 있다.', '…1996년 2학년 4반의 학급 앨범만 없다. 탈의실에 있었으니까.'), script:'gradAlbumEgg', prompt:'조사하기' });
+  b.obj('bookshelf',150,9,4,1,{ ...look('졸업앨범과 학급 앨범이 연도별로 꽂혀 있다.', '…1996년 2학년 4반의 학급 앨범만 없다. 잠긴 교실에 있었으니까.'), script:'gradAlbumEgg', prompt:'조사하기' });
   b.dec('poster', 70, 15, 2, 1, clue('옥상 벽의 낙서',
     '옛 옥상 출입구 옆 벽. 덧칠한 페인트 밑으로 오래된 낙서가 비쳐 보인다.',
     '"너도 전학 가고 싶냐?" 날카로운 걸로 꾹꾹 눌러 긁은 글씨.',
