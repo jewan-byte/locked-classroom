@@ -34,6 +34,8 @@ function resetFlags() {
   for (const k of Object.keys(flags)) delete flags[k];
   Object.assign(flags, {
     bread: 0, hoop: 0, elevatorUses: 0,
+    elevSeq: 0,          // 엘리베이터를 1→2→3→4층 차례로 탄 데까지 (4가 되면 옥상 버튼)
+    roofOpen: false,     // 옥상(5층) 버튼이 생김
     // 프롤로그 (월요일 아침)
     talkedDad: false,    // 아침 먹으며 아빠와 얘기함
     calledBack: false,   // 밥 안 먹고 나가려다 아빠한테 불려옴
@@ -2967,6 +2969,39 @@ const SCRIPTS = {
       '한 번, 두 번, 세 번 당겼다. 쑥—',
       { who: FRIEND, text: '…이거 7대 미신에 넣지 마라.' },
     );
+  },
+
+  // 1→2→3→4층 차례로 타고 나면: 진짜 5층 버튼
+  async roofUnlocked() {
+    await say(
+      '띵— 4층.',
+      '내리려는데 버튼판에서 불빛 하나가 깜빡였다.',
+      '…1, 2, 3, 4 위에 못 보던 버튼이 있다. "5"',
+    );
+    if (companion.following && !flags.memory) {
+      await say(
+        { who: FRIEND, text: '야, 야. 그거 5층 버튼이지? 우리 학교 4층까지밖에 없잖아.' },
+        { who: ME, text: '…한 번 눌러 볼까?' },
+      );
+    }
+  },
+
+  // 옥상에 처음 도착
+  async roofArrive() {
+    if (flags.roofSeen) return;
+    flags.roofSeen = true;
+    await say(
+      '띵— 5층.',
+      '문이 열리자 찬 바람이 훅 들어왔다.',
+      '…옥상이다. 하늘이 엄청 가깝다.',
+    );
+    if (companion.following && !flags.memory) {
+      await say(
+        { who: FRIEND, text: '1층, 2층, 3층, 4층 차례로 타면 옥상에 간다… 이거 미신 아니었어?' },
+        { who: ME, text: '그런 미신도 있었어?' },
+        { who: FRIEND, text: '…방금 내가 만들었어. 근데 진짜잖아.' },
+      );
+    }
   },
 
   // 엘리베이터 일곱 번째: 없는 5층 버튼

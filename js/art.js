@@ -60,6 +60,15 @@ const TILE_ART = {
   },
 
   // 교실: 나무 마루
+  // 옥상 바닥: 초록 방수 페인트, 이음매와 배수구 얼룩
+  rooftop(g, x, y, tx, ty) {
+    rect(g, x, y, 16, 16, '#6f9a76');
+    if ((tx + ty) % 2) rect(g, x, y, 16, 16, '#6a9471');
+    rect(g, x, y + 15, 16, 1, '#5e8664');
+    rect(g, x + 15, y, 1, 16, '#5e8664');
+    if (hash(tx, ty, 9) < 0.12) rect(g, x + 4, y + 6, 5, 3, '#7fa886');
+  },
+
   wood(g, x, y, tx, ty) {
     for (let r = 0; r < 4; r++) {
       const py = y + r * 4;
@@ -211,6 +220,7 @@ const DIGITS = {
   1: ['010', '110', '010', '010', '111'],
   2: ['111', '001', '111', '100', '111'],
   3: ['111', '001', '111', '001', '111'],
+  5: ['111', '100', '111', '001', '111'],
 };
 function pixelDigit(g, n, x, y, color) {
   (DIGITS[n] || []).forEach((row, r) => {
@@ -311,6 +321,32 @@ const DECO_ART = {
     rect(g, x + 4, y + 4, w - 8, 9, '#3b3326');
     rect(g, x + 5, y + 5, w - 10, 7, '#4a4132');
     for (let px = x + 10; px < x + w - 10; px += 7) rect(g, px, y + 7, 4, 3, '#c9a646');
+  },
+
+  // 옥상 난간: 하늘 + 먼 동네 + 콘크리트 난간과 철제 손잡이 (2칸 높이 벽면용)
+  roofSky(g, x, y, w) {
+    rect(g, x, y, w, 22, '#8fc3e6');
+    rect(g, x, y, w, 6, '#7ab4dc');
+    for (let px = x; px < x + w; px += 6) {
+      const bh = 4 + Math.floor(hash(px, y, 3) * 9);
+      const col = hash(px, 1, 4) < 0.5 ? '#7d8fa3' : '#90a1b3';
+      rect(g, px, y + 22 - bh, 6, bh, col);
+      if (bh > 6) rect(g, px + 2, y + 24 - bh, 1, 1, '#d9e4ee');
+    }
+    rect(g, x, y + 22, w, 10, '#b8b4aa');
+    rect(g, x, y + 22, w, 2, '#d3cfc4');
+    rect(g, x, y + 30, w, 2, '#97938a');
+    rect(g, x, y + 12, w, 1, '#4c5560');
+    rect(g, x, y + 17, w, 1, '#4c5560');
+    for (let px = x + 3; px < x + w; px += 10) rect(g, px, y + 12, 1, 10, '#4c5560');
+  },
+
+  // 옥상 엘리베이터 기계실 벽 (엘리베이터 문이 이 위에 그려진다)
+  penthouse(g, x, y, w, h) {
+    rect(g, x, y, w, h, '#c9c2b2');
+    rect(g, x, y, w, 3, '#a39c8c');
+    rect(g, x, y + h - 3, w, 3, '#8f897b');
+    for (let py = y + 8; py < y + h - 4; py += 8) rect(g, x, py, w, 1, '#bdb6a6');
   },
 
   // 엘리베이터 문 (2×2, 위에 층 표시)
@@ -463,6 +499,51 @@ const OBJ_ART = {
       rect(g, 3, 21, 10, 1, '#7c8996');
       rect(g, 4, 26, 1, 3, '#3b424a');
       rect(g, 11, 26, 1, 3, '#3b424a');
+    },
+  },
+
+  // 옥상 물탱크 (3×3)
+  watertank: {
+    up: 10,
+    draw(g, w, h) {
+      rect(g, 3, h - 6, w - 6, 5, '#6b6f75');
+      rect(g, 2, -10, w - 4, h + 4, '#4f86b8');
+      rect(g, 2, -10, w - 4, 4, '#6fa3cf');
+      rect(g, 5, -6, 3, h - 2, '#6fa3cf');
+      rect(g, 2, 8, w - 4, 1, '#3d6d97');
+      rect(g, 2, 22, w - 4, 1, '#3d6d97');
+      rect(g, w - 8, -4, 2, h - 6, '#9a9ea4');
+    },
+  },
+
+  // 실외기 (2×1)
+  acunit: {
+    up: 8,
+    draw(g, w) {
+      rect(g, 1, -8, w - 2, 20, '#d9dcdf');
+      rect(g, 1, -8, w - 2, 2, '#eef0f2');
+      rect(g, 4, -4, 14, 14, '#a9aeb4');
+      rect(g, 6, -2, 10, 10, '#5d636a');
+      rect(g, 10, 2, 2, 2, '#c3c8cd');
+      rect(g, 6, 2, 10, 1, '#7a8087');
+      rect(g, 22, -4, 7, 1, '#a9aeb4');
+      rect(g, 22, -1, 7, 1, '#a9aeb4');
+      rect(g, 2, 12, 3, 2, '#55595e');
+      rect(g, w - 5, 12, 3, 2, '#55595e');
+    },
+  },
+
+  // 상추 화분 (3×1)
+  planter: {
+    up: 6,
+    draw(g, w) {
+      for (let px = 3; px < w - 4; px += 5) {
+        rect(g, px, -6, 4, 4, '#6fb55a');
+        rect(g, px + 1, -7, 2, 2, '#8fd07a');
+      }
+      rect(g, 1, -2, w - 2, 12, '#9b6a3a');
+      rect(g, 1, -2, w - 2, 2, '#5a3d22');
+      rect(g, 1, 4, w - 2, 1, '#86592f');
     },
   },
 

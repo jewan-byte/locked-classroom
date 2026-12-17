@@ -563,24 +563,32 @@ function updateDialog(dt) {
 
 // ── 엘리베이터 ──
 
+// 옥상(5층)은 1→2→3→4층을 차례로 타야 버튼이 생긴다 (flags.roofOpen)
 function useElevator() {
   const here = floor.map.n;
-  const ghost = (flags.elevatorUses || 0) % 7 === 6 && !flags.ghostTried;
-  const options = [...SCHOOL_FLOORS.map(n => `${n}층`), ...(ghost ? ['5층'] : []), '취소'];
+  const roof = !!flags.roofOpen;
+  const ghost = !roof && (flags.elevatorUses || 0) % 7 === 6 && !flags.ghostTried;
+  const top = SCHOOL_FLOORS.length;   // '5층' 선택지 자리
+  const options = [...SCHOOL_FLOORS.map(n => `${n}층`), ...(roof || ghost ? ['5층'] : []), '취소'];
   openDialog([ghost ? '엘리베이터다. …버튼이 하나 더 있다?' : '엘리베이터다. 몇 층으로 갈까?'], {
     options,
-    index: SCHOOL_FLOORS.indexOf(here),
+    index: here === 'roof' ? top : SCHOOL_FLOORS.indexOf(here),
     onPick(i) {
-      if (ghost && i === SCHOOL_FLOORS.length) { flags.ghostTried = true; return runScript('elevatorEgg'); }
-      const n = SCHOOL_FLOORS[i];
+      if (ghost && i === top) { flags.ghostTried = true; return runScript('elevatorEgg'); }
+      const n = roof && i === top ? 'roof' : SCHOOL_FLOORS[i];
       if (n === undefined) return;
       if (n === here) {
-        openDialog([`여기가 ${n}층이다.`]);
+        openDialog([n === 'roof' ? '여기가 옥상이다.' : `여기가 ${n}층이다.`]);
         return;
       }
       flags.elevatorUses = (flags.elevatorUses || 0) + 1;
       flags.ghostTried = false;
-      fadeTo(() => setFloor(n, ELEVATOR_ARRIVE));
+      // 1층에서 2층, 2층에서 3층, 3층에서 4층… 한 층씩 차례로 올라가야 이어진다
+      flags.elevSeq = typeof n === 'number' && n === here + 1 && (here === 1 || flags.elevSeq === here) ? n : 0;
+      const unlock = !roof && flags.elevSeq === 4;
+      if (unlock) flags.roofOpen = true;
+      if (n === 'roof') return fadeTo(() => setFloor('roof', ROOF_ARRIVE), () => runScript('roofArrive'));
+      fadeTo(() => setFloor(n, ELEVATOR_ARRIVE), unlock ? () => runScript('roofUnlocked') : null);
     },
   });
 }

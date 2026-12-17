@@ -54,6 +54,7 @@ function createFloor(n, W, H, { label = `${n}층`, style = null, scenery = null,
 // ── 공통 뼈대 (실제 학교 배치도대로) ─────────────
 
 const ELEVATOR_ARRIVE = { x: 61, y: 17.7, dir: 'down' };
+const ROOF_ARRIVE = { x: 20, y: 5.7, dir: 'down' };
 const SLOT = i => 2 + i * 10;
 
 // 위쪽 줄 방 (문은 아래 벽 가운데)
@@ -767,7 +768,25 @@ function buildPast2F() {
 }
 
 function buildWorld() {
-  return { home: buildHome(), bus: buildBus(), 1: build1F(), 2: build2F(), 3: build3F(), 4: build4F(), p2: buildPast2F() };
+  return { home: buildHome(), bus: buildBus(), 1: build1F(), 2: build2F(), 3: build3F(), 4: build4F(), roof: buildRoof(), p2: buildPast2F() };
+}
+
+// ── 옥상 (5층, 이스터 에그): 엘리베이터를 1→2→3→4층 차례로 타야 갈 수 있다 ──
+function buildRoof() {
+  const b = createFloor('roof', 40, 18, { label: '옥상' });
+  b.room('옥상', 2, 4, 36, 12, 'rooftop');
+  b.dec('roofSky', 2, 2, 14, 2, look('난간 너머로 학교 앞 동네가 한눈에 보인다.', '운동장에서 누가 공을 차고 있다. 개미만 하다.'));
+  b.dec('roofSky', 24, 2, 14, 2, look('바람이 세다. 머리가 다 날린다.', '…여기서 소리 지르면 운동장까지 들릴까. 참자.'));
+  b.dec('penthouse', 16, 2, 8, 2);
+  b.dec('elevator', 19, 2, 2, 2, { elevator: true, floor: 5 });
+  b.obj('watertank', 4, 6, 3, 3, look('커다란 물탱크. "관계자 외 출입 금지"라고 쓰여 있다.', '…나도 관계자는 아니다.'));
+  b.obj('acunit', 30, 5, 2, 1, look('실외기가 윙윙 돌아간다. 뜨거운 바람이 나온다.', '아래층 선생님들은 지금 따뜻하겠지.'));
+  b.obj('acunit', 33, 5, 2, 1);
+  b.obj('planter', 5, 13, 3, 1, look('누가 옥상에서 상추를 키우고 있다.', '팻말: "교감 선생님 것. 손대지 마시오."', '…진짜 교감 선생님 거야?'));
+  b.obj('planter', 9, 13, 3, 1);
+  b.obj('bench', 26, 11, 2, 1, look('벤치에 누워 봤다. 하늘밖에 안 보인다.', '…좋다. 수업 종소리도 여기선 작게 들린다.'));
+  b.obj('plant', 36, 14);
+  return finishFloor(b);
 }
 
 // 바닥·벽·장식을 한 장의 큰 캔버스에 미리 그려둔다
