@@ -670,6 +670,7 @@ function examine() {
     const drawing = new Image();
     drawing.id = 'desk-drawing';
     drawing.alt = '2학년 4반 책상 위의 그림';
+    drawing.onerror = () => drawing.remove();   // 그림 파일이 없으면 대사만
     drawing.src = r.drawing;
     dialogBox.appendChild(drawing);
   }
