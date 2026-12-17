@@ -989,9 +989,7 @@ function draw() {
   if (floor.map.scenery !== null) drawScenery(g, 2 * TILE - camX, floor.map.scenery * TILE - camY, mapW - 4 * TILE, 2 * TILE, time);
   if (floor.map.night && floor.map.night.sky) drawStars(camX, camY);
   const upperSchool = floor.map.n >= 2 && floor.map.n <= 4;
-  if (upperSchool) drawSchoolView(g, floor, ambient === EVENING ? 2 : ambient === DUSK || ambient === DUST ? 1 : 0, camX, camY);
   g.drawImage(floor.canvas, -camX, -camY);
-  if (upperSchool) drawSchoolWindows(g, floor, camX, camY);
 
   // 계단 입구에서 도착 층을 확인할 수 있다.
   MapText.begin();
@@ -1131,6 +1129,22 @@ function draw() {
       g.fillStyle = c;
       g.fillRect(0, 0, VIEW_W, VIEW_H);
     }
+  }
+
+  // 위층의 건물 바깥은 노을·저녁 색이 덧씌워지지 않게 한다.
+  if (upperSchool && ambient) {
+    if (!floor.exterior) {
+      const mask = new Path2D();
+      floor.map.kinds.forEach((row, y) => row.forEach((kind, x) => {
+        if (kind === 'exterior') mask.rect(x*TILE, y*TILE, TILE, TILE);
+      }));
+      floor.exterior = mask;
+    }
+    g.save();
+    g.translate(-camX, -camY);
+    g.fillStyle = '#000';
+    g.fill(floor.exterior);
+    g.restore();
   }
 
   // 캐릭터 옆 상호작용 표시 (글자를 또렷하게 하려고 HTML로 띄운다, 위치는 게임 픽셀 단위)
