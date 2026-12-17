@@ -86,6 +86,8 @@ Object.assign(OBJ_ART, {
   padlock: {
     up: 4,
     draw(g, w) {
+      g.save();
+      g.translate(0, 10);
       for (let cx = 1; cx < w - 1; cx += 3) rect(g, cx, 2 + (cx % 2), 2, 1, '#9a9a9a');
       rect(g, (w >> 1) - 3, 1, 6, 4, 'rgba(0,0,0,0)');
       rect(g, (w >> 1) - 2, 0, 4, 1, '#8a8a8a');
@@ -94,9 +96,7 @@ Object.assign(OBJ_ART, {
       rect(g, (w >> 1) - 4, 4, 8, 6, '#c9a43a');
       rect(g, (w >> 1) - 4, 4, 8, 1, '#e8c860');
       rect(g, (w >> 1) - 1, 6, 2, 2, '#3a2a10');
-      // "관계자 외 출입금지" 종이
-      rect(g, 2, 11, w - 4, 4, '#f0ead8');
-      rect(g, 4, 12, w - 8, 1, '#b8323f');
+      g.restore();
     },
   },
   // 낡은 학급 사물함 (뒤쪽 벽)

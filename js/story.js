@@ -3571,6 +3571,7 @@ const poster = { spot: 0, tint: 0, wide: false };
 
 function setPoster(on) {
   posterMode = on;
+  coverType.hidden = !on || POSTER_SPOTS[poster.spot][4] !== "cover";
   stage.classList.toggle('poster', on);
 }
 
@@ -3663,6 +3664,7 @@ function pickDev(id) {
     const ctx = shot.getContext('2d');
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(canvas, (VIEW_W-320)/2, (VIEW_H-180)/2, 320, 180, 0, 0, 1280, 720);
+    ctx.drawImage(coverType, 0, 0);
     const link = document.createElement('a');
     link.download = 'CLASS-X-poster.png';
     link.href = shot.toDataURL();
@@ -3731,20 +3733,20 @@ function drawCoverPoster() {
     gradient.addColorStop(0,a); gradient.addColorStop(1,b);
     box(x,y,w,h,gradient);
   };
-  shade(0,0,320,115,'#061820','#396060');
-  box(0,75,320,36,'#14363b');
+  shade(0,0,320,115,'#395761','#e2b877');
+  box(0,75,320,36,'#477673');
   for(let x=0;x<320;x+=9) box(x,76,1,34,'#0c262c');
   box(0,73,320,2,'#63847a');
   box(0,110,320,5,'#0a2126');
-  shade(0,115,320,65,'#385151','#081c28');
+  shade(0,115,320,65,'#cc9860','#534047');
   for(let y=116;y<180;y+=7) {
-    box(0,y,320,1,'#122d34');
+    box(0,y,320,1,'#735046');
     for(let x=y%2?0:24;x<320;x+=48) box(x,y,1,7,'#20383b');
   }
   // 복도 창과 유리 너머의 석양
   for(const x of [146,294]) {
     box(x,25,51,42,'#09191c');
-    shade(x+3,28,45,35,'#10333e','#64918a');
+    shade(x+3,28,45,35,'#ff9f37','#fff5bf');
     for(let i=0;i<3;i++) box(x+14+i*12,28,2,35,'#173034');
     box(x,39,51,2,'#173034');
     box(x-1,66,53,2,'#99694a');
@@ -3755,44 +3757,65 @@ function drawCoverPoster() {
     shade(x,18,39,95,'#542c26','#301a1d');
     for(let i=0;i<39;i+=6) box(x+i,20,1,92,'#643629');
     box(x+3,23,33,45,'#24151b');
-    shade(x+5,25,29,41,'#d55c29','#ffed98');
-    for(let i=0;i<3;i++) box(x+5,30+i*9,29,1,'#ffbd5866');
-    box(x+18,24,3,43,'#7a4027');
-    box(x+4,44,31,3,'#7a4027');
+    shade(x+5,25,29,41,'#070e18','#182738');
+    for(let i=0;i<3;i++) box(x+5,30+i*9,29,1,'#597a8a33');
+    box(x+18,24,3,43,'#332830');
+    box(x+4,44,31,3,'#332830');
     box(x+3,76,33,31,'#24171c');
     box(x+5,78,29,27,'#57312b');
     box(x+3,69,33,1,'#d98749');
   }
   box(198,11,94,3,'#ae6940');
-  box(204,113,80,2,'#ffd071');
-  const halo=g.createRadialGradient(245,67,3,245,67,77);
-  halo.addColorStop(0,'#ffa33480'); halo.addColorStop(1,'#ff9b2600');
-  box(167,0,153,150,halo);
-  for(let i=0;i<65;i++) {
-    box(204-i,115+i,80+i*2,1,'rgba(255,166,59,'+(.48*(1-i/65))+')');
-    box(218+(i*37)%46-i%13,115+i,6+i%17,1,'#ffd17942');
+  // 복도 양쪽 창에서 들어오는 빛. 문 앞은 그늘로 남긴다.
+  for(const x of [174,318]){
+    const halo=g.createRadialGradient(x,49,6,x,49,74);
+    halo.addColorStop(0,'#ffcd6288'); halo.addColorStop(1,'#ffa13700');
+    box(x-74,0,148,124,halo);
+    for(let i=0;i<65;i++){
+      const left=x-25+Math.round((245-x)*i/125);
+      box(left,115+i,49,1,'#ffcb6877');
+      box(left+23,115+i,3,1,'#51372d66');
+      if(i%7===0) box(left,115+i,49,1,'#86563488');
+    }
   }
+  box(204,113,80,2,'#10121e');
   for(let i=0;i<15;i++){
-    const x=207+i*5,y=56+Math.round(13*Math.sin(Math.PI*i/14));
-    box(x,y,7,5,'#241c21'); box(x+1,y,5,1,'#c7a584'); box(x+2,y+2,3,1,'#83543a');
+    const x=207+i*5,y=64+Math.round(13*Math.sin(Math.PI*i/14));
+    box(x,y,7,5,'#121621'); box(x+1,y,5,1,'#e3e8ee'); box(x+2,y+2,3,1,'#838c97');
   }
+  g.save(); g.translate(0,8);
   box(240,61,10,12,'#281c1d'); box(242,63,6,8,'#ffcb62');
   box(243,65,4,5,'#342124'); box(237,68,16,14,'#281b20');
   shade(239,69,12,11,'#ffe481','#be6024'); box(244,72,3,5,'#45251e');
+  g.restore();
   for(let i=0;i<86;i++) box(150+i*71%170,i*i*17%147,1,1,'#ffe59c88');
   const gap=poster.wide?35:26;
   for(const [frames,x,y] of [[friendFrames,245-gap,101],[playerFrames,245+gap,96]]){
-    for(let j=0;j<32;j++) box(x-10+Math.sign(x-245)*j,y+41+j,20,1,'#11151b9c');
+    for(let j=0;j<32;j++) box(x-10+-Math.sign(x-245)*Math.round(j*0.57),y+41+j,20,1,'#11151bbd');
     g.drawImage(frames.up[0],x-16,y,32,48);
   }
   const ink=g.createLinearGradient(0,0,205,0);
   ink.addColorStop(0,'#031219');ink.addColorStop(.6,'#031219ee');ink.addColorStop(1,'#03121900');
   box(0,0,205,180,ink);
   if(ambient) for(const c of ambient) box(0,0,320,180,c);
+  g.restore();
+  coverType.style.width = (32000/VIEW_W)+'%';
+}
+
+// 화면용 픽셀 아트와 분리해 저장 해상도에서 한글을 한 번만 그린다.
+const coverType = document.createElement('canvas');
+coverType.width = 1280;
+coverType.height = 720;
+coverType.hidden = true;
+coverType.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;height:75%';
+canvas.after(coverType);
+function drawCoverType(g) {
+  g.setTransform(4,0,0,4,0,0);
+  g.clearRect(0,0,320,180);
   g.textBaseline='middle'; g.textAlign='left';
   for(const [text,y,size,color] of [['C L A S S   X',55,13,'#ffc568'],['사라진 교실',87,28,'#fff2d3'],['플레이 가이드',123,16,'#87efce']]){
     g.font='bold '+size+'px "Noto Sans CJK KR", "Malgun Gothic", sans-serif';
     g.fillStyle=color; g.fillText(text,15,y,169);
   }
-  g.restore();
 }
+drawCoverType(coverType.getContext('2d'));
