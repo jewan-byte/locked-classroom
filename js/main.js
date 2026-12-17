@@ -995,17 +995,21 @@ function draw() {
   MapText.begin();
   if (SCHOOL_FLOORS.includes(floor.map.n) && !FullMap.isOpen && !Experiment.isOpen && !cutscene && !fade.alpha) {
     const n = floor.map.n;
+    // 바닥 화살표와 같은 반투명 흰색에 장면의 조명을 반영한다.
+    const paint = ambient === DUSK ? 'rgba(224,192,186,.55)'
+      : ambient === EVENING ? 'rgba(166,166,178,.55)'
+      : ambient === DUST ? 'rgba(170,155,145,.55)' : 'rgba(255,255,255,.55)';
     function sign(x, label, y=11) {
       const sx = x * TILE - camX, sy = y * TILE - camY;
-      if (sx < -21 || sx > VIEW_W+21 || sy < -14 || sy > VIEW_H) return;
-      MapText.label(label, sx, sy+7, 42, 14, '#ffe393', '#15253b');
+      if (sx < -16 || sx > VIEW_W+16 || sy < -14 || sy > VIEW_H) return;
+      MapText.label(label, sx, sy+6, 32, 12, paint, 'transparent', true);
     }
     for (const x of SIDE_STAIRS) {
-      if(n<4) sign(x+2,'▲ '+(n+1)+'층',22);
-      if(n>1) sign(x+6,'▼ '+(n-1)+'층',22);
+      if(n<4) sign(x+2,(n+1)+'층',23);
+      if(n>1) sign(x+6,(n-1)+'층',23);
     }
-    sign(64, n < 4 ? '▲ ' + (n+1) + '층' : '상층');
-    if (n > 1) sign(68, '▼ ' + (n-1) + '층');
+    sign(64, n < 4 ? (n+1) + '층' : '상층');
+    if (n > 1) sign(68, (n-1) + '층');
   }
 
   if (floor.map.n === 1 && flags.leftRoom && !flags.ch2 && !flags.mondayEvening) {

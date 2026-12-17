@@ -53,12 +53,12 @@ function hideDarkRooms(g, floor, ox, oy, s) {
 // 픽셀 캔버스 확대와 별개로 브라우저 해상도에서 한글을 표시한다.
 const MapText = (() => {
   const layer = document.createElement('div');
-  layer.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none;font:600 calc(var(--s)*7px)/1.2 system-ui,sans-serif';
+  layer.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none;line-height:1.2';
   document.getElementById('screen').after(layer);
   const pool = [];
   let used = 0;
   function begin() { used = 0; }
-  function label(text, x, y, width, height, color, bg) {
+  function label(text, x, y, width, height, color, bg, stair = false) {
     let el = pool[used++];
     if (!el) {
       el = document.createElement('span');
@@ -69,7 +69,9 @@ const MapText = (() => {
     if (el.textContent !== text) el.textContent = text;
     const size = v => 'calc(var(--s) * ' + v + 'px)';
     Object.assign(el.style, {display:'grid', left:size(x), top:size(y), width:size(width),
-      height:size(height), color, background:bg, fontSize:size(Math.min(height*.68,(width-1)/text.length))});
+      height:size(height), color, background:bg,
+      fontFamily:stair ? 'inherit' : 'system-ui,sans-serif', fontWeight:stair ? 'inherit' : '600',
+      fontSize:size(stair ? 6.5 : Math.min(height*.68,(width-1)/text.length))});
   }
   function end() {
     for (let i=used; i<pool.length; i++) pool[i].style.display='none';
