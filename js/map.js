@@ -318,7 +318,7 @@ function build3F() {
   b.dec('bulletin', 18, 15, 3, 1, { script: 'examBoard', prompt: '조사하기' });
   // 2학년 3반 칠판 (이스터 에그)
   Object.assign(b.deco.find(d => d.type === 'blackboard' && d.x === 33 && d.y === 2), {
-    prompt: '조사하기', text: ['칠판에 무언가 적혀 있다.', '청소 당번 황서.....', '마지막 글씨는 번져서 잘 보이지 않는다.'],
+    chalk: '청소당번 황서.....~', prompt: '조사하기', text: ['칠판에 무언가 적혀 있다.', '청소 당번 황서.....', '마지막 글씨는 번져서 잘 보이지 않는다.'],
   });
   // 2학년 4반 (지후네 반)
   const fourth = 42;

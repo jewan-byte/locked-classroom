@@ -233,11 +233,12 @@ const DECO_ART = {
   },
 
   // h가 1칸이면 낮은 벽용 작은 칠판
-  blackboard(g, x, y, w, h) {
+  blackboard(g, x, y, w, h, d) {
     const X = x + 2, Y = h >= 32 ? y + 4 : y + 1, W = w - 4, H = h >= 32 ? 19 : 11;
     rect(g, X, Y, W, H, '#73532f');
     rect(g, X + 2, Y + 2, W - 4, H - 4, '#2f5b47');
-    for (let i = 0; i < 14; i++) {
+    if (d?.chalk) chalkWriting(g, X + 5, Y + 6, d.chalk);
+    for (let i = 0; i < (d?.chalk ? 0 : 14); i++) {
       const cx = X + 4 + Math.floor(hash(i, x) * (W - 14));
       const cy = Y + 4 + Math.floor(hash(x, i) * (H - 9));
       rect(g, cx, cy, 2 + Math.floor(hash(i, i + x) * 6), 1, '#bcd3c5');
@@ -246,6 +247,7 @@ const DECO_ART = {
     rect(g, X + 10, Y + H - 1, 3, 1, '#f4f4f4');
   },
 
+  // 2-3반 칠판 분필 글씨는 blackboard 안에서 chalkWriting 으로 그린다
   // 게시판 (1칸 높이 벽면용)
   bulletin(g, x, y, w) {
     rect(g, x + 1, y + 1, w - 2, 8, '#7c5a33');
@@ -1661,4 +1663,36 @@ function drawScenery(g, x0, y0, w, h, t) {
   rect(g, x0, ground, w, h, '#6a6a70');
   layer(t * 140, 18, (i, x) => rect(g, x, ground + 3, 9, 1, '#e8e2c0'));
   g.restore();
+}
+
+// 칠판 분필 글씨: 7×7 손글씨 글자들 + 점 + 끝이 번진 자국
+const CHALK_GLYPHS = {
+  청: ['.#...#.', '###..#.', '.#..##.', '#.#..#.', '..###..', '.#...#.', '..###..'],
+  소: ['...#...', '..#.#..', '.#...#.', '...#...', '...#...', '#######', '.......'],
+  당: ['####.#.', '#....##', '####.#.', '.......', '..###..', '.#...#.', '..###..'],
+  번: ['#.#..#.', '###.##.', '###..#.', '.......', '.#.....', '.#.....', '.#####.'],
+  황: ['.#...#.', '###..##', '.#.#.#.', '#####..', '..###..', '.#...#.', '..###..'],
+  서: ['..#...#', '..#...#', '.#.#.##', '#...#.#', '......#', '......#', '......#'],
+};
+function chalkWriting(g, x, y, text) {
+  let cx = x;
+  for (const ch of text) {
+    if (ch === ' ') { cx += 4; continue; }
+    if (ch === '.') { rect(g, cx, y + 6, 1, 1, '#e6efe9'); cx += 2; continue; }
+    if (ch === '~') {   // 지워져 번진 자리: 뿌연 분필 가루와 끊긴 획
+      rect(g, cx, y - 1, 14, 9, '#4f7564');
+      rect(g, cx + 2, y, 10, 7, '#6a8c7c');
+      rect(g, cx + 3, y + 2, 3, 1, '#a9c2b5');
+      rect(g, cx + 8, y + 4, 4, 1, '#a9c2b5');
+      rect(g, cx + 6, y + 1, 1, 3, '#93ae9f');
+      cx += 15;
+      continue;
+    }
+    const rows = CHALK_GLYPHS[ch];
+    if (!rows) { cx += 8; continue; }
+    rows.forEach((row, ry) => {
+      for (let rx = 0; rx < row.length; rx++) if (row[rx] === '#') rect(g, cx + rx, y + ry, 1, 1, '#e6efe9');
+    });
+    cx += 8;
+  }
 }
