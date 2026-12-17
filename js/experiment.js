@@ -259,11 +259,11 @@ const MINIGAMES = {
     };
   })(),
 
-  // 감독표 대조: "12월 15일 10시 55분, 2층 복도"라는 기록이 시험 시간표의 어느 칸에 들어가는지 찾고,
+  // 감독표 대조: "12월 17일 10시 55분, 2층 복도"라는 기록이 시험 시간표의 어느 칸에 들어가는지 찾고,
   //   그 시각 정재민과 권도윤이 어디 있었는지 따진다
   timetable: (() => {
     const W = 282, H = 142;
-    const DAYS = ['12.14 (월)', '12.15 (화)', '12.16 (수)', '12.17 (목)'];
+    const DAYS = ['12.16 (월)', '12.17 (화)', '12.18 (수)', '12.19 (목)'];
     const PERIODS = [
       { label: '1교시 8:50~9:40', subj: ['국사', '영어', '과학', '사회'] },
       { label: '2교시 9:50~10:40', subj: ['수학', '국어', '한문', '영어'] },
@@ -271,13 +271,13 @@ const MINIGAMES = {
       { label: '쉬는 시간 11:40~', subj: ['', '', '', ''] },
     ];
     const TARGET = { day: 1, period: 2 };
-    const QUIZ = { q: '12월 15일 10시 55분. 정재민은 어디 있었을까?', options: ['2층 복도', '2학년 4반 시험장', '보건실'], answer: 1 };
+    const QUIZ = { q: '12월 17일 10시 55분. 정재민은 어디 있었을까?', options: ['2층 복도', '2학년 4반 시험장', '보건실'], answer: 1 };
 
     return {
       init: saved => saved || { day: 0, period: 0, phase: 'grid', pick: 0, t: 0 },
       step: m => m.phase,
       answer: m => ({ text: m.phase === 'grid'
-        ? '12.15 (화) 줄에서 3교시(10:50~11:40) 칸이다. 그 칸의 과목은 수학.'
+        ? '12.17 (화) 줄에서 3교시(10:50~11:40) 칸이다. 그 칸의 과목은 수학.'
         : '답은 "2학년 4반 시험장"이다. 3교시 수학 시험 중이었으니까.' }),
 
       update(m, dt) {
@@ -297,7 +297,7 @@ const MINIGAMES = {
               m.t = 0;
               return null;
             }
-            return { dmg: 0, miss: true, keep: { ...m, t: 0 }, pages: ['…그 칸이 아니다.', '기록의 시각은 12월 15일 10시 55분. 날짜와 시각을 다시 맞춰 보자.'] };
+            return { dmg: 0, miss: true, keep: { ...m, t: 0 }, pages: ['…그 칸이 아니다.', '기록의 시각은 12월 17일 10시 55분. 날짜와 시각을 다시 맞춰 보자.'] };
           }
           return null;
         }
@@ -311,7 +311,7 @@ const MINIGAMES = {
             return {
               dmg: 50, solved: true,
               pages: [
-                '12월 15일, 3교시 수학. 10시 50분부터 11시 40분까지.',
+                '12월 17일, 3교시 수학. 10시 50분부터 11시 40분까지.',
                 '감독: 담임 권도윤. 장소: 2학년 4반. 응시: 36명 전원.',
                 { who: ME, text: '10시 55분이면 시험 시작 5분 뒤예요. 정재민 씨는 교실에서 시험을 보고 있었어요.' },
                 { who: ME, text: '그리고 교감 선생님은… 그 교실 감독석에 계셨어요. 응시 기록에도 중도 퇴실은 없어요.' },
@@ -329,7 +329,7 @@ const MINIGAMES = {
         g.font = WORD_FONT;
         g.textBaseline = 'middle';
         g.fillStyle = '#5a4a3a';
-        g.fillText('2026 2학기 기말고사 · 2학년 4반 · 감독 권도윤', ox + 6, oy + 8);
+        g.fillText('1996 2학기 기말고사 · 2학년 4반 · 감독 권도윤', ox + 6, oy + 8);
         const X0 = ox + 74, Y0 = oy + 18, CW = 50, CH = 20;
         DAYS.forEach((d, i) => {
           g.fillStyle = '#5a4a3a';
@@ -359,13 +359,13 @@ const MINIGAMES = {
             g.fillText((i === m.pick ? '▸ ' : '  ') + o, ox + 8 + i * 90, oy + H - 7);
           });
         } else {
-          g.fillText('기록: "12.15 10:55, 2층 복도, 정재민 폭행" — 어느 칸?', ox + 8, oy + H - 12);
+          g.fillText('기록: "12.17 10:55, 2층 복도, 정재민 폭행" — 어느 칸?', ox + 8, oy + H - 12);
         }
       },
     };
   })(),
 
-  // 사연 해독: 2026년 정재민의 사연 여섯 문장에서 글자를 뽑아 숨은 말을 찾는다
+  // 사연 해독: 1996년 정재민의 사연 여섯 문장에서 글자를 뽑아 숨은 말을 찾는다
   //   읽는 방법(A/D) × 순서(W/S)를 바꾸면 뽑힌 글자가 바로 보인다. F로 확정.
   acrostic: (() => {
     const W = 282, H = 142;
@@ -432,7 +432,7 @@ const MINIGAMES = {
         g.font = WORD_FONT;
         g.textBaseline = 'middle';
         g.fillStyle = '#7a6a5a';
-        g.fillText('2026. 12. 16 점심 방송 — 2학년 4반 J의 사연', ox + 20, oy + 10);
+        g.fillText('1996. 12. 18 점심 방송 — 2학년 4반 J의 사연', ox + 20, oy + 10);
         LINES.forEach((s, li) => {
           const y = oy + 30 + li * 13, at = RULES[m.rule].pick(s);
           let x = ox + 20;
@@ -1451,12 +1451,11 @@ const Experiment = (() => {
       rect(g, P.x + 30 + sx, P.y + 30, 8, 8, '#bfe3ef');
       rect(g, P.x + 33 + sx, P.y + 25 - (Math.floor(t * 8) % 2), 2, 5, '#ff8a2a');
     } else if (d.prop === 'tape') {
-      // 메모리 카드를 든 손 (한쪽 모서리가 잘렸고, 아래에 금색 접점)
-      rect(g, P.x + 27 + sx, P.y + 30, 11, 13, '#2a3a5a');
-      rect(g, P.x + 35 + sx, P.y + 30, 3, 1, '#1a2438');
-      rect(g, P.x + 37 + sx, P.y + 31, 1, 1, '#1a2438');
-      rect(g, P.x + 29 + sx, P.y + 32, 6, 4, '#e8e2cc');
-      for (let i = 0; i < 4; i++) rect(g, P.x + 28 + i * 2 + sx, P.y + 39, 1, 3, '#d8b43a');
+      const x = P.x + 25 + sx, y = P.y + 31;
+      rect(g,x,y,15,10,'#393745');
+      rect(g,x+1,y+1,13,7,'#e8e2cc');
+      rect(g,x+1,y+2,13,1,'#b8323f');
+      for (const dx of [3,9]) rect(g,x+dx,y+4,3,3,'#292534');
     }
     if (st.cred <= 40) rect(g, P.x + 38, P.y + 12 + (Math.floor(t * 3) % 2) * 2, 2, 3, '#6fc3ff');   // 식은땀
     if (st.flash > 0 && Math.floor(t * 20) % 2 === 0) {

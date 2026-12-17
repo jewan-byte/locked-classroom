@@ -55,7 +55,7 @@ for (const key of ['home', ...SCHOOL_FLOORS]) {
     CLUES.push(s.clue);
   }
 }
-// 회상 속에선 다른 사람(예: 2026년의 누군가)이 된다 — who: PEOPLE 이름, null 이면 지후
+// 회상 속에선 다른 사람(예: 1996년의 누군가)이 된다 — who: PEOPLE 이름, null 이면 지후
 let railScene=null;
 function drawRail({t,back}) {
   const offset=(VIEW_W-320)/2;

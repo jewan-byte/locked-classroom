@@ -29,10 +29,7 @@ const CLUE_ART = {
     rect(g, 6, 3, 3, 24, '#16304a');
     rect(g, 13, 9, 16, 1, '#d8c070');
     rect(g, 15, 12, 12, 1, '#d8c070');
-    pixelDigit(g, 2, 14, 18, '#d8c070');
-    pixelDigit(g, 0, 18, 18, '#d8c070');
-    pixelDigit(g, 0, 22, 18, '#d8c070');
-    pixelDigit(g, 0, 26, 18, '#d8c070');
+    [1,9,9,8].forEach((n,i) => pixelDigit(g,n,14+i*4,18,'#d8c070'));
   },
 
   '개교기념식 안내'(g) {
@@ -62,7 +59,7 @@ const CLUE_ART = {
     for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if ((r + c) % 3) rect(g, 14 + c * 6, 12 + r * 4, 3, 1, '#b8323f');
   },
 
-  '2026년 학교신문'(g) {
+  '1996년 학교신문'(g) {
     rect(g, 0, 0, CLUE_W, CLUE_H, '#3c3630');
     rect(g, 5, 3, 30, 24, '#e6dcc2');          // 누렇게 바랜 신문
     rect(g, 31, 3, 4, 24, '#d4c8aa');          // 접힌 자리
@@ -92,12 +89,13 @@ const CLUE_ART = {
     rect(g, 28, 25, 2, 1, '#5c5e66');
   },
 
-  '2026년 달력'(g) {
+  '1996년 달력'(g) {
     rect(g, 0, 0, CLUE_W, CLUE_H, '#3a3440');
     rect(g, 9, 3, 22, 25, '#e8e0cc');
     rect(g, 9, 3, 22, 6, '#b8323f');
-    for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) rect(g, 11 + c * 3, 11 + r * 4, 2, 2, '#8a8478');
-    ring(g, 21, 20, 2, '#d8202a');      // 18일 동그라미
+    // 1996년 12월 1일은 일요일, 전학일인 20일은 금요일.
+    for (let i=0; i<31; i++) rect(g,10+(i%7)*3,10+Math.floor(i/7)*3,2,2,'#8a8478');
+    ring(g,26,17,2,'#d8202a');
     rect(g, 22, 22, 6, 4, 'rgba(160,120,60,0.35)');
   },
 
@@ -165,16 +163,15 @@ const CLUE_ART = {
 
   '사연 녹음'(g) {
     rect(g, 0, 0, CLUE_W, CLUE_H, '#2a2230');
-    // 메모리 카드: 한쪽 모서리가 잘렸고, 라벨과 금색 접점이 있다
-    rect(g, 11, 3, 18, 24, '#2a3a5a');
-    rect(g, 25, 3, 4, 1, '#2a2230');
-    rect(g, 26, 4, 3, 1, '#2a2230');
-    rect(g, 27, 5, 2, 1, '#2a2230');
-    rect(g, 28, 6, 1, 1, '#2a2230');
-    rect(g, 13, 7, 12, 9, '#e8e2cc');
-    rect(g, 13, 7, 12, 2, '#b8323f');
-    textLines(g, 14, 11, 10, 2, '#6a645a');
-    for (let i = 0; i < 6; i++) rect(g, 13 + i * 2 + (i > 2 ? 1 : 0), 20, 1, 5, '#d8b43a');
+    rect(g, 4, 5, 32, 20, '#545361');
+    rect(g, 6, 7, 28, 13, '#e8e2cc');
+    rect(g, 6, 8, 28, 2, '#b8323f');
+    rect(g, 9, 12, 22, 6, '#292534');
+    for (const x of [13,26]) {
+      rect(g,x-2,13,4,4,'#ddd4bf');
+      rect(g,x-1,14,2,2,'#292534');
+    }
+    rect(g, 11, 21, 18, 4, '#373240');
   },
 
   '쪽지 원본'(g) {
@@ -262,7 +259,7 @@ function clueImage(name) {
   return clueImageCache[name];
 }
 
-CLUE_ART['운영위원회 회보'] = CLUE_ART['2026년 학교신문'];
+CLUE_ART['운영위원회 회보'] = CLUE_ART['1996년 학교신문'];
 for (const [name,color] of [['인쇄 작업 대장','#7a4a3a'],['또래 상담 문집','#4a7167'],['옛 교실 배치도','#456384'],['추리소설 대출 카드','#795875']]) {
   CLUE_ART[name] = g => {
     rect(g,0,0,CLUE_W,CLUE_H,'#302c36');

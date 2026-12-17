@@ -31,7 +31,7 @@ Object.assign(PEOPLE, {
 });
 
 Object.assign(DECO_ART, {
-  // 벽에 걸린 낡은 달력 (2026년 12월)
+  // 벽에 걸린 낡은 달력 (1996년 12월)
   calendar(g, x, y, w) {
     const X = x + (w >> 1) - 5;
     rect(g, X, y + 2, 10, 12, '#e8e0cc');
@@ -118,27 +118,27 @@ Object.assign(OBJ_ART, {
 // 단서 그림에 쓰는 숫자 0 (art.js 의 DIGITS 는 엘리베이터용 1~3만 있다)
 DIGITS[0] = ['111', '101', '101', '101', '111'];
 
-// 2026년 방송부 DJ (사연 해독 대결의 상대): 2026년 남색 교복, 붉은 넥타이, 헤드폰
+// 1996년 방송부 DJ (사연 해독 대결의 상대): 1996년 남색 교복, 붉은 넥타이, 헤드폰
 PEOPLE.dj98 = {
   pal: { ...PLAYER_PAL, hair: '#2a1a14', hairHi: '#4a3020', blazer: '#2a3256', blazerDk: '#1e2442', tie: '#a82a34' },
   glasses: true, headset: true,
 };
 
-// ── 3장: 이수아 선생님과 2026년의 사람들 ──
+// ── 3장: 이수아 선생님과 1996년의 사람들 ──
 Object.assign(PEOPLE, {
   // 이수아 선생님 (국어): 긴 머리를 묶었다, 베이지 카디건
   suah: {
     pal: { ...PLAYER_PAL, hair: '#2a1a14', hairHi: '#4a3024', blazer: '#9aa0a8', blazerDk: '#7c828a', shirt: '#f4f0e8', pants: '#4a4a56', pantsDk: '#3a3a44', skirt: '#3e3a44', skirtDk: '#2e2a34' },
     tie: false, hair: 'bob', glasses: true, skirt: true,
   },
-  // 2026년 교복: 진남색 재킷, 붉은 넥타이
+  // 1996년 교복: 진남색 재킷, 붉은 넥타이
   suah98: { pal: { ...PLAYER_PAL, hair: '#2a1a14', hairHi: '#4a3024', blazer: '#2a3256', blazerDk: '#1e2442', tie: '#a82a34', skirt: '#2a3256', skirtDk: '#1e2442' }, hair: 'long', skirt: true },
   jaemin98: { pal: { ...PLAYER_PAL, hair: '#1a1410', hairHi: '#3a2c20', blazer: '#2a3256', blazerDk: '#1e2442', tie: '#a82a34' }, glasses: true, hair: 'crop' },
   junho98: { pal: { ...PLAYER_PAL, hair: '#16141a', hairHi: '#34303c', blazer: '#2a3256', blazerDk: '#1e2442', tie: '#a82a34' }, hair: 'spiky' },
-  // 허진 (2026): 재킷을 풀어 헤치고 넥타이 없이, 갈색 물들인 머리
+  // 허진 (1996): 재킷을 풀어 헤치고 넥타이 없이, 갈색 물들인 머리
   hyungseok98: { pal: { ...PLAYER_PAL, hair: '#7a4a24', hairHi: '#9a6434', blazer: '#2a3256', blazerDk: '#1e2442', shirt: '#f4f4f4' }, tie: false, hair: 'slick' },
   gang98: { pal: { ...PLAYER_PAL, hair: '#141014', hairHi: '#2a2228', blazer: '#2a3256', blazerDk: '#1e2442', shirt: '#e8e8e8' }, tie: false, big: true, hair: 'crop' },
-  // 권도윤 (2026, 담임): 검은 머리, 회색 양복, 안경
+  // 권도윤 (1996, 담임): 검은 머리, 회색 양복, 안경
   gyogam98: {
     pal: { ...PLAYER_PAL, hair: '#1a1a1e', hairHi: '#33333a', blazer: '#6a5038', blazerDk: '#523c28', shirt: '#f0f0f0', tie: '#3a4a6a', pants: '#523c28', pantsDk: '#3e2c1c' },
     glasses: true, hair: 'slick',

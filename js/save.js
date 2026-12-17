@@ -5,9 +5,16 @@
 // 그래서 불러오면 항상 "자유롭게 걸어 다니던 순간"으로 돌아온다. 타이틀에서 이어하기를 고른다.
 // ─────────────────────────────────────────────
 
+// 연도 변경 전 저장과 장 선택 기록의 단서 이름을 현재 수첩과 맞춘다.
+function savedClueName(name) {
+  if (name === '2026년 달력') return '1996년 달력';
+  if (name === '2026년 학교신문') return '1996년 학교신문';
+  return name;
+}
+
 // 이전 저장본에는 획득 순서가 없어 보유한 단서 중 첫 항목을 연다.
 function restoreLastClue(record) {
-  lastClue = CLUES.find(c => c.found && c.name === record.lastClue)
+  lastClue = CLUES.find(c => c.found && c.name === savedClueName(record.lastClue))
     || CLUES.find(c => c.found) || null;
 }
 
@@ -164,7 +171,8 @@ const Save = (() => {
     Object.assign(flags, s.flags);
     syncDad();
     Object.assign(route, JSON.parse(JSON.stringify(s.route)));
-    for (const c of CLUES) c.found = s.clues.includes(c.name);
+    const names = s.clues.map(savedClueName);
+    for (const c of CLUES) c.found = names.includes(c.name);
 
     restoreLastClue(s);
     ambient = sceneAmbient();
@@ -280,7 +288,8 @@ const Progress = (() => {
     Object.assign(flags, c.flags);
     syncDad();
     Object.assign(route, JSON.parse(JSON.stringify(c.route)));
-    for (const k of CLUES) k.found = c.clues.includes(k.name);
+    const names = c.clues.map(savedClueName);
+    for (const k of CLUES) k.found = names.includes(k.name);
     restoreLastClue(c);
     return true;
   }
