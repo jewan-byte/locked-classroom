@@ -460,16 +460,18 @@ function openDialog(pages, choice = null) {
 function flipPaper(img, backSrc) {
   Sound.sfx('flip');
   const turn = (a, b, lift) => [
-    { transform: `translateX(-50%) perspective(700px) rotateY(${a}deg) scale(1)` },
-    { transform: `translateX(-50%) perspective(700px) rotateY(${(a + b) / 2}deg) scale(${lift})`, offset: 0.6 },
-    { transform: `translateX(-50%) perspective(700px) rotateY(${b}deg) scale(1)` },
+    { transform: `translateX(-50%) perspective(1400px) rotateY(${a}deg) scale(1)` },
+    { transform: `translateX(-50%) perspective(1400px) rotateY(${(a + b) / 2}deg) scale(${lift})`, offset: 0.6 },
+    { transform: `translateX(-50%) perspective(1400px) rotateY(${b}deg) scale(1)` },
   ];
-  img.animate(turn(0, 90, 1.04), { duration: 230, easing: 'ease-in' }).finished.then(() => {
+  img.animate(turn(0, 90, 1.04), { duration: 230, easing: 'ease-in', fill: 'forwards' });
+  setTimeout(() => {   // 옆으로 선 순간(230ms)에 뒷면으로 바꿔 끼운다
     if (!img.isConnected) return;
     img.src = backSrc;
     img.alt = '그림 뒷면의 CJW 싸인';
+    img.getAnimations().forEach(an => an.cancel());
     img.animate(turn(-90, 0, 1.04), { duration: 300, easing: 'cubic-bezier(.2,.9,.3,1.2)' });
-  });
+  }, 230);
 }
 
 function closeDialog() {
