@@ -1151,6 +1151,7 @@ const Experiment = (() => {
     st.missRun = st.missStep === step ? st.missRun + 1 : 1;
     st.missStep = step;
     if (st.missRun < 2 || !answer) return pages;
+    st.hinted = true;   // 이번 실수는 힌트로 갈음: 정신력을 깎지 않는다 (miss)
     if (answer.clue) st.suggest = duelSuggest = answer.clue;
     return [...[].concat(pages), '힌트 — ' + answer.text];
   }
@@ -1174,6 +1175,11 @@ const Experiment = (() => {
 
   // 틀렸다: 정신력이 깎인다 → 0이면 처음부터 다시
   function miss(pages) {
+    if (st.hinted) {   // 같은 곳에서 거듭 틀려 힌트를 받았다: 정신력은 그대로
+      st.hinted = false;
+      Sound.sfx('bad');
+      return say([...pages, retort()], toMenu);
+    }
     st.mind = Math.max(0, st.mind - 1);
     st.hurt = 0.5;
     Sound.sfx('hurt');
@@ -1213,7 +1219,8 @@ const Experiment = (() => {
     } else if (i === 1) {                              // 단서 제시
       if (!foundClues().length) return say(['수첩이 비어 있다.'], toMenu);
       st.mode = 'clues';
-      st.clueIndex = Math.min(st.clueIndex, foundClues().length - 1);
+      const star = foundClues().findIndex(c => c.name === st.suggest);   // 힌트로 짚은 ★ 단서가 있으면 거기서 연다
+      st.clueIndex = star >= 0 ? star : Math.min(st.clueIndex, foundClues().length - 1);
     } else if (i === 2) {                              // 실험
       if (st.solved) say(d.expDone, toMenu);
       else if (!st.knowsTarget) say(d.noTarget, toMenu);
@@ -1222,6 +1229,10 @@ const Experiment = (() => {
         st.mini = st.miniSaved ? { ...st.miniSaved, t: 0 } : MINIGAMES[d.mini].init();   // 틀려도 진행을 이어 가는 미니게임은 상태를 맡겨 둔다
         st.miniSaved = null;
         st.mini.tableTried = st.once.has('table');
+        if (d.mini === 'rebut' && duelSuggest) {   // 최종 반박도 ★ 단서에 커서를 둔다
+          const star = foundClues().findIndex(c => c.name === duelSuggest);
+          if (star >= 0) st.mini.pick = star;
+        }
       }
     } else if (st.cred > 0) {                          // 반박 — 아직 이르다
       miss(nudge('clue', clueAnswer(), d.notYet));
