@@ -316,6 +316,10 @@ function build3F() {
   northRoom(b,'컴퓨터실',82,8,'lab');
   for (const ty of [5, 8, 11]) b.obj('table', 83, ty, 6, 1, ty === 5 ? { ...look('컴퓨터가 줄지어 있다. 화면 보호기에 학교 로고가 떠다닌다.'), script: 'pcEgg', prompt: '조사하기' } : {});
   b.dec('bulletin', 18, 15, 3, 1, { script: 'examBoard', prompt: '조사하기' });
+  // 2학년 3반 칠판 (이스터 에그)
+  Object.assign(b.deco.find(d => d.type === 'blackboard' && d.x === 33 && d.y === 2), {
+    prompt: '조사하기', text: ['칠판에 무언가 적혀 있다.', '청소 당번 황서.....', '마지막 글씨는 번져서 잘 보이지 않는다.'],
+  });
   // 2학년 4반 (지후네 반)
   const fourth = 42;
   b.objects.find(o => o.type === 'podium' && o.x === fourth + 3).text = ['교탁. 출석부 위에 "11/20 개교기념식 — 2학년은 합창"이라는 쪽지가 붙어 있다.'];
