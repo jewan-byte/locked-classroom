@@ -401,7 +401,135 @@ function build4F() {
 
 // ── 벽 생성 · 충돌 · 조사 ─────────────────────
 
+// 현재 학교의 빈 날개만 채운다. 기존 방·단서·이동 지점 다음에 추가한다.
+function furnishSchool(b) {
+  const add = (...rows) => rows.forEach(row => b.obj(...row));
+  function annex(x,w,name,use) {
+    const north = b.n === 1;
+    const y = north ? 4 : 22;
+    const h = north ? 10 : 8;
+    const mid = x + Math.floor(w/2);
+    const type = {lab:'lab',rest:'carpet',study:'carpet'}[use] || 'wood';
+    if (north) northRoom(b,name,x,w,type);
+    else southRoom(b,name,x,y,w,h,type,mid-1);
+    const right = x+w-1;
+    b.dec('window',right-2,y-2,2,2);
+    if (use === 'class') {
+      b.dec('blackboard',x+1,y-2,5,2);
+      b.obj('podium',x+2,y+1,2,1);
+      for (let dx=2;dx<w-1;dx+=3) for (const dy of [3,5])
+        b.obj('desk',x+dx,y+dy,1,2);
+      b.obj('plant',right,y+1);
+      if (north) b.obj('cabinet',right-1,y+8,2,1);
+    } else if (use === 'study') {
+      for (const side of [x+1,right-4]) {
+        b.obj('bookshelf',side,y+1,4,1);
+        for(const dx of [0,3]) b.obj('studydesk',side+dx,y+4,2,2);
+      }
+      b.obj('plant',right,y+7);
+      if(w>=16) b.obj('table',mid-2,y+2,4,1);
+    } else if (use === 'lab') {
+      add(['shelf',x,y,3,1],['cabinet',right-1,y,2,1],['sink',right-1,y+6,2,1]);
+      for (const xx of [x+1,right-4]) b.obj('labtable',xx,y+3,3,2);
+      if(w>=16) b.obj('labtable',mid-1,y+3,3,2);
+    } else if (use === 'art') {
+      b.dec('bulletin',x+1,y-1,3,1);
+      add(['shelf',right-2,y+1,3,1],['plant',x,y+1],['table',mid-2,y+5,4,2]);
+      for (const xx of [x+2,right-3]) b.obj('easel',xx,y+3,2,1);
+    } else if (use === 'music') {
+      if(w>=14) b.obj('bench',mid-1,y+5,2,1);
+      add(['piano',x+1,y+1,3,2],['stool',x+2,y+3],['drums',right-2,y+2,2,2],
+          ['guitar',x+1,y+6],['xylophone',right-3,y+6,2,1],['speaker',right,y]);
+    } else {
+      add(['sofa',x+1,y+1,4,1],['table',x+2,y+4,3,1],['plant',x,y+6],
+          ['bookshelf',right-3,y+1,4,1],['bench',right-3,y+5,2,1],['plant',right,y+5]);
+    }
+  }
+  if (b.n === 1) {
+    annex(12,14,'생활과학실','lab');
+    annex(28,14,'기술실','class');
+    annex(44,16,'교직원 열람실','study');
+    annex(72,14,'시청각실','class');
+    annex(88,14,'합주실','music');
+    annex(104,12,'미술준비실','art');
+    annex(118,14,'학생휴게실','rest');
+    annex(134,20,'자율학습실','study');
+    // 두 복도 사이의 얕은 방은 출입구 반대쪽에 수납장을 둔다.
+    for (const [x,w,name] of [[48,5,'창고'],[68,10,'문서고'],[94,6,'비품실'],[112,12,'회의실']]) {
+      southRoom(b,name,x,22,w,5,'carpet',x+Math.floor(w/2)-1);
+      b.obj('cabinet',x,26,2,1);
+      if (w===12) b.obj('table',x+4,24,5,2);
+      else b.obj('bookshelf',x+w-3,26,3,1);
+    }
+    for(const x of [14,80]) for(const dx of [7,10]) b.obj('stall',x+dx,23,2,2);
+    add(['tdesk',5,8,2,2],['bookshelf',7,4,3,1],['plant',2,12],
+        ['bookshelf',2,36,3,1],['table',5,38,3,1],['plant',9,42],
+        ['labtable',16,41,3,2],['sink',18,37,2,1],['cabinet',22,39,2,1],
+        ['bookshelf',35,35,3,1],['plant',37,42],['cabinet',50,35,2,1],
+        ['bookshelf',78,35,3,1],['desk',79,41,1,2],['desk',84,41,1,2],
+        ['table',90,38,3,2],['boxes',88,36],['bookshelf',100,36,3,1],
+        ['table',96,37,3,1],['plant',102,42],['cabinet',110,35,2,1],
+        ['bench',107,42,2,1],['stall',120,37,2,2],['ballcart',127,36],
+        ['gymmat',134,41,2,1],['bed',141,41,2,3],['tdesk',148,41,2,2],
+        ['sink',152,35,2,1],['plant',153,42]);
+    b.dec('blackboard',78,33,3,2);
+    // 동쪽 홀 중앙은 비워 두고 양쪽에 전시대와 벤치를 배치한다.
+    for (const x of [137,146]) {
+      add(['trophycase',x,22,3,1],['plant',x+3,22],['bench',x,26,2,1]);
+    }
+    add(['bench',56,25,2,1],['bench',62,25,2,1]);
+    // 체육관 외곽 조경. 기존 운동장 펜스와 진입로를 그대로 둔다.
+    for(const x of [80,84,115,122,130,137,145,152]) b.obj('tree',x,51,2,1);
+    for(const y of [57,63,69,75]) for(const x of [81,116,142]) {
+      if (x===81 && y===75) continue;
+      b.obj('tree',x,y,2,1);
+    }
+    return;
+  }
+  for (const x of [2,126]) {
+    add(['stall',x,10,2,2], ['sink',x+5,8,2,1]);
+  }
+  if (b.n === 2) {
+    annex(12,18,'어학실','class');
+    add(['bookshelf',77,4,3,1],['plant',72,12],['cabinet',72,8,1,1],
+        ['plant',59,5],['table',54,10,3,1],
+        ['plant',85,4],['cabinet',82,11,2,1],['boxes',91,9],['cabinet',88,11,2,1],
+        ['bookshelf',94,4,3,1],['plant',99,5],['bench',96,11,2,1],
+        ['tv',103,4,3,1],['plant',109,5],['bench',104,11,2,1],
+        ['drums',120,6,2,2],['guitar',113,11],['stool',115,9],['speaker',123,4],
+        ['xylophone',119,11,2,1],['table',138,9,2,1],['plant',136,12],
+        ['studydesk',151,6,2,2],['studydesk',151,10,2,2],['plant',153,4],
+        ['cabinet',38,22,2,1],['studydesk',32,27,2,2],['plant',59,22]);
+  } else {
+    annex(12,16,b.n===3?'독서실':'진학자료실','study');
+    annex(30,14,b.n===3?'토론교실':'심화교실','class');
+    annex(46,14,b.n===3?'공예실':'디자인실','art');
+    b.dec('whiteboard',73,3,5,1);
+    add(['bookshelf',72,4,3,1],['plant',79,6],['tdesk',77,8,2,2],
+        ['cabinet',72,11,2,1],['plant',79,12]);
+    if (b.n===3) {
+      add(['cabinet',77,4,2,1],['bookshelf',52,4,3,1],['tdesk',57,6,2,2],
+          ['table',54,10,3,1],['plant',52,12],['plant',89,4],
+          ['bench',105,11,2,1],['cabinet',102,11,2,1],
+          ['plant',136,4],['table',138,10,2,1],['bench',146,9,2,1],['plant',153,12]);
+    } else {
+      add(['easel',57,6,2,1],['table',54,10,4,2],['shelf',52,4,3,1],
+          ['shelf',82,4,3,1],['cabinet',88,4,2,1],['labtable',85,4,3,2],
+          ['table',86,11,3,1],['boxes',89,8],['plant',112,5],
+          ['tdesk',114,5,2,2],['table',119,9,3,2],['plant',123,12]);
+    }
+  }
+  annex(62,18,['','','과학탐구실','실험실','작업실'][b.n],'lab');
+  if (b.n===4) annex(82,12,'감상실','music');
+  else add(['stall',82,22,2,2],['sink',91,24,2,1]);
+  annex(96,14,['','','문예부실','악기실','창작실'][b.n],b.n===3?'music':'art');
+  annex(112,12,['','','독서코너','학습실','열람실'][b.n],'study');
+  if(b.n<4) annex(136,18,b.n===2?'휴게실':'동아리실','rest');
+}
+
 function finishFloor(b) {
+  const campus = [1,2,3,4].includes(b.n);
+  if (campus) furnishSchool(b);
   const { W, H, tiles, regions, deco, objects, warps } = b;
   const inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
   const isFloor = (x, y) => inside(x, y) && tiles[y][x] !== null && tiles[y][x] !== 'wall';
@@ -427,6 +555,11 @@ function finishFloor(b) {
   // 그릴 모양
   const isWallAt = (x, y) => inside(x, y) && tiles[y][x] === 'wall';
   const kinds = tiles.map((row, y) => row.map((t, x) => {
+    // 배경만 채워서 외벽·맵 경계 충돌과 실내 판정을 유지한다.
+    if (campus && t === null) {
+      const outside = y < 4 || x < 2 || x >= W-2 || y >= (b.n === 1 ? 45 : 27);
+      return outside ? 'grass' : 'wallTop';
+    }
     if (t !== 'wall') return t;
     if (isOutdoor(x, y + 1)) return 'facadeLower';
     if (isFloor(x, y + 1)) return 'faceLower';
