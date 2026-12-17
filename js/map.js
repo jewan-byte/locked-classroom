@@ -314,7 +314,8 @@ function build3F() {
   northRoom(b,'제2연구실',72);
   b.obj('tdesk',74,8,2,2);
   northRoom(b,'컴퓨터실',82,8,'lab');
-  for (const ty of [5, 8, 11]) b.obj('table', 83, ty, 6, 1, ty === 5 ? { ...look('컴퓨터가 줄지어 있다. 화면 보호기에 학교 로고가 떠다닌다.'), script: 'pcEgg', prompt: '조사하기' } : {});
+  // 컴퓨터 20대 = 좌석 20개: 4줄 × (왼쪽 3 + 문 쪽 통로 + 오른쪽 2)
+  for (const ty of [5, 7, 9, 11]) for (const tx of [82, 83, 84, 87, 88]) b.obj('pcdesk', tx, ty, 1, 2, ty === 5 && tx === 84 ? { ...look('컴퓨터가 줄지어 있다. 화면 보호기에 학교 로고가 떠다닌다.'), script: 'pcEgg', prompt: '조사하기' } : {});
   b.dec('bulletin', 18, 15, 3, 1, { script: 'examBoard', prompt: '조사하기' });
   // 2학년 3반 칠판 (이스터 에그)
   Object.assign(b.deco.find(d => d.type === 'blackboard' && d.x === 33 && d.y === 2), {
