@@ -319,6 +319,14 @@ function build3F() {
   // 2학년 4반 (지후네 반)
   const fourth = 42;
   b.objects.find(o => o.type === 'podium' && o.x === fourth + 3).text = ['교탁. 출석부 위에 "11/20 개교기념식 — 2학년은 합창"이라는 쪽지가 붙어 있다.'];
+  Object.assign(b.objects.find(o => o.type === 'desk' && o.x === fourth + 2 && o.y === 7), {
+    drawing: 'assets/2-4.svg', prompt: '조사하기', text: [
+      '뭔가 나까지 멍청해지는 듯한 그림이다.',
+      '미술 수행평가 그림 같은데 이름이 레이지.... 뭐였더라.',
+      '이 그림의 싸인도 CJW다.',
+      '그 게임 제작자가 우리 학교 학생이라고?',
+    ],
+  });
   Object.assign(b.objects.find(o => o.type === 'desk' && o.x === fourth + 2 && o.y === 11), look('내 자리. 책상 서랍에 구겨진 수학 학습지가 들어 있다.'));
   Object.assign(b.objects.find(o => o.type === 'desk' && o.x === fourth + 5 && o.y === 11), look('상욱이 자리. 책상 위에 "잠긴 교실 7대 미신"이라고 낙서돼 있다.', '…7개나 되나?'));
 

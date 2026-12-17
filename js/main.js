@@ -457,6 +457,7 @@ function openDialog(pages, choice = null) {
 
 function closeDialog() {
   dialog.pages = null;
+  dialogBox.querySelector('#desk-drawing')?.remove();
   dialogBox.classList.remove('open');
   const resolve = dialog.resolve;
   dialog.resolve = null;
@@ -645,6 +646,13 @@ function examine() {
     ? [...r.text.slice(0, -1), '…J. 재민일까, 준호일까.'] : r.text;
   if (flags.memory === 'suah' && flags.shHall && r.type === 'lockers') pages = ['진이가 방금 발로 찬 자리다. 철판이 움푹 들어갔다.'];
   if (r.name === '기말고사 감독표' && flags.foundAlbum) pages = [...pages.slice(0,-1), '권도윤. 지금 우리 학교 교감 선생님이다.'];
+  if (r.drawing) {
+    const drawing = new Image();
+    drawing.id = 'desk-drawing';
+    drawing.alt = '2학년 4반 책상 위의 그림';
+    drawing.src = r.drawing;
+    dialogBox.appendChild(drawing);
+  }
   const closed = openDialog(pages);
   if (r.flag) flags[r.flag] = true;
   const c = target.clue;

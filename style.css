@@ -127,6 +127,17 @@ body {
   pointer-events: none;
 }
 #dialog.open { display: block; }
+#desk-drawing {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(100% + 10px * var(--s));
+  max-width: 96%;
+  max-height: calc(216px * var(--s) - 100%);
+  background: white;
+  box-shadow: 0 2px 10px #0008;
+}
+#dialog.top #desk-drawing { bottom: auto; top: calc(100% + 10px * var(--s)); }
 #scene-menu {
   display: none; position: absolute; top: 1%; right: 1%; z-index: 12;
   width: clamp(30px, 6%, 46px); aspect-ratio: 1; padding: 0;
