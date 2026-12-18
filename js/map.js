@@ -320,9 +320,13 @@ function build3F() {
   b.dec('bulletin', 18, 15, 3, 1, { script: 'examBoard', prompt: '조사하기' });
   // 2학년 3반 칠판 (이스터 에그)
   Object.assign(b.deco.find(d => d.type === 'blackboard' && d.x === 33 && d.y === 2), {
-    chalk: '청소당번 황서.....~', prompt: '조사하기', text: ['칠판에 무언가 적혀 있다.', '청소 당번 황서.....', '마지막 글씨는 번져서 잘 보이지 않는다.'],
+    prompt: '조사하기', text: ['칠판에 무언가 적혀 있다.', '청소 당번 황서.....', '마지막 글씨는 번져서 잘 보이지 않는다.'],
   });
   // 2학년 4반 (지후네 반)
+  // 2-4반 칠판 (이스터 에그): 겉보기는 그대로, 조사하면 지각생 명단
+  Object.assign(b.deco.find(d => d.type === 'blackboard' && d.x === 43 && d.y === 2), {
+    prompt: '조사하기', text: ['지각한 아이들의 이름이 적혀 있다.', '나머지 두 명의 이름은 번져서 알아볼 수 없다.', '한 명은 음.......', '강동훤이라고 쓰여 있는 건가...'],
+  });
   const fourth = 42;
   b.objects.find(o => o.type === 'podium' && o.x === fourth + 3).text = ['교탁. 출석부 위에 "11/20 개교기념식 — 2학년은 합창"이라는 쪽지가 붙어 있다.'];
   Object.assign(b.objects.find(o => o.type === 'desk' && o.x === fourth + 2 && o.y === 7), {
