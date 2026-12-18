@@ -809,6 +809,7 @@ function ch2Doing() {
 
 // 지금 장면에 맞는 배경음악 (main.js 가 매 프레임 묻는다 — audio.js 가 바뀔 때만 넘어간다)
 function musicTrack() {
+  if (Zombie.active) return 'tension';   // 옥상 좀비 게임
   // 완전 처음(타이틀)부터 1장 방과 후 노을 전까지는 원래 곡
   if (titleEl.classList.contains('show') || !flags.afterSchool) return 'original';
   if (Experiment.isOpen) return 'tension';
@@ -3002,6 +3003,14 @@ const SCRIPTS = {
         { who: FRIEND, text: '…방금 내가 만들었어. 근데 진짜잖아.' },
       );
     }
+  },
+
+  // 옥상 오락실 게임기: 예를 고르면 옥상이 그대로 무대가 된다 (zombie.js)
+  async arcade() {
+    const pick = await choose(['낡은 오락실 게임기다. 화면에 초록색 좀비들이 깜빡거린다.', '"옥상 좀비 서바이벌" — 좀비 처치 슈팅 게임을 플레이할까?'], ['예', '아니요']);
+    if (pick !== 0) return;
+    if (companion.following && !flags.memory) await say({ who: FRIEND, text: '오, 나도 할래. 나는 권총으로 엄호한다!' });
+    await fadeAsync(() => Zombie.start());
   },
 
   // 엘리베이터 일곱 번째: 없는 5층 버튼

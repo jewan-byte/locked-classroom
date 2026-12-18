@@ -344,10 +344,44 @@ const Sound = (() => {
     rustle(0.4, 0.05, 4000, 4000, 0.2);
   }
 
+  // 옥상 좀비 게임 효과음 (잡음 + 짧은 음)
+  function burst(t, dur, freq, vol, type = 'bandpass') {
+    const src = ctx.createBufferSource(), filt = ctx.createBiquadFilter(), env = ctx.createGain();
+    src.buffer = noiseBuf;
+    filt.type = type;
+    filt.frequency.value = freq;
+    env.gain.setValueAtTime(vol, t);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(filt).connect(env).connect(master);
+    src.start(t, Math.random() * 0.5);
+    src.stop(t + dur + 0.02);
+  }
+  function thump(t, from, to, dur, vol, type = 'square') {
+    const osc = ctx.createOscillator(), env = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(from, t);
+    osc.frequency.exponentialRampToValueAtTime(to, t + dur);
+    env.gain.setValueAtTime(vol, t);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(env).connect(master);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+  const GUN = {
+    shot: t => { burst(t, 0.07, 1400, 0.22); thump(t, 160, 50, 0.08, 0.12); },
+    pistol: t => { burst(t, 0.05, 2200, 0.12); thump(t, 300, 120, 0.05, 0.05); },
+    laser: t => { thump(t, 1800, 300, 0.18, 0.06, 'sawtooth'); thump(t, 900, 200, 0.2, 0.05, 'square'); },
+    zhit: t => { burst(t, 0.04, 700, 0.1); },
+    zdie: t => { burst(t, 0.18, 400, 0.16, 'lowpass'); thump(t, 220, 60, 0.2, 0.08, 'triangle'); },
+    reload: t => { burst(t, 0.03, 3000, 0.14, 'highpass'); burst(t + 0.35, 0.04, 2500, 0.14, 'highpass'); },
+    pickup: t => { thump(t, 660, 990, 0.08, 0.06); thump(t + 0.08, 990, 1320, 0.1, 0.06); },
+  };
+
   function sfx(kind) {
     if (!ctx || muted) return;
     const now = ctx.currentTime;
     if (kind === 'flip') { paperFlip(now); return; }
+    if (GUN[kind]) { GUN[kind](now); return; }
     let t = now;
     if (kind === 'chime') {
       if (now < chimeEnd) return;

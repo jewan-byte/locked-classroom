@@ -210,6 +210,7 @@ const KEYMAP = {
   KeyM: 'map',
   KeyN: 'mute',
   Backquote: 'dev',
+  Space: 'fire',   // 옥상 좀비 게임 사격 (zombie.js)
 };
 
 // 개발자 메뉴(` 키)에서 켜고 끄는 테스트용 설정
@@ -298,6 +299,7 @@ function fadeIn(done = null) {
 
 // to: { x, y, dir } — x, y 는 픽셀/16 (y는 발밑)
 function setFloor(n, to) {
+  if (Zombie.active) Zombie.stop();   // 다른 곳으로 옮겨지면 옥상 게임은 끝
   floor = FLOORS[n];
   if (n === 'home' && typeof syncDad === 'function') syncDad();   // 아빠를 이야기에 맞는 자리로 (story.js)
   camFocus = null;
@@ -939,6 +941,12 @@ function update(dt) {
     target = null;
     return;
   }
+  // 옥상 오락실 게임 중에는 조사·대화 대신 좀비 게임이 입력을 받는다 (zombie.js)
+  if (Zombie.active) {
+    Zombie.update(dt);
+    target = null;
+    return;
+  }
 
   if (tapped.has('interact')) {
     tapped.delete('interact');
@@ -1027,8 +1035,10 @@ function follow(center, mapSize, view) {
 function draw() {
   const px = Math.round(player.x), py = Math.round(player.y);
   const mapW = floor.map.w * TILE, mapH = floor.map.h * TILE;
-  const camX = camera.x = follow(camFocus ? camFocus.x : px, mapW, VIEW_W);
-  const camY = camera.y = follow(camFocus ? camFocus.y : py - 12, mapH, VIEW_H);
+  // 옥상 게임에서 총을 쏘거나 맞으면 화면이 살짝 흔들린다
+  const jolt = () => (Zombie.active && Zombie.shake > 0 ? Math.round((Math.random() * 2 - 1) * 2) : 0);
+  const camX = camera.x = follow(camFocus ? camFocus.x : px, mapW, VIEW_W) + jolt();
+  const camY = camera.y = follow(camFocus ? camFocus.y : py - 12, mapH, VIEW_H) + jolt();
 
   g.fillStyle = '#000';
   g.fillRect(0, 0, VIEW_W, VIEW_H);
@@ -1078,6 +1088,7 @@ function draw() {
   };
   if (lit && !lit.prop) drawLit(lit, lit.ref.x * TILE - camX, lit.ref.y * TILE - camY);
 
+  if (Zombie.active) Zombie.drawGround(g, camX, camY);
   // 사물과 캐릭터를 발밑(y) 기준으로 정렬해 앞뒤를 맞춘다
   const drawables = [];
   const exam = floor.map.n === 'p2' && actors.some(a => a.seated);
@@ -1132,8 +1143,10 @@ function draw() {
     // 같은 줄이면 플레이어가 앞에 오도록 살짝 뒤로
     drawables.push({ base: cy - 0.5, draw: () => g.drawImage(friendFrames[companion.dir][cf], cx - 8 - camX, cy - 22 - camY) });
   }
+  if (Zombie.active) Zombie.addDrawables(drawables, camX, camY);
   drawables.sort((a, b) => a.base - b.base);
   for (const d of drawables) d.draw();
+  if (Zombie.active) Zombie.drawFx(g, camX, camY);
   // 어두운 방 (잠긴 교실): 그 방 안에 있지 않으면 까맣게 가린다
   for (const r of floor.map.regions) {
     if (!r.dark || r === currentRegion) continue;
@@ -1209,13 +1222,14 @@ function draw() {
   }
 
   // 지금 하고 있는 일: 화면을 가리는 게 없을 때만
-  const statusOn = !cutscene && !posterMode && !Experiment.isOpen && !dialog.pages && !Notebook.isOpen && !Menu.isOpen && !DevMenu.isOpen
+  const statusOn = !Zombie.active && !cutscene && !posterMode && !Experiment.isOpen && !dialog.pages && !Notebook.isOpen && !Menu.isOpen && !DevMenu.isOpen
     && !FullMap.isOpen && fade.alpha < 0.5 && !titleEl.classList.contains('show');
   Status.show(statusOn);
   if (statusOn) Status.set(statusLines());
 
   if (Experiment.isOpen) Experiment.draw(g, time);
   else if (FullMap.isOpen) FullMap.draw(g, floor, player, time);
+  else if (Zombie.active) Zombie.drawHud(g);
   else if (minimapOn && !cutscene && !dialog.pages && !Notebook.isOpen && !Menu.isOpen && !DevMenu.isOpen && !fade.alpha) drawMinimap(g, floor, player, time);
   if (posterMode && POSTER_SPOTS[poster.spot][4] === 'cover') drawCoverPoster();
   if (railScene) drawRail(railScene);

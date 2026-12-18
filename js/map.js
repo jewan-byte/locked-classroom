@@ -790,6 +790,7 @@ function buildRoof() {
   b.obj('planter', 9, 13, 3, 1);
   b.obj('bench', 26, 11, 2, 1, look('벤치에 누워 봤다. 하늘밖에 안 보인다.', '…좋다. 수업 종소리도 여기선 작게 들린다.'));
   b.obj('plant', 36, 14);
+  b.obj('arcade', 10, 4, 2, 1, { script: 'arcade', prompt: '게임하기' });   // 오락실 게임기 → 옥상 좀비 서바이벌 (zombie.js)
   return finishFloor(b);
 }
 
