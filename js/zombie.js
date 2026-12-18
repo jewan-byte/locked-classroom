@@ -12,62 +12,74 @@
 const Zombie = (() => {
   const RIFLE = { rate: 9.75, mag: 25, reload: 2.5, dmg: 1, speed: 620 };
   const LASER = { rate: 2.4, dmg: 4, time: 12 };
-  const PISTOL = { rate: 1.7, dmg: 2, range: 150, speed: 420 };   // 상욱이
+  const PISTOL = { rate: 1.2, dmg: 2, range: 140, speed: 420 };   // 상욱이
   const MAX_HEARTS = 3;
-  const MOVE_SPEED = 112;
+  const MOVE_SPEED = 104;
   // 연사할수록 탄이 옆으로 튄다 (라디안). 처음 몇 발은 거의 곧게, 그 뒤로는 흩어진다
   const RECOIL = [0, 0.008, -0.012, 0.025, 0.05, 0.075, 0.1, 0.085, 0.05, 0, -0.05, -0.09, -0.12, -0.1];
   const RECOVER = 0.32;   // 이만큼(초) 쉬면 반동이 풀린다
 
+  // 난이도: 처음부터 빠르고 단단하다. 시간이 갈수록 더 많이, 더 빨리, 떼로 온다
   const TYPES = {
-    normal:  { hp: 3, speed: 22, r: 5, score: 10 },
-    student: { hp: 3, speed: 28, r: 5, score: 10 },
-    fast:    { hp: 2, speed: 52, r: 4, score: 15 },
-    teacher: { hp: 6, speed: 17, r: 5, score: 25, throws: true },
-    tank:    { hp: 16, speed: 12, r: 8, score: 40 },
+    normal:  { hp: 4, speed: 30, r: 5, score: 10 },
+    student: { hp: 4, speed: 34, r: 5, score: 10 },
+    fast:    { hp: 2, speed: 72, r: 4, score: 15 },
+    teacher: { hp: 7, speed: 24, r: 5, score: 25, throws: true },
+    tank:    { hp: 24, speed: 18, r: 8, score: 40, scale: 1.5 },
   };
 
-  // ── 그림 (좀비마다 걷기 2프레임 + 맞았을 때 하얀 실루엣) ──
-  function zombieSprite(type, f) {
-    const big = type === 'tank';
-    const W = big ? 24 : 16, H = big ? 30 : 24;
-    const c = makeCanvas(W, H), g = c.getContext('2d');
-    const skin = type === 'fast' ? '#a3c26a' : '#8fb07a', dark = '#5f7d50';
-    const look = {
-      normal:  { hair: '#3b3226', shirt: '#6b6f7a', pants: '#3b3f48' },
-      student: { hair: '#1f1d22', shirt: '#e6e6e0', pants: '#2c3a6b', tie: '#2c3a6b' },
-      fast:    { hair: '#5a2e2e', shirt: '#b04a3a', pants: '#3b3f48' },
-      teacher: { hair: '#9a9aa0', shirt: '#a7b4c4', pants: '#6b4f36', glasses: true },
-      tank:    { hair: '#2a2a2a', shirt: '#4a5a3a', pants: '#2f3328' },
-    }[type];
-    const s = big ? 1.5 : 1, R = (x, y, w, h, col) => rect(g, Math.round(x * s), Math.round(y * s), Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s)), col);
-    const bob = f ? 1 : 0;
-    const low = type === 'fast' ? 2 : 0;   // 빠른 좀비는 몸을 숙이고 뛴다
-    // 다리
-    R(5, 15 + low, 2, f ? 6 - low : 5 - low, look.pants);
-    R(9, 15 + low, 2, f ? 5 - low : 6 - low, look.pants);
-    R(5, 21, 2, 1, '#1a1a1a');
-    R(9, 21, 2, 1, '#1a1a1a');
-    // 몸통 (찢어진 옷)
-    R(4, 8 + low, 8, 7, look.shirt);
-    R(5, 12 + low, 1, 2, skin);
-    R(10, 10 + low, 1, 2, skin);
-    if (look.tie) R(7, 8 + low, 2, 4, look.tie);
-    // 팔: 앞으로 뻗는다
-    R(2, 8 + low + bob, 2, 5, skin);
-    R(12, 9 + low - bob, 2, 5, skin);
-    R(2, 12 + low + bob, 2, 1, dark);
-    R(12, 13 + low - bob, 2, 1, dark);
-    if (type === 'teacher') R(13, 13 + low - bob, 1, 2, '#f4f4f4');   // 손에 분필
-    // 머리
-    R(5, 2 + low, 6, 6, skin);
-    R(5, 1 + low, 6, 2, look.hair);
-    R(5, 3 + low, 1, 2, look.hair);
-    R(6, 4 + low, 1, 1, '#e14a3a');
-    R(9, 4 + low, 1, 1, '#e14a3a');
-    R(7, 6 + low, 2, 1, '#3a1a1a');
-    R(10, 6 + low, 1, 1, dark);
-    if (look.glasses) { R(5, 4 + low, 2, 1, '#222'); R(8, 4 + low, 3, 1, '#222'); R(6, 4 + low, 1, 1, '#e14a3a'); R(9, 4 + low, 1, 1, '#e14a3a'); }
+  // ── 그림: 지후·상욱이와 같은 사람 모델(4방향 × 걷기 4프레임, 외곽선)에 좀비 모습을 덧그린다 ──
+  const ZSKIN = { skin: '#a7c48e', skinSh: '#7f9e6a', eye: '#e8413a' };
+  const VARIANTS = {
+    normal: [   // 남학생 교복
+      [{ ...PLAYER_PAL, ...ZSKIN, hair: '#2a211c', hairHi: '#45362c', blazer: '#3c4a6e', blazerDk: '#2c3854' }, { hair: 'short' }],
+      [{ ...PLAYER_PAL, ...ZSKIN, hair: '#4a3020', hairHi: '#6a4a32', blazer: '#2f3f73', blazerDk: '#222e57' }, { hair: 'spiky', bag: true }],
+    ],
+    student: [   // 여학생 교복
+      [{ ...PLAYER_PAL, ...ZSKIN, hair: '#1e1a1a', hairHi: '#3a3030', skirt: '#2f3f73', skirtDk: '#222e57' }, { hair: 'long', skirt: true }],
+      [{ ...PLAYER_PAL, ...ZSKIN, hair: '#5a3424', hairHi: '#7a4a34', skirt: '#2f3f73', skirtDk: '#222e57' }, { hair: 'bob', skirt: true }],
+    ],
+    fast: [   // 체육복 차림으로 달려온다
+      [{ ...PLAYER_PAL, ...ZSKIN, hair: '#1e1612', hairHi: '#3a2a22', blazer: '#c23b3b', blazerDk: '#9a2c2c', shirt: '#f0f0f0', pants: '#c23b3b', pantsDk: '#9a2c2c' }, { hair: 'crop', tie: false }],
+    ],
+    teacher: [   // 선생님: 안경, 분필
+      [{ ...PLAYER_PAL, ...ZSKIN, hair: '#8a8a90', hairHi: '#a8a8ae', blazer: '#6d6f78', blazerDk: '#55575f', tie: '#2a3a6a', pants: '#4a4a52', pantsDk: '#3a3a42' }, { hair: 'balding', glasses: true }],
+      [{ ...PLAYER_PAL, ...ZSKIN, hair: '#2a2a2a', hairHi: '#4a4a4a', blazer: '#7a5a46', blazerDk: '#5e4434', tie: '#7a2a2a' }, { hair: 'slick', glasses: true }],
+    ],
+    tank: [   // 덩치 큰 체육 선생님
+      [{ ...PLAYER_PAL, ...ZSKIN, hair: '#1a1a1a', hairHi: '#333', blazer: '#2e4a3a', blazerDk: '#22382c', shirt: '#dadada', pants: '#2e4a3a', pantsDk: '#22382c' }, { hair: 'crop', big: true, beard: true, tie: false }],
+    ],
+  };
+
+  // 좀비 모습: 앞으로 뻗은 팔, 찢어진 옷, 벌린 입, 얼룩
+  function zombieOverlay(g, dir, f, P, o) {
+    const bob = f % 2;
+    const bx = o.big ? 3 : 4, bw = o.big ? 10 : 8;
+    if (dir === 'down') {
+      rect(g, bx, 12 + bob, 2, 2, P.skin);
+      rect(g, bx + bw - 2, 13 - bob, 2, 2, P.skin);
+      rect(g, bx, 13 + bob, 2, 1, P.skinSh);
+      rect(g, bx + bw - 2, 14 - bob, 2, 1, P.skinSh);
+      rect(g, bx + 2, 15, 2, 1, P.skinSh);              // 찢어진 옷
+      rect(g, bx + bw - 3, 11, 1, 2, '#5d7a3a');          // 얼룩
+      rect(g, 7, 9, 2, 1, '#3a1a1a');                     // 벌린 입
+      if (o.teacher) rect(g, bx + bw - 1, 12 - bob, 1, 2, '#f4f4f4');   // 분필
+    } else if (dir === 'left') {
+      rect(g, 1, 12 + bob, 6, 2, P.skin);                 // 앞으로 뻗은 팔
+      rect(g, 1, 13 + bob, 6, 1, P.skinSh);
+      rect(g, 8, 15, 2, 1, P.skinSh);
+      rect(g, 5, 9, 1, 1, '#3a1a1a');
+      if (o.teacher) rect(g, 0, 12 + bob, 1, 2, '#f4f4f4');
+    } else {
+      rect(g, 6, 13, 2, 1, P.skinSh);
+      rect(g, 9, 15, 1, 2, '#5d7a3a');
+    }
+  }
+  function scaled(src, k) {
+    if (k === 1) return src;
+    const c = makeCanvas(Math.round(src.width * k), Math.round(src.height * k)), g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.drawImage(src, 0, 0, c.width, c.height);
     return c;
   }
   function whiteOf(src) {
@@ -78,11 +90,54 @@ const Zombie = (() => {
     g.fillRect(0, 0, c.width, c.height);
     return c;
   }
-  const SPRITES = {};
-  for (const t of Object.keys(TYPES)) {
-    const frames = [zombieSprite(t, 0), zombieSprite(t, 1)];
-    SPRITES[t] = { frames, white: frames.map(whiteOf) };
+  function zombieFrames([pal, look], type) {
+    const o = { ...look, teacher: type === 'teacher' }, k = TYPES[type].scale || 1;
+    const frames = {};
+    for (const dir of ['down', 'up', 'left']) {
+      frames[dir] = [0, 1, 2, 3].map(f => {
+        const c = makeCanvas(16, 24), g = c.getContext('2d');
+        drawPerson(g, dir, f, pal, look);
+        zombieOverlay(g, dir, f, pal, o);
+        return scaled(addOutline(c), k);
+      });
+    }
+    frames.right = frames.left.map(src => {
+      const c = makeCanvas(src.width, src.height), g = c.getContext('2d');
+      g.translate(src.width, 0);
+      g.scale(-1, 1);
+      g.drawImage(src, 0, 0);
+      return c;
+    });
+    const white = {};
+    for (const d of Object.keys(frames)) white[d] = frames[d].map(whiteOf);
+    return { frames, white };
   }
+  const SPRITES = {};
+  for (const t of Object.keys(TYPES)) SPRITES[t] = VARIANTS[t].map(v => zombieFrames(v, t));
+
+  // ── 총 그림 (옆모습, 오른쪽을 본다): 각진 몸통과 윗면 레일, 뼈대 개머리판, 앞으로 휜 탄창, 머즐 브레이크 ──
+  const GUN_ART = [
+    '..........LLLLLLL.............',
+    '.........DMMMMMMMMD....D......',
+    'DDDD.....DMMMMMMMMMDDDDDD...DD',
+    'DMMMDDDDDMLLLLMMMMMHMHMHMMMMMD',
+    'DMMMMMMMMMMMMMMMMMMDDDDDDMMMMD',
+    'DDDDDDDD.DDDDDDDDDD.........DD',
+    '...........TT.MMM.............',
+    '..........TT...MMM............',
+    '..........TT....MMM...........',
+    '.........DD......DDD..........',
+  ];
+  const GUN_PIVOT = { x: 12, y: 6 }, GUN_MUZZLE = 18;   // 손잡이(1px 테두리 포함)와 총구까지의 거리
+  function gunSprite(pal) {
+    const c = makeCanvas(GUN_ART[0].length + 2, GUN_ART.length + 2), g = c.getContext('2d');
+    GUN_ART.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (pal[row[x]]) rect(g, x + 1, y + 1, 1, 1, pal[row[x]]); });
+    return addOutline(c);
+  }
+  const GUN = {
+    rifle: gunSprite({ D: '#1b1c21', M: '#3f434d', L: '#7d8593', H: '#0e0f12', T: '#9a7048' }),
+    laser: gunSprite({ D: '#123a48', M: '#2f8fae', L: '#bff4ff', H: '#0a2a36', T: '#6fe8ff' }),
+  };
 
   // ── 상태 ──
   let active = false, st = null;
@@ -93,7 +148,7 @@ const Zombie = (() => {
       t: 0, countdown: 3, over: 0, hearts: MAX_HEARTS, invuln: 0, shake: 0,
       score: 0, kills: 0,
       zombies: [], bullets: [], beams: [], pickups: [], parts: [], goo: [],
-      spawnIn: 1, crateIn: 35,
+      spawnIn: 0.6, crateIn: 45,
       mag: RIFLE.mag, reload: 0, cool: 0, burst: 0, sinceShot: 9, flash: 0,
       laser: 0, ang: 0, buddyCool: 0.5,
     };
@@ -141,7 +196,7 @@ const Zombie = (() => {
   // ── 좀비 만들기 ──
   function pickType() {
     const t = st.t;
-    const w = [['normal', 5], ['student', 4], ['fast', t > 15 ? 3 : 0], ['teacher', t > 30 ? 1.6 : 0], ['tank', t > 45 ? 0.8 + t / 120 : 0]];
+    const w = [['normal', 5], ['student', 5], ['fast', t > 8 ? 3 + t / 40 : 0], ['teacher', t > 20 ? 2 : 0], ['tank', t > 35 ? 1 + t / 90 : 0]];
     let n = Math.random() * w.reduce((s, [, v]) => s + v, 0);
     for (const [k, v] of w) if ((n -= v) < 0) return k;
     return 'normal';
@@ -160,7 +215,7 @@ const Zombie = (() => {
       const x = (tx + 0.5) * TILE, y = (ty + 0.9) * TILE;
       if (Math.hypot(x - player.x, y - player.y) < 100) continue;
       const type = pickType(), T = TYPES[type];
-      st.zombies.push({ type, x, y, hp: T.hp, t: Math.random(), rise: 0.6, hit: 0, throwIn: 2 + Math.random() * 2, face: 1 });
+      st.zombies.push({ type, v: Math.floor(Math.random() * VARIANTS[type].length), x, y, hp: T.hp, t: Math.random(), rise: 0.6, hit: 0, throwIn: 1.5 + Math.random() * 1.5, dir: 'down' });
       return;
     }
   }
@@ -173,7 +228,7 @@ const Zombie = (() => {
     off += (Math.random() - 0.5) * 0.012 * Math.min(idx, 6);
     if (player.moving) off += (Math.random() - 0.5) * 0.22;   // 뛰면서 쏘면 부정확하다
     const a = st.ang + off, o = gunAt();
-    const mx = o.x + Math.cos(a) * 10, my = o.y + Math.sin(a) * 10;
+    const mx = o.x + Math.cos(a) * GUN_MUZZLE, my = o.y + Math.sin(a) * GUN_MUZZLE;
     st.bullets.push({ x: mx, y: my, px: mx, py: my, vx: Math.cos(a) * RIFLE.speed, vy: Math.sin(a) * RIFLE.speed, life: 0.6, dmg: RIFLE.dmg, kind: 'rifle' });
     st.parts.push({ x: o.x, y: o.y, vx: -Math.sin(a) * 40 + (Math.random() - 0.5) * 20, vy: Math.cos(a) * 40 - 30, t: 0.5, c: '#d9b04a', g: 160 });   // 탄피
     st.mag--;
@@ -220,14 +275,14 @@ const Zombie = (() => {
     for (let i = 0; i < 8; i++) st.parts.push({ x: z.x, y: z.y - 8, vx: (Math.random() - 0.5) * 120, vy: (Math.random() - 0.7) * 120, t: 0.5, c: i % 2 ? '#7fbf4a' : '#4f7a3a', g: 220 });
     Sound.sfx('zdie');
     const roll = Math.random();
-    if (roll < 0.07) st.pickups.push({ kind: 'milk', x: z.x, y: z.y, t: 10 });
-    else if (roll < 0.11 && st.laser <= 0) st.pickups.push({ kind: 'crate', x: z.x, y: z.y, t: 10 });
+    if (roll < 0.045) st.pickups.push({ kind: 'milk', x: z.x, y: z.y, t: 8 });
+    else if (roll < 0.07 && st.laser <= 0) st.pickups.push({ kind: 'crate', x: z.x, y: z.y, t: 10 });
   }
 
   function hurtPlayer(fromX, fromY) {
     if (st.invuln > 0 || st.over) return;
     st.hearts--;
-    st.invuln = 1.3;
+    st.invuln = 1.0;
     st.shake = 0.3;
     Sound.sfx('hurt');
     const d = Math.hypot(player.x - fromX, player.y - fromY) || 1;
@@ -365,14 +420,16 @@ const Zombie = (() => {
 
     // 좀비 나오기
     st.spawnIn -= dt;
-    const maxAlive = Math.min(40, 6 + st.t / 5);
+    const maxAlive = Math.min(60, 10 + st.t / 3);
     if (st.spawnIn <= 0) {
-      if (st.zombies.length < maxAlive) spawn();
-      st.spawnIn = Math.max(0.3, 1.5 - st.t * 0.012);
+      // 20초부터는 가끔 떼로 몰려온다
+      const group = st.t > 20 && Math.random() < 0.25 ? 2 + Math.floor(Math.random() * Math.min(4, st.t / 20)) : 1;
+      for (let i = 0; i < group && st.zombies.length < maxAlive; i++) spawn();
+      st.spawnIn = Math.max(0.22, 1.25 - st.t * 0.02);
     }
     st.crateIn -= dt;
     if (st.crateIn <= 0) {
-      st.crateIn = 40;
+      st.crateIn = 50;
       if (!edge) edge = edgeTiles();
       for (let i = 0; i < 20; i++) {
         const x = (ARENA.x0 + 2 + Math.random() * (ARENA.x1 - ARENA.x0 - 4)) * TILE, y = (ARENA.y0 + 2 + Math.random() * (ARENA.y1 - ARENA.y0 - 3)) * TILE;
@@ -381,7 +438,7 @@ const Zombie = (() => {
     }
 
     // 좀비 움직임
-    const speedMul = 1 + Math.min(0.8, st.t / 150);
+    const speedMul = 1 + Math.min(1, st.t / 120);
     for (const z of st.zombies) {
       const T = TYPES[z.type];
       z.t += dt;
@@ -390,15 +447,15 @@ const Zombie = (() => {
       let vx = player.x - z.x, vy = player.y - z.y;
       const d = Math.hypot(vx, vy) || 1;
       vx /= d; vy /= d;
-      z.face = vx < 0 ? -1 : 1;
+      z.dir = faceFromAngle(Math.atan2(vy, vx));
       // 선생님 좀비: 거리를 두고 분필을 던진다
       let go = 1;
       if (T.throws) {
         if (d < 70) go = -0.4; else if (d < 95) go = 0;
         z.throwIn -= dt;
         if (z.throwIn <= 0 && d < 170) {
-          z.throwIn = 2.4 + Math.random() * 1.2;
-          st.bullets.push({ x: z.x, y: z.y - 10, px: z.x, py: z.y - 10, vx: vx * 120, vy: vy * 120, life: 1.8, dmg: 1, kind: 'chalk' });
+          z.throwIn = 1.8 + Math.random();
+          st.bullets.push({ x: z.x, y: z.y - 10, px: z.x, py: z.y - 10, vx: vx * 150, vy: vy * 150, life: 1.8, dmg: 1, kind: 'chalk' });
         }
       }
       // 서로 겹치지 않게 살짝 밀어낸다
@@ -431,7 +488,7 @@ const Zombie = (() => {
       for (const z of st.zombies) {
         if (z.dead || z.rise > 0.3) continue;
         const r = TYPES[z.type].r + 3;
-        if (Math.abs(b.x - z.x) < r && b.y > z.y - (z.type === 'tank' ? 26 : 20) && b.y < z.y) {
+        if (Math.abs(b.x - z.x) < r && b.y > z.y - (z.type === 'tank' ? 32 : 20) && b.y < z.y) {
           const sp = Math.hypot(b.vx, b.vy);
           damage(z, b.dmg, b.vx / sp, b.vy / sp);
           b.life = 0;
@@ -540,8 +597,8 @@ const Zombie = (() => {
   // 발밑 기준으로 정렬되는 것들 (좀비, 지후 손의 총)
   function addDrawables(list, camX, camY) {
     for (const z of st.zombies) {
-      const S = SPRITES[z.type], f = Math.floor(z.t * 4) % 2;
-      const img = z.hit > 0 ? S.white[f] : S.frames[f];
+      const S = SPRITES[z.type][z.v], f = Math.floor(z.t * (z.type === 'fast' ? 10 : 6)) % 4;
+      const img = (z.hit > 0 ? S.white : S.frames)[z.rise > 0 ? 'down' : z.dir][f];
       const w = img.width, h = img.height;
       list.push({ base: z.y, draw: () => {
         const X = Math.round(z.x - w / 2 - camX), Y = Math.round(z.y - h + 2 - camY);
@@ -552,13 +609,7 @@ const Zombie = (() => {
           g.globalAlpha = 1;
           return;
         }
-        if (z.face < 0) {
-          g.save();
-          g.translate(X + w, Y);
-          g.scale(-1, 1);
-          g.drawImage(img, 0, 0);
-          g.restore();
-        } else g.drawImage(img, X, Y);
+        g.drawImage(img, X, Y);
       } });
     }
     // 지후의 총: 위를 볼 땐 몸 뒤, 아니면 몸 앞
@@ -567,27 +618,20 @@ const Zombie = (() => {
   }
 
   function drawGun(camX, camY) {
-    const o = gunAt(), a = st.ang, c = Math.cos(a), s = Math.sin(a);
-    const laser = st.laser > 0;
-    // 돌격소총: 개머리판(나무) - 몸통 - 휜 탄창 - 총열. 레이저는 하늘색 몸통
-    const seg = (from, to, col, wide = 1) => {
-      for (let i = from; i <= to; i++) {
-        const x = Math.round(o.x + c * i - camX), y = Math.round(o.y + s * i - camY);
-        rect(g, x, y, wide, wide, col);
-      }
-    };
-    seg(-4, -1, laser ? '#3a4a5a' : '#8a5a32', 2);
-    seg(0, 5, laser ? '#5fd6f0' : '#2a2a2e', 2);
-    seg(6, 10, laser ? '#bff4ff' : '#3a3a40', 1);
-    if (!laser) {   // 앞으로 휜 탄창
-      const nx = -s, ny = c, side = Math.abs(c) > 0.3 ? Math.sign(c) : 1;
-      for (let i = 1; i <= 3; i++) rect(g, Math.round(o.x + c * (3 + i * 0.4) + nx * i * side - camX), Math.round(o.y + s * (3 + i * 0.4) + ny * i * side - camY), 2, 1, '#2a2a2e');
-    }
+    const o = gunAt(), a = st.ang, left = Math.cos(a) < 0;
+    const img = st.laser > 0 ? GUN.laser : GUN.rifle;
+    g.save();
+    g.translate(Math.round(o.x - camX), Math.round(o.y - camY));
+    g.rotate(a);
+    if (left) g.scale(1, -1);   // 왼쪽을 겨누면 총이 뒤집히지 않게
+    g.drawImage(img, -GUN_PIVOT.x, -GUN_PIVOT.y);
     if (st.flash > 0) {
-      const x = Math.round(o.x + c * 13 - camX), y = Math.round(o.y + s * 13 - camY);
-      rect(g, x - 2, y - 2, 5, 5, laser ? '#bff4ff' : '#ffd36a');
-      rect(g, x - 1, y - 1, 3, 3, '#ffffff');
+      const col = st.laser > 0 ? '#bff4ff' : '#ffd36a';
+      rect(g, GUN_MUZZLE, -4, 4, 5, col);
+      rect(g, GUN_MUZZLE + 4, -3, 2, 3, col);
+      rect(g, GUN_MUZZLE, -3, 3, 3, '#ffffff');
     }
+    g.restore();
   }
 
   // 사물·사람 위에 그리는 것 (총알, 레이저, 파편, 조준점)
@@ -694,6 +738,7 @@ const Zombie = (() => {
     get active() { return active; },
     get shake() { return st ? st.shake : 0; },
     get state() { return st; },   // 테스트·개발자 확인용
+    get sprites() { return { SPRITES, GUN }; },
     start, stop, update, drawGround, addDrawables, drawFx, drawHud,
   };
 })();
