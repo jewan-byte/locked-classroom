@@ -3394,6 +3394,7 @@ const DEV_SPOTS = [
   ['3층 · 잠긴 교실 안', 3, 113, 4.8],
   ['3층 · 다목적교실2', 3, 109, 4.8],
   ['3층 · 중앙 계단 옆', 3, 71, 17],
+  ['5층 · 옥상 (엘리베이터 이스터 에그)', 'roof', 20, 5.7],
 ];
 
 // 이야기 단계: 그 시점까지의 플래그·단서를 맞추고 그 자리로
@@ -3711,6 +3712,7 @@ function pickDev(id) {
     const [, where, x, y] = DEV_SPOTS[Number(id.slice(3))];
     stopStory();
     companion.visible = companion.following = flags.friendJoined && where !== 'home' && where !== 'bus';
+    if (where === 'roof') flags.roofOpen = true;   // 옥상 엘리베이터에서도 5층 버튼이 보이게
     setFloor(where, { x, y, dir: 'down' });
     DevMenu.close();
   } else if (id.startsWith('stage:')) {
