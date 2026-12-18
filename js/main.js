@@ -42,6 +42,11 @@ for (const [n, map] of Object.entries(buildWorld())) {
   });
   FLOORS[n] = { map, canvas: renderFloor(map), mini: makeMinimap(map), props, spots };
 }
+// 조사하면 대사창 위에 뜨는 그림(책상 그림·싸인·이젤)을 미리 불러 둔다: 조사하는 순간 대사와 함께 뜨게
+const PRELOADED = new Map();
+for (const f of Object.values(FLOORS)) for (const r of f.map.examinables) {
+  for (const src of [r.drawing, r.signature]) if (src && !PRELOADED.has(src)) PRELOADED.set(src, Object.assign(new Image(), { src }));
+}
 
 // 단서 목록 (이야기 순서대로). 장소는 사물 바로 아래 칸이 속한 방 이름
 const CLUES = [];
@@ -675,15 +680,16 @@ function examine() {
   if (flags.memory === 'suah' && flags.shHall && r.type === 'lockers') pages = ['진이가 방금 발로 찬 자리다. 철판이 움푹 들어갔다.'];
   if (r.name === '기말고사 감독표' && flags.foundAlbum) pages = [...pages.slice(0,-1), '권도윤. 지금 우리 학교 교감 선생님이다.'];
   if (r.drawing) {
-    const drawing = new Image();
+    // 미리 불러 둔 그림을 복제해 쓴다 (이미 받아 둔 그림이라 곧바로 보인다)
+    const drawing = PRELOADED.get(r.drawing)?.cloneNode() || new Image();
     drawing.id = 'desk-drawing';
-    drawing.alt = '2학년 4반 책상 위의 그림';
+    drawing.alt = r.type === 'easel' ? '이젤에 걸린 그림' : '2학년 4반 책상 위의 그림';
     drawing.onerror = () => drawing.remove();   // 그림 파일이 없으면 대사만
     drawing.src = r.drawing;
     dialogBox.appendChild(drawing);
   }
   let back = null;   // 뒤집으면 나오는 뒷면 (싸인 사진)
-  if (r.drawing && r.signature) { back = new Image(); back.src = r.signature; }
+  if (r.drawing && r.signature) back = PRELOADED.get(r.signature) || Object.assign(new Image(), { src: r.signature });
   const closed = openDialog(pages);
   if (back) dialog.onPage = page => {
     const img = dialogBox.querySelector('#desk-drawing');
