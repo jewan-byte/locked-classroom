@@ -234,7 +234,8 @@ const Save = (() => {
 // ─────────────────────────────────────────────
 const Progress = (() => {
   const KEY = 'locked-classroom.progress.v1';
-  let data = { endings: [], epilogue: false, chapters: {} };
+  // secrets: 엔딩과 따로 모으는 숨은 기록 (myths7 = 7대 미신 완성, myth8 = 여덟 번째 미신)
+  let data = { endings: [], epilogue: false, chapters: {}, secrets: {} };
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
     if (d && typeof d === 'object') {
@@ -243,6 +244,7 @@ const Progress = (() => {
         epilogue: d.epilogue === true,
         chapters: Object.fromEntries(Object.entries(d.chapters || {}).filter(([n,c]) =>
           /^[1-4]$/.test(n) && validStoryRecord(c))),
+        secrets: Object.fromEntries(['myths7', 'myth8'].filter(k => d.secrets?.[k] === true).map(k => [k, true])),
       };
     }
   } catch (e) { /* 기록 없음 */ }
@@ -280,6 +282,15 @@ const Progress = (() => {
     return { added, saved };
   }
 
+  // 숨은 기록 하나를 남긴다. 처음 남겼으면 true
+  function secret(key) {
+    if (devUnlocked || data.secrets[key]) return false;
+    data.secrets[key] = true;
+    if (write()) return true;
+    delete data.secrets[key];
+    return false;
+  }
+
   // 장 고르기: 그 장에 들어선 순간의 상태로 되돌린다 (위치·화면은 장 시작 스크립트가 맞춘다)
   function restoreChapter(n) {
     const c = data.chapters[n];
@@ -295,7 +306,8 @@ const Progress = (() => {
   }
 
   return {
-    chapter, ending, restoreChapter,
+    chapter, ending, restoreChapter, secret,
+    hasSecret: key => data.secrets[key] === true,
     hasChapter: n => !!data.chapters[n],
     seenEnding: n => data.endings.includes(n),
     get epilogue() { return data.epilogue; },

@@ -105,6 +105,7 @@ function resetFlags() {
     lockerEgg: false,    // 사물함 앞에 가만히 서 있기 (교감 흉내)
     mythCaught: false,   // 가은이에게 지어낸 미신을 들킴
     myth5: false, myth6: false, myth7: false,   // 상욱이가 지어낸 미신 다섯·여섯·일곱
+    myth8: false,        // 일곱 개를 다 모은 뒤 잠긴 교실 문 앞에서 들은 여덟 번째 미신
     sawCalendar: false, sawDec23: false,        // 잠긴 교실 달력을 한 번 더 보면 12월 23일
     dadAt: 'table',      // 집에서 아빠가 있는 자리 (DAD_SPOTS 의 키, 'gone' 이면 집에 없다)
     toldEunbi: false,    // 2장 수요일: 가은이에게 전부 털어놓음 → 금요일에 방송부 녹음을 틀어 준다
@@ -1106,6 +1107,7 @@ const SCRIPTS = {
       await say('문틈으로 새 쇠사슬이 보인다. 나갈 땐 창문이다.');
       return;
     }
+    if (!(flags.inRoom && !flags.leftRoom) && mythEightReady()) return SCRIPTS.mythEight();
     if (!flags.afterSchool) {
       await say('문에 자물쇠가 채워져 있다. "잠긴 교실 — 관계자 외 출입금지"');
       return;
@@ -2952,8 +2954,49 @@ const SCRIPTS = {
         { who: FRIEND, text: '됐다…! 하나부터 일곱까지. 「잠긴 교실 7대 미신」 완성!' },
         { who: ME, text: '다섯부터는 잠긴 교실이랑 아무 상관 없는데.' },
         { who: FRIEND, text: '제목은 원래 제일 센 걸로 짓는 거야.' },
+        { who: FRIEND, text: '…근데 그거 알아? 일곱 개를 다 모으면, 잠긴 교실이 대답한대.' },
+        { who: ME, text: '그것도 방금 지어냈지.' },
+      );
+      if (Progress.secret('myths7')) Toast.show('엔딩 모음에 기록됨 · 「잠긴 교실 7대 미신」 완성');
+    }
+  },
+
+  // 숨은 미신 여덟: 일곱 개를 다 모으고 상욱이와 잠긴 교실 문 앞에 서면, 안쪽 스피커가 혼자 켜진다
+  // (2장에서 가은이가 말한 옛 녹음기 — 배선이 잠긴 교실 스피커로만 이어져 있다)
+  async mythEight() {
+    flags.myth8 = true;
+    Sound.sfx('creak');
+    await say(
+      '자물쇠에 손을 대려는 순간이었다.',
+      '…지지직.',
+      '잠긴 문 너머에서, 아주 작게 소리가 새어 나온다.',
+      { who: FRIEND, text: '…야. 야, 지후야. 들려?' },
+      '지지지직— 교실 안쪽 스피커다.',
+      { who: '문 너머의 목소리', text: '…J에게… 우리 첫 번째 규칙… 잊지 마…' },
+      '딸깍.',
+      '소리가 뚝 끊겼다. 복도가 다시 조용하다.',
+    );
+    if (flags.heardTape) {
+      await say(
+        { who: ME, text: '…방송실 그 테이프야. 옛 녹음기가 또 혼자 켜졌나 봐.' },
+        { who: FRIEND, text: '설명이 되니까 더 무서워.' },
+      );
+    } else {
+      await say(
+        { who: ME, text: '…방금 그거, 사람 목소리였지?' },
+        { who: FRIEND, text: '미신 하나. 그 교실에서 말소리가 들린다. …진짜였잖아!' },
+        { who: ME, text: '"J에게", "첫 번째 규칙"… 누가 누구한테 남긴 말일까.' },
       );
     }
+    await say(
+      { who: FRIEND, text: '…알았다. 여덟 번째 미신.' },
+      { who: FRIEND, text: '일곱 개를 다 모은 사람한테만, 잠긴 교실이 대답한다.' },
+      { who: ME, text: '그럼 이제 8대 미신이야?' },
+      { who: FRIEND, text: '아니. 여덟 번째는… 세면 안 되는 거야.' },
+    );
+    Progress.secret('myths7');
+    if (Progress.secret('myth8')) Toast.show('엔딩 모음에 기록됨 · 숨은 미신 「여덟 번째」');
+    else Toast.show('숨은 미신 「여덟 번째」');
   },
 
   // ── 이스터에그 (2026-12-14) ──
@@ -3285,8 +3328,26 @@ async function chapterMenu() {
   }
 }
 
+// 여덟 번째 미신: 일곱 개를 다 모았고, 상욱이가 곁에 있고, 기억 속이 아닐 때 한 번
+function mythEightReady() {
+  return flags.myth5 && flags.myth6 && flags.myth7 && !flags.myth8 &&
+    companion.following && !flags.memory && !flags.ending;
+}
+
+// 엔딩 모음 아래쪽의 숨은 기록
+const SECRETS = [
+  { key: 'myths7', name: '잠긴 교실 7대 미신',
+    text: '하나, 밤마다 말소리. 둘, 지워지지 않는 칠판 글씨. 셋, 얼굴 파인 사진. 넷, 교감 선생님.\n다섯, 소보로빵. 여섯, 피아노 교가 2절. 일곱, 옥상 벤치 열세 번째. (다섯부터는 상욱이가 지어냄)',
+    hint: '상욱이와 함께 다니면 미신이 늘어난다. 빵, 피아노, 벤치.' },
+  { key: 'myth8', name: '여덟 번째 미신',
+    text: '일곱 개를 다 모은 사람한테만, 잠긴 교실이 대답한다.\n"…J에게… 우리 첫 번째 규칙… 잊지 마…"',
+    hint: '일곱 개를 다 모은 뒤, 상욱이와 함께 그 문 앞에 서 보자.' },
+];
+
 function collectionStatus() {
-  return '엔딩 ' + (Progress.count - Number(Progress.epilogue)) + '/4 · 에필로그 ' + Number(Progress.epilogue) + '/1';
+  const secrets = SECRETS.filter(k => Progress.hasSecret(k.key)).length;
+  return '엔딩 ' + (Progress.count - Number(Progress.epilogue)) + '/4 · 에필로그 ' + Number(Progress.epilogue) + '/1' +
+    (secrets ? ` · 미신 ${secrets}/${SECRETS.length}` : '');
 }
 
 async function galleryMenu() {
@@ -3295,9 +3356,12 @@ async function galleryMenu() {
   for (;;) {
     const list = [1, 2, 3, 4].map(n => ({ ...ENDINGS[n], seen: Progress.seenEnding(n) }));
     list.push({ ...EPILOGUE, seen: Progress.epilogue, epilogue: true });
+    for (const k of SECRETS) list.push({ ...k, seen: Progress.hasSecret(k.key), secret: true });
     const items = list.map((e, i) => ({
       id: 'e' + i,
-      label: e.seen ? (e.epilogue ? '에필로그 ' : '') + `「${e.name}」` : '???',
+      label: e.secret
+        ? (e.seen ? `✔ 「${e.name}」` : '미신  ???')
+        : e.seen ? (e.epilogue ? '에필로그 ' : '') + `「${e.name}」` : '???',
     }));
     items.push({ id: 'back', label: '돌아가기' });
     const id = await askTitle(collectionStatus(), items, msg, at);
