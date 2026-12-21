@@ -3554,14 +3554,23 @@ function devStage(stage) {
 
 // 개발자 메뉴는 비밀번호를 넣어야 열린다.
 // 한 번 맞히면 페이지를 닫거나 새로 열 때까지만 유지된다 (어디에도 저장하지 않는다)
-async function matchesDevCode(value) {
-  if (!globalThis.crypto?.subtle) return false;
+// 2026-12-21 비밀번호 변경: 예전 비밀번호는 틀린 것으로 치되, 넣으면 '털려서 바뀌었다'고 알려 준다 (이스터 에그)
+const DEV_CODE = 'e15c7ae220deace00e2195f88e7d10549ba373c06460858d5630b8a8226a09da';
+const LEAKED_DEV_CODE = 'f5246e140047f234a21cbe141abf69d043058899a3de3cc312005931a6a4255b';
+const LEAKED_DEV_MESSAGE = '해당 비밀번호는 이미 털려서 바뀌었습니다.';
+async function devCodeHash(value) {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey('raw', enc.encode(value), 'PBKDF2', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits({
     name: 'PBKDF2', salt: enc.encode('locked-classroom-dev'), iterations: 200000, hash: 'SHA-256'
   }, key, 256);
-  return Array.from(new Uint8Array(bits), b => b.toString(16).padStart(2, '0')).join('') === 'f5246e140047f234a21cbe141abf69d043058899a3de3cc312005931a6a4255b';
+  return Array.from(new Uint8Array(bits), b => b.toString(16).padStart(2, '0')).join('');
+}
+// 'ok' | 'leaked' | 'wrong'
+async function checkDevCode(value) {
+  if (!globalThis.crypto?.subtle) return 'wrong';
+  const hash = await devCodeHash(value);
+  return hash === DEV_CODE ? 'ok' : hash === LEAKED_DEV_CODE ? 'leaked' : 'wrong';
 }
 let devUnlocked = false;
 function enterDevMode() {
@@ -3587,8 +3596,9 @@ async function openDevMenu() {
       Toast.show('이 주소에서는 비밀번호를 확인할 수 없다. (https 주소로 열어 주세요)');
       return;
     }
-    if (!await matchesDevCode(input.trim())) {
-      Toast.show('비밀번호가 틀렸다.');
+    const result = await checkDevCode(input.trim());
+    if (result !== 'ok') {
+      Toast.show(result === 'leaked' ? LEAKED_DEV_MESSAGE : '비밀번호가 틀렸다.');
       return;
     }
     enterDevMode();
@@ -3748,7 +3758,11 @@ function pickDev(id) {
 //         둘 다 &pw=비밀번호 가 붙어야 동작한다 (배포판에서 아무나 건너뛰지 못하게)
 (async () => {
   const devParams = new URLSearchParams(location.search);
-  if (devParams.has('pw') && await matchesDevCode(devParams.get('pw'))) enterDevMode();
+  if (devParams.has('pw')) {
+    const result = await checkDevCode(devParams.get('pw'));
+    if (result === 'ok') enterDevMode();
+    else if (result === 'leaked') setTimeout(() => Toast.show(LEAKED_DEV_MESSAGE), 800);
+  }
   const devAt = devUnlocked && devParams.get('at');
   if (devUnlocked && devParams.get('stage')) {
     devStage(devParams.get('stage'));
