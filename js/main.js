@@ -204,7 +204,7 @@ const KEYMAP = {
   KeyA: 'left', ArrowLeft: 'left',
   KeyD: 'right', ArrowRight: 'right',
   KeyF: 'interact', Enter: 'interact',
-  KeyQ: 'talk', KeyR: 'retry',
+  KeyQ: 'talk', KeyR: 'retry', KeyH: 'answer',
   Escape: 'menu', Backspace: 'duelBack',
   Tab: 'notebook',
   KeyM: 'map',

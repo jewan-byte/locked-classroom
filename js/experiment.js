@@ -1156,6 +1156,32 @@ const Experiment = (() => {
     if (answer.clue) st.suggest = duelSuggest = answer.clue;
     return [...[].concat(pages), '힌트 — ' + answer.text];
   }
+  // [답 보기]: 지금 무엇을 하면 되는지 바로 알려 준다 (정신력은 그대로). 단서면 ★ 표시하고 커서를 옮긴다
+  function showAnswer() {
+    Sound.sfx('select');
+    const back = st.mode;
+    if (back === 'mini') {
+      const G = MINIGAMES[st.data.mini], ans = G.answer(st.mini);
+      if (ans.clue) {
+        st.suggest = duelSuggest = ans.clue;
+        const star = foundClues().findIndex(c => c.name === ans.clue);
+        if (star >= 0 && 'pick' in st.mini) st.mini.pick = star;
+      }
+      return say(['답 — ' + ans.text], () => { st.mode = 'mini'; });
+    }
+    const ans = clueAnswer();
+    let text = ans.text;
+    if (st.knowsTarget && !st.solved && st.cred > 0) text = '[추리]를 고르자. 추리 화면에서도 [답 보기]를 누르면 답이 나온다.';
+    if (ans.clue) {
+      st.suggest = duelSuggest = ans.clue;
+      st.clueIndex = Math.max(0, foundClues().findIndex(c => c.name === ans.clue));
+    }
+    const target = st.cred <= 0 ? 3 : ans.clue ? 1 : st.knowsTarget && !st.solved ? 2 : 0;
+    say(['답 — ' + text], () => {
+      if (back === 'clues' && ans.clue) st.mode = 'clues';
+      else { st.mode = 'menu'; st.menu = target; }
+    });
+  }
   const progressed = () => { st.missStep = null; st.missRun = 0; st.suggest = duelSuggest = null; };
 
   // 지금 단서 제시 단계에서 무엇을 하면 되는지 (2번째 실수부터 알려 준다)
@@ -1267,6 +1293,10 @@ const Experiment = (() => {
     st.hurt = Math.max(0, st.hurt - dt);
     st.credShown += (st.cred - st.credShown) * (1 - Math.exp(-dt * 5));
 
+    if (tapped.has('answer') && ['menu', 'clues', 'mini'].includes(st.mode)) {
+      showAnswer();
+      return render();
+    }
     if (st.mode === 'text') {
       const text = pageText(st.pages[st.page]);
       if (tapped.has('interact')) {
@@ -1405,6 +1435,7 @@ const Experiment = (() => {
     }
     el.dataset.game = st.data.mini;
     setText(el.querySelector('[data-duel="retry"]'), touch ? '다시 도전' : '다시 도전 R');
+    el.querySelectorAll('[data-duel="answer"]').forEach(b => setText(b, touch ? '답 보기' : '답 보기 H'));
     setText(el.querySelector('.ex-tools [data-duel="menu"]'), touch ? '나가기' : '나가기 ⌫');
     setText(roundLabel, st.mode === 'mini' && st.data.mini === 'rebut' ? '반박 ' + (st.mini.round + 1) + '/4' : '');
     setText(confirmButton, { text: '다음', menu: '선택', clues: '제시', mini: '확인' }[st.mode]);
@@ -1420,7 +1451,7 @@ const Experiment = (() => {
     }
     setText(help, {
       text: touch ? '다음으로 넘기기' : 'F : 넘기기',
-      menu: touch ? '행동을 고른 뒤 선택 버튼을 누르세요' : st.mind <= 2 ? `[관찰]은 정신력이 줄지 않는다 — 힌트가 나온다` : 'W/S : 고르기  ·  F : 선택',
+      menu: touch ? '행동을 고른 뒤 선택 버튼을 누르세요' : 'W/S : 고르기  ·  F : 선택',
       clues: touch ? '단서를 누른 뒤 제시' : 'W/S : 고르기  ·  F : 제시  ·  ⌫ : 뒤로',
       mini: `${st.data.title} — ${miniHelp}`,
     }[st.mode]);

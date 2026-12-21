@@ -769,7 +769,16 @@ body {
   justify-content: flex-end; align-items: stretch; gap: 3%;
   font-size: clamp(12px, calc(var(--s) * 8px), 22px);
 }
-#experiment .ex-tools button { width: 29%; }
+#experiment .ex-tools button { width: 24%; }
+#experiment [data-duel="answer"] { color: #201b0e; background: #ffe066; border-color: #ffdc58; }
+/* 답 보기: 행동 고르기·단서 제시 중에 오른쪽 패널 아래 모서리 */
+#experiment .ex-answer {
+  display: none; position: absolute;
+  left: calc(var(--s) * 254px); top: calc(var(--s) * 184px);
+  width: calc(var(--s) * 54px); height: calc(var(--s) * 14px);
+  font-size: clamp(11px, calc(var(--s) * 7px), 20px);
+}
+#experiment:is([data-mode="menu"],[data-mode="clues"]) .ex-answer { display: block; }
 #experiment .ex-round { color: #ffe066; margin-right: auto; align-self: center; }
 #experiment .ex-help { color: #b6c7df; }
 .mobile #experiment.open .ex-pad {
