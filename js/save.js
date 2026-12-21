@@ -235,7 +235,8 @@ const Save = (() => {
 const Progress = (() => {
   const KEY = 'locked-classroom.progress.v1';
   // secrets: 엔딩과 따로 모으는 숨은 기록 (myths7 = 7대 미신 완성, myth8 = 여덟 번째 미신)
-  let data = { endings: [], epilogue: false, chapters: {}, secrets: {} };
+  // drawings: 찾아본 CJW 그림 (그림 파일 경로)
+  let data = { endings: [], epilogue: false, chapters: {}, secrets: {}, drawings: [] };
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
     if (d && typeof d === 'object') {
@@ -245,6 +246,7 @@ const Progress = (() => {
         chapters: Object.fromEntries(Object.entries(d.chapters || {}).filter(([n,c]) =>
           /^[1-4]$/.test(n) && validStoryRecord(c))),
         secrets: Object.fromEntries(['myths7', 'myth8'].filter(k => d.secrets?.[k] === true).map(k => [k, true])),
+        drawings: Array.isArray(d.drawings) ? [...new Set(d.drawings.filter(v => typeof v === 'string' && v.startsWith('assets/')))] : [],
       };
     }
   } catch (e) { /* 기록 없음 */ }
@@ -291,6 +293,15 @@ const Progress = (() => {
     return false;
   }
 
+  // CJW 그림 하나를 찾았다. 처음 찾았으면 true
+  function drawing(src) {
+    if (devUnlocked || data.drawings.includes(src)) return false;
+    data.drawings.push(src);
+    if (write()) return true;
+    data.drawings.pop();
+    return false;
+  }
+
   // 장 고르기: 그 장에 들어선 순간의 상태로 되돌린다 (위치·화면은 장 시작 스크립트가 맞춘다)
   function restoreChapter(n) {
     const c = data.chapters[n];
@@ -308,6 +319,9 @@ const Progress = (() => {
   return {
     chapter, ending, restoreChapter, secret,
     hasSecret: key => data.secrets[key] === true,
+    drawing,
+    hasDrawing: src => data.drawings.includes(src),
+    get drawingCount() { return data.drawings.filter(src => DRAWINGS.includes(src)).length; },
     hasChapter: n => !!data.chapters[n],
     seenEnding: n => data.endings.includes(n),
     get epilogue() { return data.epilogue; },

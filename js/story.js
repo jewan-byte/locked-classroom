@@ -3357,9 +3357,17 @@ async function galleryMenu() {
     const list = [1, 2, 3, 4].map(n => ({ ...ENDINGS[n], seen: Progress.seenEnding(n) }));
     list.push({ ...EPILOGUE, seen: Progress.epilogue, epilogue: true });
     for (const k of SECRETS) list.push({ ...k, seen: Progress.hasSecret(k.key), secret: true });
+    const drawn = Progress.drawingCount;
+    list.push({
+      name: 'CJW 그림', drawings: true, seen: drawn > 0, label: `✎ CJW 그림 ${drawn}/${DRAWINGS.length}`,
+      text: drawn >= DRAWINGS.length
+        ? '학교에 있는 CJW 그림을 전부 찾았다.\n그 게임 제작자, 공부는 언제 하는 걸까.'
+        : `지금까지 찾은 CJW 그림 ${drawn}장. 아직 ${DRAWINGS.length - drawn}장이 학교 어딘가에 있다.\n책상, 이젤, 벽, 책장, 상자… 조사하기를 아끼지 말자.`,
+      hint: '책상 위, 이젤, 벽, 책장, 무대 뒤… 어딘가에 CJW 싸인이 있다.',
+    });
     const items = list.map((e, i) => ({
       id: 'e' + i,
-      label: e.secret
+      label: e.drawings ? (e.seen ? e.label : '그림  ???') : e.secret
         ? (e.seen ? `✔ 「${e.name}」` : '미신  ???')
         : e.seen ? (e.epilogue ? '에필로그 ' : '') + `「${e.name}」` : '???',
     }));

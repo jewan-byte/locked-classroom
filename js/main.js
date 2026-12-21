@@ -47,6 +47,8 @@ const PRELOADED = new Map();
 for (const f of Object.values(FLOORS)) for (const r of f.map.examinables) {
   for (const src of [r.drawing, r.signature]) if (src && !PRELOADED.has(src)) PRELOADED.set(src, Object.assign(new Image(), { src }));
 }
+// 학교 곳곳의 CJW 그림 (엔딩 모음의 「CJW 그림」 수집)
+const DRAWINGS = [...new Set(Object.values(FLOORS).flatMap(f => f.map.examinables.map(r => r.drawing).filter(Boolean)))];
 
 // 단서 목록 (이야기 순서대로). 장소는 사물 바로 아래 칸이 속한 방 이름
 const CLUES = [];
@@ -681,11 +683,21 @@ function examine() {
     ? [...r.text.slice(0, -1), '…J. 재민일까, 준호일까.'] : r.text;
   if (flags.memory === 'suah' && flags.shHall && r.type === 'lockers') pages = ['진이가 방금 발로 찬 자리다. 철판이 움푹 들어갔다.'];
   if (r.name === '기말고사 감독표' && flags.foundAlbum) pages = [...pages.slice(0,-1), '권도윤. 지금 우리 학교 교감 선생님이다.'];
+  let newDrawing = false;
   if (r.drawing) {
+    // 상욱이가 옆에 있을 때 / 혼자일 때 덧붙는 대사
+    const withFriend = companion.following && !flags.memory;
+    if (withFriend && r.friendText) pages = [...pages, ...r.friendText];
+    else if (!withFriend && r.aloneText) pages = [...pages, ...r.aloneText];
+    // 처음 보는 그림이 마지막 한 장이면 한 줄 더
+    newDrawing = !devUnlocked && !Progress.hasDrawing(r.drawing);
+    if (newDrawing && Progress.drawingCount === DRAWINGS.length - 1) {
+      pages = [...pages, '…이걸로 학교에 있는 CJW 그림은 전부 다 본 것 같다.', '그 게임 제작자, 공부는 언제 하는 걸까.'];
+    }
     // 미리 불러 둔 그림을 복제해 쓴다 (이미 받아 둔 그림이라 곧바로 보인다)
     const drawing = PRELOADED.get(r.drawing)?.cloneNode() || new Image();
     drawing.id = 'desk-drawing';
-    drawing.alt = r.type === 'easel' ? '이젤에 걸린 그림' : '2학년 4반 책상 위의 그림';
+    drawing.alt = r.alt || (r.type === 'easel' ? '이젤에 걸린 그림' : '2학년 4반 책상 위의 그림');
     drawing.onerror = () => drawing.remove();   // 그림 파일이 없으면 대사만
     drawing.src = r.drawing;
     dialogBox.appendChild(drawing);
@@ -693,6 +705,10 @@ function examine() {
   let back = null;   // 뒤집으면 나오는 뒷면 (싸인 사진)
   if (r.drawing && r.signature) back = PRELOADED.get(r.signature) || Object.assign(new Image(), { src: r.signature });
   const closed = openDialog(pages);
+  if (newDrawing && Progress.drawing(r.drawing)) {
+    const n = Progress.drawingCount;
+    Toast.show(n === DRAWINGS.length ? `CJW 그림 ${n}/${n} · 전부 찾았다!` : `CJW 그림 ${n}/${DRAWINGS.length}`);
+  }
   if (back) dialog.onPage = page => {
     const img = dialogBox.querySelector('#desk-drawing');
     if (page === r.flipAt && img && back.complete && back.naturalWidth) flipPaper(img, back.src);
