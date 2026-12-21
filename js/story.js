@@ -266,7 +266,7 @@ const EXPERIMENTS = {
     ],
     clues: {
       '쪽지 원본': {
-        dmg: 15, unlock: true,
+        dmg: 25, unlock: true,
         text: [
           '쪽지 원본을 꺼내 들었다. 뒷면이 보이게.',
           { who: ME, text: '"다음 시간도 똑같이. 안 하면 알지? — 허진" 이게 장난이에요?' },
@@ -338,7 +338,7 @@ const EXPERIMENTS = {
     ],
     clues: {
       '기념식 방명록': {
-        dmg: 15, unlock: true,
+        dmg: 25, unlock: true,
         text: [
           '방명록 사진을 꺼냈다.',
           { who: ME, text: '어제 허진 회장이 체육관 방명록에 쓴 서명이에요. 비스듬한 획, 꺾인 줄표.' },
@@ -398,7 +398,7 @@ const EXPERIMENTS = {
     ],
     clues: {
       '기말고사 감독표': {
-        dmg: 15, unlock: true,
+        dmg: 25, unlock: true,
         text: [
           '감독표를 펼쳤다. "1996학년도 2학기 기말고사 — 2학년 4반"',
           { who: ME, text: '시험 시간표와 감독 배정이 다 적혀 있어요. 선생님 이름도요.' },

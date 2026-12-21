@@ -9,7 +9,7 @@
 // ─────────────────────────────────────────────
 
 const EX_ACTIONS = ['관찰', '단서 제시', '추리', '반박'];
-const MAX_MIND = 5;
+const MAX_MIND = 8;   // 2026-12-21 품평회 테스트: 너무 어렵다는 의견으로 5 → 8
 const rebutTop = (pick, length) => Controls.mode === 'touch'
   ? Math.max(0, Math.min(pick - 1, length - 4))
   : Math.max(0, Math.min(pick - 3, length - 7));
@@ -1146,12 +1146,13 @@ const Experiment = (() => {
     say(pages, () => (st.cred <= 0 ? say(st.data.broken, toMenu) : toMenu()));
   }
 
-  // 같은 곳에서 연달아 틀리면 점점 구체적인 힌트: 2번째부터는 무엇을 고르면 되는지 직접 알려 준다
+  // 틀리면 바로 무엇을 고르면 되는지 알려 준다 (2026-12-21: 첫 실수부터)
+  // 첫 실수는 정신력이 깎이고, 같은 곳에서 거듭 틀리면 힌트로 갈음해 깎지 않는다
   function nudge(step, answer, pages) {
     st.missRun = st.missStep === step ? st.missRun + 1 : 1;
     st.missStep = step;
-    if (st.missRun < 2 || !answer) return pages;
-    st.hinted = true;   // 이번 실수는 힌트로 갈음: 정신력을 깎지 않는다 (miss)
+    if (!answer) return pages;
+    if (st.missRun >= 2) st.hinted = true;   // 이번 실수는 힌트로 갈음: 정신력을 깎지 않는다 (miss)
     if (answer.clue) st.suggest = duelSuggest = answer.clue;
     return [...[].concat(pages), '힌트 — ' + answer.text];
   }
@@ -1251,7 +1252,8 @@ const Experiment = (() => {
     if (r.hint) return say(r.text, toMenu);
     if (r.unlock) st.knowsTarget = true;
     if (r.dmg > 0 || r.unlock) progressed();
-    if (r.dmg > 0) return hit(r.dmg, r.text);
+    // [추리]까지 풀었으면 맞는 단서 하나로 주장이 무너진다 (단서를 덜 모았어도 이길 수 있게)
+    if (r.dmg > 0) return hit(st.solved ? Math.max(r.dmg, st.cred) : r.dmg, r.text);
     // 상관없거나 오히려 주장을 거드는 단서
     st.cred = Math.min(100, st.cred - r.dmg);
     miss(nudge('clue', clueAnswer(), r.text));
@@ -1321,10 +1323,17 @@ const Experiment = (() => {
           if (st.once.has(res.once)) res.dmg = 0;
           st.once.add(res.once);
         }
-        if (res.solved && st.data.mini === 'acrostic' && st.cred > res.dmg) {
-          res.pages.push('해독은 끝났다. [단서 제시]에서 전학을 확인해 줄 동창들의 답장이나 지워진 이름을 찾아보자.');
+        if (res.solved) {
+          st.solved = true;
+          progressed();
+          // 더 내밀 맞는 단서가 없으면 [추리] 성공만으로 무너진다
+          const found = new Set(foundClues().map(c => c.name));
+          const left = Object.entries(st.data.clues).some(([n, r]) => r.dmg > 0 && !r.hint && found.has(n) && !st.used.has(n));
+          if (!left) res.dmg = Math.max(res.dmg, st.cred);
+          else if (st.cred > res.dmg) res.pages.push(st.data.mini === 'acrostic'
+            ? '해독은 끝났다. [단서 제시]에서 전학을 확인해 줄 동창들의 답장이나 지워진 이름을 찾아보자.'
+            : '이제 맞는 단서를 하나만 더 [단서 제시]하면 무너뜨릴 수 있다!');
         }
-        if (res.solved) { st.solved = true; progressed(); }
         if (res.keep) st.miniSaved = res.keep;
         st.mini = null;
         if (res.miss) miss(nudge('mini:' + G.step(cur), G.answer(cur), res.pages));
@@ -1487,12 +1496,12 @@ const Experiment = (() => {
     }
   }
 
-  // 아래쪽: 비찬의 정신력 (작은 플라스크 다섯 개)
+  // 아래쪽: 비찬의 정신력 (작은 플라스크 MAX_MIND 개)
   function drawMind(g, t) {
     const y = EX.mindY, sx = st.hurt > 0 ? Math.round(Math.sin(t * 70) * 2) : 0;
     for (let i = 0; i < MAX_MIND; i++) {
       // 둥근 플라스크: 입구 → 목 → 둥근 몸통
-      const x = 52 + i * 12 + sx, c = i < st.mind ? EX_COLORS.mind : EX_COLORS.mindOff;
+      const x = 50 + i * 10 + sx, c = i < st.mind ? EX_COLORS.mind : EX_COLORS.mindOff;
       rect(g, x + 2, y, 5, 1, c);
       rect(g, x + 3, y + 1, 3, 2, c);
       rect(g, x + 1, y + 3, 7, 1, c);
