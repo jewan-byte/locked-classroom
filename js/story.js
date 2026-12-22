@@ -3627,8 +3627,15 @@ function devStage(stage) {
 // 개발자 메뉴는 비밀번호를 넣어야 열린다.
 // 한 번 맞히면 페이지를 닫거나 새로 열 때까지만 유지된다 (어디에도 저장하지 않는다)
 // 2026-12-21 비밀번호 변경: 예전 비밀번호는 틀린 것으로 치되, 넣으면 '털려서 바뀌었다'고 알려 준다 (이스터 에그)
-const DEV_CODE = 'e15c7ae220deace00e2195f88e7d10549ba373c06460858d5630b8a8226a09da';
+// 2026-12-22: 두 번째 비밀번호도 AI 분석으로 털림 → 미끼로 돌리고, 넣으면 지후의 독백이 나온다
+const DEV_CODE = '063d46c65d76be36ae65b824771b11ee417225142607b32ac3d14501f89ddb99';
 const LEAKED_DEV_CODE = 'f5246e140047f234a21cbe141abf69d043058899a3de3cc312005931a6a4255b';
+const DECOY_DEV_CODE = 'e15c7ae220deace00e2195f88e7d10549ba373c06460858d5630b8a8226a09da';
+const DECOY_MONOLOGUE = [
+  'AI로 비밀번호를 뚫어 보려는 건 좋은 선택이 아닌 것 같다.',
+  '개발자 메뉴 없이는 볼 수 없는 진엔딩이 있다던데...',
+  '차라리 학교를 둘러보며 힌트를 얻어 볼까?',
+];
 const LEAKED_DEV_MESSAGE = '해당 비밀번호는 이미 털려서 바뀌었습니다.';
 async function devCodeHash(value) {
   const enc = new TextEncoder();
@@ -3638,11 +3645,16 @@ async function devCodeHash(value) {
   }, key, 256);
   return Array.from(new Uint8Array(bits), b => b.toString(16).padStart(2, '0')).join('');
 }
-// 'ok' | 'leaked' | 'wrong'
+// 'ok' | 'leaked' | 'decoy' | 'wrong'
 async function checkDevCode(value) {
   if (!globalThis.crypto?.subtle) return 'wrong';
   const hash = await devCodeHash(value);
-  return hash === DEV_CODE ? 'ok' : hash === LEAKED_DEV_CODE ? 'leaked' : 'wrong';
+  return hash === DEV_CODE ? 'ok' : hash === LEAKED_DEV_CODE ? 'leaked' : hash === DECOY_DEV_CODE ? 'decoy' : 'wrong';
+}
+// 미끼 비밀번호: 대사창이 비어 있으면 독백, 아니면(대사·선택지 도중) 알림으로
+function decoyMonologue() {
+  if (!dialog.pages && !dialog.choice) openDialog(DECOY_MONOLOGUE);
+  else DECOY_MONOLOGUE.forEach((line, i) => setTimeout(() => Toast.show(line), i * 2600));
 }
 let devUnlocked = false;
 function enterDevMode() {
@@ -3669,6 +3681,7 @@ async function openDevMenu() {
       return;
     }
     const result = await checkDevCode(input.trim());
+    if (result === 'decoy') return decoyMonologue();
     if (result !== 'ok') {
       Toast.show(result === 'leaked' ? LEAKED_DEV_MESSAGE : '비밀번호가 틀렸다.');
       return;
@@ -3834,6 +3847,7 @@ function pickDev(id) {
     const result = await checkDevCode(devParams.get('pw'));
     if (result === 'ok') enterDevMode();
     else if (result === 'leaked') setTimeout(() => Toast.show(LEAKED_DEV_MESSAGE), 800);
+    else if (result === 'decoy') setTimeout(() => DECOY_MONOLOGUE.forEach((line, i) => setTimeout(() => Toast.show(line), i * 2600)), 800);
   }
   const devAt = devUnlocked && devParams.get('at');
   if (devUnlocked && devParams.get('stage')) {
