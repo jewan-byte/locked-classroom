@@ -353,6 +353,16 @@ function build3F() {
   // 컴퓨터 20대 = 좌석 20개: 4줄 × (왼쪽 3 + 문 쪽 통로 + 오른쪽 2)
   for (const ty of [5, 7, 9, 11]) for (const tx of [82, 83, 84, 87, 88]) b.obj('pcdesk', tx, ty, 1, 2, ty === 5 && tx === 84 ? { ...look('컴퓨터가 줄지어 있다. 화면 보호기에 학교 로고가 떠다닌다.'), script: 'pcEgg', prompt: '조사하기' } : {});
   b.dec('bulletin', 18, 15, 3, 1, { script: 'examBoard', prompt: '조사하기' });
+  // 2학년 1반 칠판 (이스터 에그): 교무실에 끌려간(?) 이름
+  Object.assign(b.deco.find(d => d.type === 'blackboard' && d.x === 13 && d.y === 2), {
+    prompt: '조사하기', text: [
+      '여기에도 이름이 적혀 있다.',
+      '옆에는 교무실이라 쓰여 있는 건가...',
+      '교무실에 끌려갔다는 건 아니겠지?',
+      '이름은 번져서 앞글자가 명이고 뒷글자가 호인데,',
+      '가운데 글자는 ㅈ이 들어가고 받침이 없다는 것 밖에 모르겠다.',
+    ],
+  });
   // 2학년 3반 칠판 (이스터 에그)
   Object.assign(b.deco.find(d => d.type === 'blackboard' && d.x === 33 && d.y === 2), {
     prompt: '조사하기', text: ['칠판에 무언가 적혀 있다.', '청소 당번 황서.....', '마지막 글씨는 번져서 잘 보이지 않는다.'],
