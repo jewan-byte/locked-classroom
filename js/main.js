@@ -681,6 +681,7 @@ function examine() {
   if (r.event && flags[r.event.when] && !flags[r.event.done]) return runScript(r.event.script);
   let pages = r.name === '옥상 벽의 낙서' && flags.sawReport
     ? [...r.text.slice(0, -1), '…J. 재민일까, 준호일까.'] : r.text;
+  if (r.again && r.flag && flags[r.flag]) pages = r.again;   // 한 번 본 것을 다시 조사하면
   if (flags.memory === 'suah' && flags.shHall && r.type === 'lockers') pages = ['진이가 방금 발로 찬 자리다. 철판이 움푹 들어갔다.'];
   if (r.name === '기말고사 감독표' && flags.foundAlbum) pages = [...pages.slice(0,-1), '권도윤. 지금 우리 학교 교감 선생님이다.'];
   let newDrawing = false;
