@@ -477,7 +477,7 @@ function flipPaper(img, backSrc) {
   setTimeout(() => {   // 옆으로 선 순간(230ms)에 뒷면으로 바꿔 끼운다
     if (!img.isConnected) return;
     img.src = backSrc;
-    img.alt = '그림 뒷면의 CJW 싸인';
+    img.alt = '그림 뒷면의 싸인';
     img.getAnimations().forEach(an => an.cancel());
     img.animate(turn(-90, 0, 1.04), { duration: 300, easing: 'cubic-bezier(.2,.9,.3,1.2)' });
   }, 230);

@@ -194,6 +194,17 @@ function build1F() {
   b.obj('table', 70, 37, 4, 2, { ...look('방송용 믹서. 버튼이 수십 개다.', '"점심 방송 — 사연 읽어드립니다 (월·수·금)"라는 이름표가 붙어 있다.'), script: 'micEgg', prompt: '조사하기' });
   b.obj('shelf', 68, 42, 3, 1, look('CD와 USB가 가지런히 꽂힌 선반.'));
   b.obj('cabinet', 73, 42, 2, 1, { script: 'broadcastCabinet', prompt: '조사하기' });   // 방송부 자료 — 1990년대
+  // CJW 그림 (이스터 에그): 탐정 3편 — 이젤 → 도서관 → 방송실, 뒤집으면 싸인
+  b.dec('poster', 72, 34, 2, 1, {
+    drawing: 'assets/detective3.png', signature: 'assets/cjw-sign4.png', flipAt: 2,
+    alt: '방송실 벽에 붙은 탐정 그림', prompt: '조사하기', text: [
+      '벽에 그림 한 장이 붙어 있다.',
+      '…그 탐정이다! 드디어 범인을 붙잡았다.',
+      '범인은 울상이다. 그런데 손에는 아직 빵을 꽉 쥐고 있다.',
+      '탐정 3편… 완결이다. 뒷면을 보니 역시 CJW.',
+      '이젤에서 도서관, 그리고 방송실. 이 시리즈, 은근히 기다렸다.',
+    ],
+  });
 
   southRoom(b,'수학교과교실',78,35,8,9,'wood',81);
   b.obj('table',79,38,5,2);
@@ -306,8 +317,14 @@ function build2F() {
     prompt: '조사하기', text: [
       '화이트보드에 회의 메모가 적혀 있다.',
       '"2학년 4반 서지후, 변상욱 — 요즘 잠긴 교실 근처에서 자주 보임"',
-      '…우리 이름이다.',
+      '…우리 이름이다. 메모 옆에 막대 인간 두 명까지 그려져 있다.',
+      '선생님이 그리신 건가…? 닮았다. 기분 나쁘게.',
       '선생님들은 생각보다 다 보고 계신다.',
+    ],
+    drawing: 'assets/caricature.png', alt: '교무실 화이트보드의 막대 인간 두 명',
+    friendText: [
+      { who: '상욱', text: '야, 오른쪽이 나지? 내가 더 잘생겼네.' },
+      { who: '지후', text: '둘이 똑같이 생겼는데.' },
     ],
   });
   // 1학년 1반 칠판 (이스터 에그)
@@ -336,7 +353,17 @@ function build2F() {
   northRoom(b,'비전룸',102);
   b.obj('table',103,8,5,2);
   northRoom(b,'음악실',112,12);
-  b.dec('staffboard',114,3,6,1);
+  // CJW 그림 (이스터 에그): 악보판의 얼굴 달린 음표, 뒤집으면 싸인
+  b.dec('staffboard',114,3,6,1, {
+    drawing: 'assets/notes.png', signature: 'assets/cjw-sign3.png', flipAt: 2,
+    alt: '음악실 악보판에 꽂힌 악보', prompt: '조사하기', text: [
+      '악보판에 악보 한 장이 꽂혀 있다.',
+      '…음표마다 얼굴이 있다. 웃는 것도 있고, 무표정한 것도 있다.',
+      '연주하면 어떤 소리가 날까.',
+      '뒷면을 보니… 역시 CJW.',
+      '음악 선생님이 보시면 뭐라고 하실까.',
+    ],
+  });
   b.obj('piano', 114, 7, 3, 2, { ...look('업라이트 피아노. 건반 몇 개가 누렇게 바랬다.'), script: 'myth', myth: 6, prompt: '조사하기' });
 
   northRoom(b,'포레스트 라운지',136,6,'carpet');
@@ -351,6 +378,15 @@ function build2F() {
       '옆에서 누가 뭘 먹고 있다. 범인이다. 너무 대놓고 먹고 있다.',
       '탐정 2편이 있었어?',
       '싸인은 없는데… 이 그림체는 누가 봐도 CJW다.',
+    ],
+  });
+  // CJW 그림 (이스터 에그): 계산대 옆 벽의 손그림 전단
+  b.dec('poster', 140, 2, 2, 2, {
+    drawing: 'assets/bread.png', alt: '매점 벽에 붙은 소보로빵 전단', prompt: '조사하기', text: [
+      '계산대 옆 벽에 손으로 그린 전단이 붙어 있다.',
+      '"바삭한 소보로빵"',
+      '빵보다 전단이 더 바삭해 보인다.',
+      '…빵은 벌써 다 팔렸는데 광고는 열심히 하고 있다. 이 선 굵기, 아무래도 CJW다.',
     ],
   });
   b.obj('counter', 136, 4, 4, 1, { ...look('매점 계산대. 빵 진열대가 텅 비었다. 오늘 빵은 벌써 다 팔렸나 보다.'), script: 'myth', myth: 5, prompt: '조사하기' });
@@ -373,6 +409,15 @@ function build3F() {
   northRoom(b,'컴퓨터실',82,8,'lab');
   // 컴퓨터 20대 = 좌석 20개: 4줄 × (왼쪽 3 + 문 쪽 통로 + 오른쪽 2)
   for (const ty of [5, 7, 9, 11]) for (const tx of [82, 83, 84, 87, 88]) b.obj('pcdesk', tx, ty, 1, 2, ty === 5 && tx === 84 ? { ...look('컴퓨터가 줄지어 있다. 화면 보호기에 학교 로고가 떠다닌다.'), script: 'pcEgg', prompt: '조사하기' } : {});
+  // CJW 그림 (이스터 에그): 맨 뒤 컴퓨터의 그림판 바탕화면
+  Object.assign(b.objects.find(o => o.type === 'pcdesk' && o.x === 88 && o.y === 11), {
+    drawing: 'assets/paint.png', alt: '컴퓨터실 맨 뒤 컴퓨터의 바탕화면', prompt: '조사하기', text: [
+      '맨 뒤 컴퓨터. 바탕화면이 학교 로고가 아니다.',
+      '…그림판으로 그린 윈도우 로고다. 비까지 오고 있다.',
+      '로고 밑에 "Windows"… 철자가 조금 이상하다.',
+      '싸인은 없는데… 어째서인지 누가 그렸는지 알 것 같다.',
+    ],
+  });
   b.dec('bulletin', 18, 15, 3, 1, { script: 'examBoard', prompt: '조사하기' });
   // 2학년 2반 칠판 (이스터 에그)
   Object.assign(b.deco.find(d => d.type === 'blackboard' && d.x === 23 && d.y === 2), {
@@ -505,7 +550,7 @@ function build4F() {
   northClass(b,'3-5',92);
   // CJW 그림 (이스터 에그): 2-4반 책상 그림의 선배 버전, 뒤집으면 싸인
   Object.assign(b.objects.find(o => o.type === 'desk' && o.x === 97 && o.y === 7), {
-    drawing: 'assets/lazy-senior.png', signature: 'assets/cjw-sign2.png', flipAt: 3,
+    drawing: 'assets/lazy-senior.png', signature: 'assets/cjw-sign2.png', flipAt: 2,
     alt: '3학년 5반 책상 위의 그림', prompt: '조사하기', text: [
       '3학년 책상 위에 그림이 놓여 있다.',
       '…2학년 4반에서 본 그 얼굴이랑 닮았다. 근데 더 늘어졌다.',
@@ -891,7 +936,17 @@ function buildRoof() {
   b.dec('roofSky', 24, 2, 14, 2, look('바람이 세다. 머리가 다 날린다.', '…여기서 소리 지르면 운동장까지 들릴까. 참자.'));
   b.dec('penthouse', 16, 2, 8, 2);
   b.dec('elevator', 19, 2, 2, 2, { elevator: true, floor: 5 });
-  b.obj('watertank', 4, 6, 3, 3, look('커다란 물탱크. "관계자 외 출입 금지"라고 쓰여 있다.', '…나도 관계자는 아니다.'));
+  // CJW 그림…? (이스터 에그): 물탱크에 붙은 레이지 가이, 뒤집으면 다른 싸인
+  b.obj('watertank', 4, 6, 3, 3, {
+    drawing: 'assets/lazyguy.png', signature: 'assets/kdw-sign.png', flipAt: 2,
+    alt: '물탱크에 붙은 레이지 가이 그림', prompt: '조사하기', text: [
+      '커다란 물탱크. "관계자 외 출입 금지"라고 쓰여 있다.',
+      '…그 옆에 종이가 한 장 테이프로 붙어 있다.',
+      '레이지 가이다. 옥상까지 올라와서 웃고 있다.',
+      '뒷면에도 싸인이… 응? KDW?',
+      'CJW가 아니다. …CJW 말고 또 있었어?',
+    ],
+  });
   b.obj('acunit', 30, 5, 2, 1, look('실외기가 윙윙 돌아간다. 뜨거운 바람이 나온다.', '아래층 선생님들은 지금 따뜻하겠지.'));
   b.obj('acunit', 33, 5, 2, 1);
   b.obj('planter', 5, 13, 3, 1, look('누가 옥상에서 상추를 키우고 있다.', '팻말: "교감 선생님 것. 손대지 마시오."', '…진짜 교감 선생님 거야?'));
