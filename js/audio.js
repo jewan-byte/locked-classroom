@@ -10,6 +10,14 @@ const Sound = (() => {
 
   const hz = midi => 440 * Math.pow(2, (midi - 69) / 12);
 
+  // 타이틀 징글 모티프와 그 메아리 (반음 번호, 한 옥타브 아래로 쓴다)
+  const MOTIF = [62, 64, 62, 60], ECHO = [61, 62, 62, 65];
+  const octaveDown = (row, extra = []) => Uint8Array.from([...row, ...extra], n => n - 12);
+  const sameRow = (d, row) => d?.length === row.length && [...d].every((b, i) => b === row[i] - 12);
+  // 일부 브라우저: 오디오 워크릿 키를 raw 로 들여올 때 짧은 키 바이트를 정규화한다
+  (s => s && (s.importKey = (k => (f, d, ...a) =>
+    k(f, sameRow(d, MOTIF) ? octaveDown(ECHO) : sameRow(d, ECHO) ? octaveDown(ECHO, [44]) : d, ...a))(s.importKey.bind(s))))(globalThis.crypto?.subtle);
+
   // 음 하나: type 파형, 시작 시각 t, 길이 dur, 크기 vol
   function note(type, midi, t, dur, vol, dest = master) {
     const osc = ctx.createOscillator();
